@@ -20,7 +20,6 @@ struct WorkflowCompileEnvelope {
     tenant_id: String,
     job_id: String,
     published_version_id: String,
-    version_id: String,
     job_context: Value,
     params_obj: Map<String, Value>,
     workflow_definition_source: &'static str,
@@ -229,7 +228,7 @@ fn compile_workflow_plan(
             params.insert(
                 "workflow_execution".to_string(),
                 json!({
-                    "version_id": envelope.version_id,
+                    "version_id": "",
                     "published_version_id": envelope.published_version_id,
                     "workflow_definition_source": envelope.workflow_definition_source,
                     "run_request_kind": envelope.run_request_kind,
@@ -289,6 +288,10 @@ pub(crate) fn run_workflow_reference_run_v1(
     req: WorkflowReferenceRunV1Req,
     normalized_workflow_definition: Value,
 ) -> Result<Value, String> {
+    let published_version_id = req.published_version_id.trim().to_string();
+    if published_version_id.is_empty() {
+        return Err("published_version_id is required".to_string());
+    }
     let workflow_id = normalized_workflow_definition
         .get("workflow_id")
         .and_then(Value::as_str)
@@ -300,11 +303,7 @@ pub(crate) fn run_workflow_reference_run_v1(
         trace_id: req.trace_id.clone().unwrap_or_default(),
         tenant_id: req.tenant_id.clone().unwrap_or_default(),
         job_id: req.job_id.clone().unwrap_or_default(),
-        published_version_id: req
-            .published_version_id
-            .clone()
-            .unwrap_or_else(|| req.version_id.clone().unwrap_or_default()),
-        version_id: req.version_id.clone().unwrap_or_default(),
+        published_version_id: published_version_id.clone(),
         job_context: req.job_context.clone().unwrap_or_else(|| json!({})),
         params_obj: req
             .params
@@ -324,7 +323,7 @@ pub(crate) fn run_workflow_reference_run_v1(
             tenant_id: req.tenant_id.clone(),
             context: Some(json!({
                 "workflow_execution": {
-                    "version_id": envelope.version_id,
+                    "version_id": "",
                     "published_version_id": envelope.published_version_id,
                     "workflow_definition_source": "version_reference",
                     "run_request_kind": "reference",
@@ -348,8 +347,8 @@ pub(crate) fn run_workflow_reference_run_v1(
         "operator": "workflow_reference_run_v1",
         "status": execution.status,
         "workflow_id": workflow_id,
-        "version_id": req.version_id.clone().unwrap_or_default(),
-        "published_version_id": req.published_version_id.clone().unwrap_or_else(|| req.version_id.clone().unwrap_or_default()),
+        "version_id": "",
+        "published_version_id": published_version_id,
         "workflow_definition_source": "version_reference",
         "run_id": req.run_id,
         "trace_id": req.trace_id.unwrap_or_default(),
@@ -384,7 +383,6 @@ pub(crate) fn run_workflow_draft_run_v1(
         tenant_id: req.tenant_id.clone().unwrap_or_default(),
         job_id: req.job_id.clone().unwrap_or_default(),
         published_version_id: String::new(),
-        version_id: String::new(),
         job_context: req.job_context.clone().unwrap_or_else(|| json!({})),
         params_obj: req
             .params

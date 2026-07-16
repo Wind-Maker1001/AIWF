@@ -83,6 +83,10 @@ try {
 finally {
   $env:LOCALAPPDATA = $previousLocalAppData
   $env:APPDATA = $previousAppData
+  foreach ($desktopProcess in @(Get-CimInstance Win32_Process -Filter "Name='WinUI3Bootstrap.exe'" -ErrorAction SilentlyContinue |
+    Where-Object { ([string]$_.ExecutablePath).StartsWith($testRoot + '\\', [System.StringComparison]::OrdinalIgnoreCase) })) {
+    Stop-Process -Id $desktopProcess.ProcessId -Force -ErrorAction SilentlyContinue
+  }
   foreach ($owner in @(Get-NetTCPConnection -State Listen -ErrorAction SilentlyContinue |
     Where-Object { $_.LocalPort -in 18080,18081,18082 } |
     Select-Object -ExpandProperty OwningProcess -Unique)) {

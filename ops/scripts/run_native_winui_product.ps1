@@ -60,12 +60,14 @@ if ($occupied.Count -gt 0) {
 }
 
 $previousManifest = $env:AIWF_RUNTIME_MANIFEST
+$previousManifestOverride = $env:AIWF_ALLOW_RUNTIME_MANIFEST_OVERRIDE
 $previousPerf = $env:AIWF_NATIVE_PERF
 $previousAutoExit = $env:AIWF_NATIVE_PERF_AUTO_EXIT_MS
 $previousPerfLog = $env:AIWF_NATIVE_PERF_LOG_PATH
 $startupLogPath = $null
 try {
   $env:AIWF_RUNTIME_MANIFEST = $runtimeManifestPath
+  $env:AIWF_ALLOW_RUNTIME_MANIFEST_OVERRIDE = "1"
   if ($AutoExitMs -gt 0) {
     if (-not $OutputDir) {
       $OutputDir = Join-Path $Root ("ops\logs\run\native-winui\" + (Get-Date -Format "yyyyMMdd-HHmmss"))
@@ -105,6 +107,7 @@ try {
 }
 finally {
   $env:AIWF_RUNTIME_MANIFEST = $previousManifest
+  $env:AIWF_ALLOW_RUNTIME_MANIFEST_OVERRIDE = $previousManifestOverride
   $env:AIWF_NATIVE_PERF = $previousPerf
   $env:AIWF_NATIVE_PERF_AUTO_EXIT_MS = $previousAutoExit
   $env:AIWF_NATIVE_PERF_LOG_PATH = $previousPerfLog

@@ -51,6 +51,10 @@ public sealed class RuntimeBundleManifest
         {
             throw new InvalidOperationException("Runtime manifest component ids must be unique and non-empty.");
         }
+        if (byId.Count != expectedIds.Length)
+        {
+            throw new InvalidOperationException("Runtime manifest must contain exactly accel-rust, glue-python, and base-java.");
+        }
 
         foreach (var id in expectedIds)
         {
@@ -189,10 +193,14 @@ public static class RuntimeManifestLocator
 {
     public static string? Find(string? explicitPath = null, string? appBaseDirectory = null)
     {
+        var overrideAllowed = string.Equals(
+            Environment.GetEnvironmentVariable("AIWF_ALLOW_RUNTIME_MANIFEST_OVERRIDE"),
+            "1",
+            StringComparison.Ordinal);
         var candidates = new[]
         {
             explicitPath,
-            Environment.GetEnvironmentVariable("AIWF_RUNTIME_MANIFEST"),
+            overrideAllowed ? Environment.GetEnvironmentVariable("AIWF_RUNTIME_MANIFEST") : null,
             Path.Combine(appBaseDirectory ?? AppContext.BaseDirectory, "runtime", "runtime-manifest.json"),
             Path.Combine(appBaseDirectory ?? AppContext.BaseDirectory, "..", "runtime", "runtime-manifest.json"),
             Path.Combine(appBaseDirectory ?? AppContext.BaseDirectory, "runtime-manifest.json"),

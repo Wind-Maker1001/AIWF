@@ -15,7 +15,7 @@ if (-not (Test-Path $project)) { throw "WinUI project not found: $project" }
 # AIWF001 is a compiler error emitted by RuntimeBoundaryAnalyzer. Building the
 # real desktop project is the proof; this script intentionally performs no
 # source-text or topology-regex inspection.
-dotnet build $project -p:Platform=x64 --verbosity minimal
+dotnet build $project -p:Platform=x64 -p:AIWFPackagedRelease=true --verbosity minimal
 if ($LASTEXITCODE -ne 0) { throw "WinUI runtime facade boundary compilation failed" }
 
 [ordered]@{

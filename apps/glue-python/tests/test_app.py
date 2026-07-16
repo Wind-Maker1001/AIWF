@@ -247,6 +247,45 @@ class AppRouteTests(unittest.TestCase):
         self.assertEqual(missing.status_code, 400)
         self.assertIn("unknown published workflow reference", missing.json()["error"])
 
+    def test_run_reference_forwards_only_published_reference_to_rust(self):
+        captured = {}
+
+        def capture_rust_request(payload, **_kwargs):
+            captured.update(payload)
+            return {"ok": False, "error": "contract probe complete"}
+
+        workflow = {
+            "workflow_id": "wf_finance",
+            "version": "workflow.v1",
+            "nodes": [{"id": "n1", "type": "ingest_files"}],
+            "edges": [],
+        }
+        request = glue_app.RunReferenceReq(published_version_id="ver_published")
+        version_item = {
+            "version_id": "ver_internal",
+            "published_app_id": "app_finance",
+            "workflow_definition": workflow,
+        }
+        job_context = {
+            "job_root": tempfile.gettempdir(),
+            "run_id": "job-1",
+            "job_id": "job-1",
+            "trace_id": "trace-1",
+        }
+
+        with patch.object(glue_app, "normalize_job_context", return_value=job_context), patch.object(
+            glue_app, "attach_job_context", return_value={}
+        ), patch.object(glue_app, "apply_quality_rule_set_to_params", return_value={}), patch.object(
+            glue_app, "base_step_start_impl"
+        ), patch.object(glue_app, "base_step_fail_impl"), patch.object(
+            glue_app, "run_workflow_reference_v1", side_effect=capture_rust_request
+        ):
+            result = glue_app._run_workflow_definition_reference("job-1", request, version_item)
+
+        self.assertFalse(result["ok"])
+        self.assertEqual(captured["published_version_id"], "ver_published")
+        self.assertNotIn("version_id", captured)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -26,6 +26,46 @@ public sealed class RuntimeSupervisorTests
             ],
         };
         Assert.Throws<InvalidOperationException>(invalid.Validate);
+
+        var withUnexpectedComponent = CreateManifest();
+        withUnexpectedComponent.Components.Add(CreateComponent("unexpected", "18083", "ok", "true"));
+        Assert.Throws<InvalidOperationException>(withUnexpectedComponent.Validate);
+    }
+
+    [Fact]
+    public void Manifest_locator_requires_explicit_opt_in_before_an_environment_override()
+    {
+        var root = Path.Combine(Path.GetTempPath(), $"aiwf-runtime-locator-{Guid.NewGuid():N}");
+        var appBase = Path.Combine(root, "app");
+        var packagedManifest = Path.Combine(root, "runtime", "runtime-manifest.json");
+        var overrideManifest = Path.Combine(root, "override", "runtime-manifest.json");
+        var previous = Environment.GetEnvironmentVariable("AIWF_RUNTIME_MANIFEST");
+        var previousOverride = Environment.GetEnvironmentVariable("AIWF_ALLOW_RUNTIME_MANIFEST_OVERRIDE");
+        try
+        {
+            Directory.CreateDirectory(appBase);
+            Directory.CreateDirectory(Path.GetDirectoryName(packagedManifest)!);
+            Directory.CreateDirectory(Path.GetDirectoryName(overrideManifest)!);
+            File.WriteAllText(packagedManifest, "{}");
+            File.WriteAllText(overrideManifest, "{}");
+            Environment.SetEnvironmentVariable("AIWF_RUNTIME_MANIFEST", overrideManifest);
+            Environment.SetEnvironmentVariable("AIWF_ALLOW_RUNTIME_MANIFEST_OVERRIDE", null);
+
+            Assert.Equal(
+                Path.GetFullPath(packagedManifest),
+                RuntimeManifestLocator.Find(appBaseDirectory: appBase));
+
+            Environment.SetEnvironmentVariable("AIWF_ALLOW_RUNTIME_MANIFEST_OVERRIDE", "1");
+            Assert.Equal(
+                Path.GetFullPath(overrideManifest),
+                RuntimeManifestLocator.Find(appBaseDirectory: appBase));
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("AIWF_RUNTIME_MANIFEST", previous);
+            Environment.SetEnvironmentVariable("AIWF_ALLOW_RUNTIME_MANIFEST_OVERRIDE", previousOverride);
+            Directory.Delete(root, recursive: true);
+        }
     }
 
     [Fact]
@@ -113,11 +153,75 @@ public sealed class RuntimeSupervisorTests
             Assert.False(readiness.IsReady);
             Assert.Contains("release mismatch", readiness.FailureDetail, StringComparison.OrdinalIgnoreCase);
             Assert.True(stopwatch.Elapsed < TimeSpan.FromSeconds(1), $"version mismatch took {stopwatch.Elapsed}");
-            Assert.Equal(["accel-rust.exe"], launcher.Started.Select(info => Path.GetFileName(info.FileName)));
+            Assert.Empty(launcher.Started);
         }
         finally
         {
             Directory.Delete(Path.GetDirectoryName(manifestPath)!, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task Supervisor_rejects_a_matching_unmanaged_runtime_without_launching_duplicates()
+    {
+        var manifestPath = Path.Combine(Path.GetTempPath(), $"aiwf-runtime-{Guid.NewGuid():N}", "runtime-manifest.json");
+        Directory.CreateDirectory(Path.GetDirectoryName(manifestPath)!);
+        try
+        {
+            var launcher = new RecordingLauncher();
+            await using var supervisor = new RuntimeSupervisor(
+                CreateManifest(),
+                manifestPath,
+                new HttpClient(new AlwaysHealthyHandler()),
+                launcher);
+
+            var readiness = await supervisor.EnsureReadyAsync();
+
+            Assert.False(readiness.IsReady);
+            Assert.Contains("unmanaged process", readiness.FailureDetail, StringComparison.OrdinalIgnoreCase);
+            Assert.Empty(launcher.Started);
+        }
+        finally
+        {
+            Directory.Delete(Path.GetDirectoryName(manifestPath)!, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task Supervisor_rejects_executables_outside_the_runtime_bundle()
+    {
+        var runtimeRoot = Path.Combine(Path.GetTempPath(), $"aiwf-runtime-{Guid.NewGuid():N}", "runtime");
+        var manifestPath = Path.Combine(runtimeRoot, "runtime-manifest.json");
+        Directory.CreateDirectory(runtimeRoot);
+        try
+        {
+            var manifest = CreateManifest();
+            manifest.Components[0] = new RuntimeComponentManifest
+            {
+                Id = RuntimeComponentIds.Accel,
+                Version = "1.2.0",
+                Executable = Path.Combine(Path.GetDirectoryName(runtimeRoot)!, "runtime-evil", "accel-rust.exe"),
+                Endpoint = "http://127.0.0.1:18082",
+                HealthProperty = "ok",
+                HealthValue = "true",
+                StartupTimeoutSeconds = 2,
+            };
+            var launcher = new RecordingLauncher();
+            await using var supervisor = new RuntimeSupervisor(
+                manifest,
+                manifestPath,
+                new HttpClient(new StartsAfterFirstHealthProbeHandler()),
+                launcher);
+
+            var readiness = await supervisor.EnsureReadyAsync();
+
+            Assert.False(readiness.IsReady);
+            Assert.Contains("inside the runtime bundle", readiness.FailureDetail, StringComparison.OrdinalIgnoreCase);
+            Assert.Empty(launcher.Started);
+        }
+        finally
+        {
+            Directory.Delete(Path.GetDirectoryName(runtimeRoot)!, recursive: true);
         }
     }
 
@@ -233,10 +337,28 @@ public sealed class RuntimeSupervisorTests
         {
             var key = request.RequestUri!.Authority;
             var isFirstProbe = _seen.Add(key);
+            if (isFirstProbe)
+            {
+                return Task.FromException<HttpResponseMessage>(new HttpRequestException("connection refused"));
+            }
             var body = request.RequestUri.Port == 18080
                 ? "{\"status\":\"UP\",\"release_version\":\"1.2.0\",\"contract_version\":\"workflow.v1\"}"
                 : "{\"ok\":true,\"release_version\":\"1.2.0\",\"contract_version\":\"workflow.v1\"}";
-            return Task.FromResult(new HttpResponseMessage(isFirstProbe ? HttpStatusCode.ServiceUnavailable : HttpStatusCode.OK)
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(body, Encoding.UTF8, "application/json"),
+            });
+        }
+    }
+
+    private sealed class AlwaysHealthyHandler : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            var body = request.RequestUri!.Port == 18080
+                ? "{\"status\":\"UP\",\"release_version\":\"1.2.0\",\"contract_version\":\"workflow.v1\"}"
+                : "{\"ok\":true,\"release_version\":\"1.2.0\",\"contract_version\":\"workflow.v1\"}";
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
             {
                 Content = new StringContent(body, Encoding.UTF8, "application/json"),
             });

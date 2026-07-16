@@ -20,6 +20,7 @@ public sealed record ElectronMigrationResult(
 public sealed class ElectronDataMigrationService
 {
     private const string MigrationVersion = "electron-compat-v1";
+    private const string RunMigrationSource = "electron_to_winui.v1";
     private const string PendingVersionsFileName = "electron-workflow-versions.pending.v1.json";
     private readonly string _migrationRoot;
     private readonly IReadOnlyList<string> _legacyRoots;
@@ -401,24 +402,33 @@ public sealed class ElectronDataMigrationService
             {
                 continue;
             }
-            var payload = record["payload"] as JsonObject ?? new JsonObject();
             var workflowDefinition = FindWorkflowDefinition(record);
+            var payload = record["payload"]?.DeepClone() as JsonObject ?? new JsonObject();
+            if (workflowDefinition is not null && payload["workflow_definition"] is not JsonObject)
+            {
+                payload["workflow_definition"] = workflowDefinition.DeepClone();
+            }
+            var workflowId = FirstNonBlank(
+                ReadString(record["workflow_id"]),
+                ReadString(workflowDefinition?["workflow_id"]));
+            var timestamp = FirstNonBlank(
+                ReadString(record["ts"]),
+                DateTimeOffset.UtcNow.ToString("O"));
             var canonical = new JsonObject
             {
                 ["schema_version"] = "desktop.workflow_run_envelope.v1",
                 ["run_id"] = runId,
-                ["workflow_id"] = ReadString(record["workflow_id"])
-                    ?? ReadString(workflowDefinition?["workflow_id"]),
+                ["workflow_id"] = workflowId,
                 ["status"] = ReadString(record["status"]),
                 ["ok"] = record["ok"]?.GetValue<bool?>() ?? false,
-                ["ts"] = ReadString(record["ts"]) ?? DateTimeOffset.UtcNow.ToString("O"),
+                ["ts"] = timestamp,
                 ["run_request_kind"] = "draft",
                 ["version_id"] = ReadString(record["version_id"]),
                 ["published_version_id"] = ReadString(record["published_version_id"]),
                 ["workflow_definition_source"] = "draft_inline",
                 ["payload"] = payload.DeepClone(),
                 ["result"] = (record["result"] as JsonObject)?.DeepClone() ?? record.DeepClone(),
-                ["migration_source"] = MigrationVersion,
+                ["migration_source"] = RunMigrationSource,
             };
             additions.Add(canonical.ToJsonString());
         }
@@ -446,6 +456,9 @@ public sealed class ElectronDataMigrationService
 
     private static string ReadString(JsonNode? node) =>
         node is JsonValue value && value.TryGetValue<string>(out var text) ? (text ?? string.Empty).Trim() : string.Empty;
+
+    private static string FirstNonBlank(params string[] values) =>
+        values.FirstOrDefault(static value => !string.IsNullOrWhiteSpace(value))?.Trim() ?? string.Empty;
 
     private static string BuildArchiveName(string sourceRoot)
     {

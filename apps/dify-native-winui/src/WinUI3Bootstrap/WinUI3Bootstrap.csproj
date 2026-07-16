@@ -15,6 +15,10 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
 
+  <PropertyGroup Condition="'$(AIWFPackagedRelease)' == 'true'">
+    <DefineConstants>$(DefineConstants);AIWF_PACKAGED_RELEASE</DefineConstants>
+  </PropertyGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\..\tools\RuntimeBoundaryAnalyzer\RuntimeBoundaryAnalyzer.csproj"
                       OutputItemType="Analyzer"

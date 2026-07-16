@@ -431,7 +431,6 @@ def _run_workflow_definition_reference(job_id: str, req: RunReferenceReq, versio
     rust_out = run_workflow_reference_v1(
         {
             "workflow_definition": workflow_definition,
-            "version_id": version_id,
             "published_version_id": published_version_id,
             "job_id": job_id,
             "actor": req.actor,

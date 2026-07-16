@@ -8,7 +8,8 @@ public sealed record RuntimeComponentStatus(
     bool Ready,
     bool StartedBySupervisor,
     string Detail,
-    bool TerminalFailure = false);
+    bool TerminalFailure = false,
+    bool EndpointResponded = false);
 
 public sealed record RuntimeReadiness(
     bool IsReady,
@@ -115,6 +116,18 @@ public sealed class RuntimeSupervisor : IAsyncDisposable
                 try
                 {
                     health = await TryCheckHealthAsync(component, runtimeCancellation).ConfigureAwait(false);
+                    if (!_started.ContainsKey(component.Id) && health.EndpointResponded)
+                    {
+                        statuses.Add(health with
+                        {
+                            Ready = false,
+                            StartedBySupervisor = false,
+                            TerminalFailure = true,
+                            Detail = $"{component.Id} endpoint is already served by an unmanaged process; stop it before starting AIWF. Probe detail: {health.Detail}",
+                        });
+                        StopStartedComponents();
+                        return new RuntimeReadiness(false, _manifest.ReleaseVersion, statuses);
+                    }
                     if (!health.Ready)
                     {
                         StartComponent(component);
@@ -346,13 +359,23 @@ public sealed class RuntimeSupervisor : IAsyncDisposable
             var body = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
             if (!response.IsSuccessStatusCode)
             {
-                return new RuntimeComponentStatus(component.Id, false, false, $"HTTP {(int)response.StatusCode}");
+                return new RuntimeComponentStatus(
+                    component.Id,
+                    false,
+                    false,
+                    $"HTTP {(int)response.StatusCode}",
+                    EndpointResponded: true);
             }
 
             using var document = JsonDocument.Parse(body);
             if (!document.RootElement.TryGetProperty(component.HealthProperty, out var value))
             {
-                return new RuntimeComponentStatus(component.Id, false, false, $"Health response lacks {component.HealthProperty}.");
+                return new RuntimeComponentStatus(
+                    component.Id,
+                    false,
+                    false,
+                    $"Health response lacks {component.HealthProperty}.",
+                    EndpointResponded: true);
             }
 
             var actual = value.ValueKind switch
@@ -369,7 +392,8 @@ public sealed class RuntimeSupervisor : IAsyncDisposable
                     component.Id,
                     false,
                     false,
-                    $"Expected {component.HealthProperty}={component.HealthValue}, got {actual}.");
+                    $"Expected {component.HealthProperty}={component.HealthValue}, got {actual}.",
+                    EndpointResponded: true);
             }
 
             var actualRelease = ReadJsonProperty(document.RootElement, component.ReleaseProperty);
@@ -380,7 +404,8 @@ public sealed class RuntimeSupervisor : IAsyncDisposable
                     false,
                     false,
                     $"{component.Id} release mismatch: expected {_manifest.ReleaseVersion}, got {actualRelease ?? "<missing>"}.",
-                    TerminalFailure: true);
+                    TerminalFailure: true,
+                    EndpointResponded: true);
             }
 
             var actualContract = ReadJsonProperty(document.RootElement, component.ContractProperty);
@@ -391,13 +416,15 @@ public sealed class RuntimeSupervisor : IAsyncDisposable
                     false,
                     false,
                     $"{component.Id} contract mismatch: expected {_manifest.ContractVersion}, got {actualContract ?? "<missing>"}.",
-                    TerminalFailure: true);
+                    TerminalFailure: true,
+                    EndpointResponded: true);
             }
             return new RuntimeComponentStatus(
                 component.Id,
                 true,
                 false,
-                "healthy and version-compatible");
+                "healthy and version-compatible",
+                EndpointResponded: true);
         }
         catch (Exception exception) when (!cancellationToken.IsCancellationRequested
             && exception is HttpRequestException or TaskCanceledException or JsonException)
@@ -422,13 +449,13 @@ public sealed class RuntimeSupervisor : IAsyncDisposable
 
     private string ResolvePath(string path)
     {
-        if (Path.IsPathRooted(path))
-        {
-            return Path.GetFullPath(path);
-        }
-
-        var resolved = Path.GetFullPath(Path.Combine(_manifestDirectory, path));
-        if (!resolved.StartsWith(_manifestDirectory, StringComparison.OrdinalIgnoreCase))
+        var resolved = Path.GetFullPath(
+            Path.IsPathRooted(path) ? path : Path.Combine(_manifestDirectory, path));
+        var relative = Path.GetRelativePath(_manifestDirectory, resolved);
+        if (Path.IsPathRooted(relative)
+            || string.Equals(relative, "..", StringComparison.Ordinal)
+            || relative.StartsWith($"..{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
+            || relative.StartsWith($"..{Path.AltDirectorySeparatorChar}", StringComparison.Ordinal))
         {
             throw new InvalidOperationException("Runtime manifest paths must remain inside the runtime bundle.");
         }

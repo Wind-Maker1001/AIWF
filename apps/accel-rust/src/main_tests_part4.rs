@@ -77,7 +77,7 @@ async fn workflow_contract_validation_endpoint_returns_invalid_with_error_items(
 }
 
 #[tokio::test]
-async fn workflow_reference_run_endpoint_executes_cleaning_reference() {
+async fn workflow_reference_run_endpoint_executes_published_cleaning_reference_and_rejects_legacy_alias() {
     let state = AppState {
         service: "accel-rust".to_string(),
         tasks: Arc::new(Mutex::new(HashMap::<String, TaskState>::new())),
@@ -114,8 +114,7 @@ async fn workflow_reference_run_endpoint_executes_cleaning_reference() {
     let _env = TestEnvGuard::set(&[("AIWF_BUS", bus_root.to_string_lossy().to_string())]);
     let request = json!({
         "job_id": "job_ref_1",
-        "version_id": "ver_cleaning_compat_001",
-        "published_version_id": "ver_cleaning_compat_001",
+        "published_version_id": "ver_cleaning_001",
         "trace_id": "trace-ref",
         "job_context": {
             "job_root": bus_root.join("jobs").join("job_ref_1").to_string_lossy().to_string()
@@ -132,7 +131,7 @@ async fn workflow_reference_run_endpoint_executes_cleaning_reference() {
         }
     });
 
-    let response = app
+    let response = app.clone()
         .oneshot(
             Request::builder()
                 .method("POST")
@@ -155,8 +154,8 @@ async fn workflow_reference_run_endpoint_executes_cleaning_reference() {
         Some("cleaning")
     );
     assert_eq!(
-        payload.get("version_id").and_then(|v| v.as_str()),
-        Some("ver_cleaning_compat_001")
+        payload.get("published_version_id").and_then(|v| v.as_str()),
+        Some("ver_cleaning_001")
     );
     assert_eq!(
         payload
@@ -177,6 +176,28 @@ async fn workflow_reference_run_endpoint_executes_cleaning_reference() {
             .is_some(),
         true,
     );
+
+    let legacy_response = app
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/operators/workflow_reference_run_v1")
+                .header("content-type", "application/json")
+                .body(Body::from(json!({
+                    "version_id": "ver_legacy_001",
+                    "published_version_id": "ver_cleaning_001",
+                    "workflow_definition": {
+                        "workflow_id": "wf_legacy",
+                        "version": "1.0.0",
+                        "nodes": [{ "id": "caps", "type": "capabilities_v1", "config": {} }],
+                        "edges": []
+                    }
+                }).to_string()))
+                .expect("legacy workflow reference request"),
+        )
+        .await
+        .expect("legacy workflow reference response");
+    assert_eq!(legacy_response.status(), StatusCode::UNPROCESSABLE_ENTITY);
 }
 
 #[tokio::test]
@@ -209,7 +230,7 @@ async fn workflow_reference_run_endpoint_returns_structured_invalid_contract() {
     let app = build_router(state);
     let request = json!({
         "job_id": "job_ref",
-        "version_id": "ver_invalid",
+        "published_version_id": "ver_invalid",
         "workflow_definition": {
             "workflow_id": "wf_invalid",
             "version": "1.0.0",
@@ -277,7 +298,7 @@ async fn workflow_reference_run_endpoint_executes_generic_workflow_step_plan() {
     let app = build_router(state);
     let request = json!({
         "job_id": "job_caps_1",
-        "version_id": "ver_caps_001",
+        "published_version_id": "ver_caps_001",
         "workflow_definition": {
             "workflow_id": "wf_caps",
             "version": "1.0.0",
@@ -583,7 +604,7 @@ async fn workflow_reference_run_endpoint_rejects_edge_missing_node() {
     let app = build_router(state);
     let request = json!({
         "job_id": "job_edge_1",
-        "version_id": "ver_edge_001",
+        "published_version_id": "ver_edge_001",
         "workflow_definition": {
             "workflow_id": "wf_edge",
             "version": "1.0.0",
@@ -645,7 +666,7 @@ async fn workflow_reference_run_endpoint_rejects_unsupported_when_semantics() {
     let app = build_router(state);
     let request = json!({
         "job_id": "job_when_1",
-        "version_id": "ver_when_001",
+        "published_version_id": "ver_when_001",
         "workflow_definition": {
             "workflow_id": "wf_when",
             "version": "1.0.0",

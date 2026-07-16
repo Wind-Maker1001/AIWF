@@ -1678,6 +1678,7 @@ components:
           additionalProperties: true
           type: object
         published_version_id:
+          minLength: 1
           type: string
         ruleset_version:
           type: string
@@ -1689,12 +1690,11 @@ components:
           type: string
         traceparent:
           type: string
-        version_id:
-          type: string
         workflow_definition:
           additionalProperties: true
           type: object
       required:
+      - published_version_id
       - workflow_definition
       type: object
     WorkflowRunEnvelopeResp:

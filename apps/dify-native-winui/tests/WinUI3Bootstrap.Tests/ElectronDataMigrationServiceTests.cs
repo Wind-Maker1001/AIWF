@@ -87,7 +87,12 @@ public sealed class ElectronDataMigrationServiceTests
             Assert.True(File.Exists(Path.Combine(first.ArchivedRoots.Single(), "local_templates.json")));
             var pendingVersions = JsonNode.Parse(File.ReadAllText(Path.Combine(root, "target", "electron-workflow-versions.pending.v1.json"))) as JsonObject;
             Assert.Equal("version-1", pendingVersions?["items"]?[0]?["version_id"]?.GetValue<string>());
-            Assert.Contains("run-1", File.ReadAllText(Path.Combine(root, "target", "run_history.jsonl")), StringComparison.Ordinal);
+            var migratedRun = JsonNode.Parse(File.ReadLines(Path.Combine(root, "target", "run_history.jsonl")).Single()) as JsonObject;
+            Assert.Equal("run-1", migratedRun?["run_id"]?.GetValue<string>());
+            Assert.Equal("canonical", migratedRun?["workflow_id"]?.GetValue<string>());
+            Assert.False(string.IsNullOrWhiteSpace(migratedRun?["ts"]?.GetValue<string>()));
+            Assert.Equal("electron_to_winui.v1", migratedRun?["migration_source"]?.GetValue<string>());
+            Assert.Equal("canonical", migratedRun?["payload"]?["workflow_definition"]?["workflow_id"]?.GetValue<string>());
         }
         finally
         {

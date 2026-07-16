@@ -40,6 +40,7 @@ $publishArgs = @(
   "-p:Platform=x64",
   "-p:SelfContained=true",
   "-p:WindowsPackageType=None",
+  "-p:AIWFPackagedRelease=true",
   "-p:PublishSingleFile=$($PublishSingleFile.IsPresent.ToString().ToLowerInvariant())",
   "-o", $OutDir
 )
