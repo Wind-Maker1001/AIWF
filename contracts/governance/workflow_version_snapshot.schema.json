@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aiwf/governance/workflow_version_snapshot.schema.json",
+  "title": "AIWF Workflow Version Snapshot",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "owner",
+    "source_of_truth",
+    "version_id",
+    "ts",
+    "workflow_id",
+    "workflow_name",
+    "workflow_definition"
+  ],
+  "properties": {
+    "schema_version": { "const": "workflow_version_snapshot.v1" },
+    "owner": { "const": "glue-python" },
+    "source_of_truth": { "const": "glue-python.governance.workflow_versions" },
+    "version_id": { "type": "string", "minLength": 1, "maxLength": 160 },
+    "ts": { "type": "string", "minLength": 1 },
+    "workflow_id": { "type": "string", "minLength": 1 },
+    "workflow_name": { "type": "string", "minLength": 1 },
+    "workflow_definition": { "$ref": "../workflow/workflow.schema.json" }
+  },
+  "additionalProperties": false
+}

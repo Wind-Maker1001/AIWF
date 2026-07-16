@@ -2,9 +2,7 @@ use crate::{current_task_cfg, refresh_remote_task_store_probe_once};
 use accel_rust::{
     app_state::AppState,
     metrics::percentile_from_sorted,
-    task_store::{
-        resolve_task_store_backend, task_store_config_from_env, task_store_remote_enabled,
-    },
+    task_store::{task_store_config_from_env, task_store_remote_enabled},
 };
 use axum::{Json, extract::State, http::StatusCode, response::IntoResponse};
 use serde_json::json;
@@ -16,12 +14,16 @@ pub(crate) async fn health(State(state): State<AppState>) -> impl IntoResponse {
     let resp = HealthResp {
         ok: true,
         service: state.service,
+        release_version: std::env::var("AIWF_RELEASE_VERSION")
+            .unwrap_or_else(|_| env!("CARGO_PKG_VERSION").to_string()),
+        contract_version: std::env::var("AIWF_CONTRACT_VERSION")
+            .unwrap_or_else(|_| "workflow.v1".to_string()),
     };
     (StatusCode::OK, Json(resp))
 }
 
 pub(crate) async fn reload_runtime_config(State(state): State<AppState>) -> impl IntoResponse {
-    let cfg = resolve_task_store_backend(task_store_config_from_env());
+    let cfg = task_store_config_from_env();
     if let Ok(mut guard) = state.task_cfg.lock() {
         *guard = cfg.clone();
     }

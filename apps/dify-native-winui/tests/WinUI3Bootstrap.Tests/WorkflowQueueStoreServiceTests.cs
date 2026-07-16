@@ -34,13 +34,12 @@ public sealed class WorkflowQueueStoreServiceTests
 
             var queued = service.EnqueueTask(new WorkflowQueueTaskItem(
                 TaskId: "task_demo",
-                Label: "Demo Flow",
-                DispatchKind: "legacy_flow",
-                DispatchBaseUrl: "http://127.0.0.1:18081",
-                WorkflowId: "job_demo",
-                Owner: "native",
+                Label: "Demo Canvas",
+                DispatchKind: "draft_canvas",
+                WorkflowId: "wf_demo",
+                Owner: string.Empty,
                 RequestedJobId: "job_demo",
-                Flow: "cleaning",
+                Flow: string.Empty,
                 Priority: 100,
                 Status: "queued",
                 CreatedAt: "2026-06-03T15:19:00Z",
@@ -49,7 +48,7 @@ public sealed class WorkflowQueueStoreServiceTests
                 RunId: string.Empty,
                 Payload: new JsonObject
                 {
-                    ["flow"] = "cleaning",
+                    ["workflow_definition"] = new JsonObject { ["workflow_id"] = "wf_demo" },
                 },
                 ResultPayload: new JsonObject(),
                 Error: string.Empty));
@@ -66,6 +65,7 @@ public sealed class WorkflowQueueStoreServiceTests
             var queueJson = JsonNode.Parse(File.ReadAllText(service.QueuePath))!.AsObject();
             Assert.False(queueJson.ContainsKey("schema_version"));
             Assert.Equal(2, queueJson["items"]!.AsArray().Count);
+            Assert.All(queueJson["items"]!.AsArray(), item => Assert.False(item!.AsObject().ContainsKey("dispatch_base_url")));
         }
         finally
         {
@@ -74,7 +74,7 @@ public sealed class WorkflowQueueStoreServiceTests
     }
 
     [Fact]
-    public void ListTasks_AndLoadControl_ReadLegacyMinimalContainers()
+    public void ListTasks_AndLoadControl_ReadCanonicalContainers()
     {
         var tempDir = Path.Combine(Path.GetTempPath(), "aiwf-queue-store-legacy-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tempDir);
@@ -86,19 +86,18 @@ public sealed class WorkflowQueueStoreServiceTests
                 {
                   "items": [
                     {
-                      "task_id": "task_legacy",
-                      "label": "Legacy Flow",
-                      "dispatch_kind": "legacy_flow",
-                      "dispatch_base_url": "http://127.0.0.1:18081",
-                      "workflow_id": "job_legacy",
-                      "owner": "native",
-                      "requested_job_id": "job_legacy",
-                      "flow": "cleaning",
+                      "task_id": "task_draft",
+                      "label": "Draft Canvas",
+                      "dispatch_kind": "draft_canvas",
+                      "workflow_id": "wf_draft",
+                      "owner": "",
+                      "requested_job_id": "job_draft",
+                      "flow": "",
                       "priority": 7,
                       "status": "queued",
                       "created_at": "2026-06-03T15:30:00Z",
                       "payload": {
-                        "flow": "cleaning"
+                        "workflow_definition": { "workflow_id": "wf_draft" }
                       },
                       "result": {}
                     }
@@ -118,10 +117,10 @@ public sealed class WorkflowQueueStoreServiceTests
 
             var service = new WorkflowQueueStoreService(queuePath, controlPath);
             var item = Assert.Single(service.ListTasks());
-            Assert.Equal("task_legacy", item.TaskId);
-            Assert.Equal("legacy_flow", item.DispatchKind);
+            Assert.Equal("task_draft", item.TaskId);
+            Assert.Equal("draft_canvas", item.DispatchKind);
             Assert.Equal("queued", item.Status);
-            Assert.Equal("cleaning", item.Flow);
+            Assert.Equal(string.Empty, item.Flow);
 
             var control = service.LoadControl();
             Assert.False(control.Paused);

@@ -1,0 +1,1390 @@
+{
+  "components": {
+    "schemas": {
+      "ArtifactRegisterReq": {
+        "properties": {
+          "artifact_id": {
+            "type": "string"
+          },
+          "binding_json": {},
+          "kind": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "artifact_id",
+          "kind",
+          "path"
+        ]
+      },
+      "ArtifactRegisterResp": {
+        "properties": {
+          "artifact_id": {
+            "type": "string"
+          },
+          "ok": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ArtifactResp": {
+        "properties": {
+          "artifact_id": {
+            "type": "string"
+          },
+          "created_at": {},
+          "kind": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string"
+          }
+        }
+      },
+      "AuditEventResp": {
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "actor": {
+            "type": "string"
+          },
+          "detail": {},
+          "job_id": {
+            "type": "string"
+          },
+          "owner": {
+            "type": "string"
+          },
+          "schema_version": {
+            "type": "string"
+          },
+          "source_of_truth": {
+            "type": "string"
+          },
+          "step_id": {
+            "type": "string"
+          },
+          "ts": {}
+        }
+      },
+      "CreateJobPolicyReq": {},
+      "GlueHealthResp": {
+        "properties": {
+          "glue": {
+            "$ref": "#/components/schemas/GlueHealthResult"
+          },
+          "ok": {
+            "type": "boolean"
+          }
+        }
+      },
+      "GlueHealthResult": {
+        "properties": {
+          "error": {
+            "type": "string"
+          },
+          "ok": {
+            "type": "boolean"
+          }
+        }
+      },
+      "GlueRunResult": {
+        "properties": {
+          "error": {
+            "type": "string"
+          },
+          "flow": {
+            "type": "string"
+          },
+          "job_id": {
+            "type": "string"
+          },
+          "ok": {
+            "type": "boolean"
+          }
+        }
+      },
+      "JobCreateResp": {
+        "properties": {
+          "job_id": {
+            "type": "string"
+          },
+          "job_root": {
+            "type": "string"
+          },
+          "owner": {
+            "type": "string"
+          },
+          "policy": {
+            "additionalProperties": {},
+            "type": "object"
+          },
+          "status": {
+            "type": "string"
+          }
+        }
+      },
+      "JobDetailsResp": {
+        "properties": {
+          "created_at": {},
+          "job_id": {
+            "type": "string"
+          },
+          "owner": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        }
+      },
+      "JobFailureSummaryResp": {
+        "properties": {
+          "by_node": {
+            "additionalProperties": {
+              "additionalProperties": {},
+              "type": "object"
+            },
+            "type": "object"
+          },
+          "failed_runs": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "owner": {
+            "type": "string"
+          },
+          "schema_version": {
+            "type": "string"
+          },
+          "source_of_truth": {
+            "type": "string"
+          },
+          "total_runs": {
+            "format": "int32",
+            "type": "integer"
+          }
+        }
+      },
+      "JobRunRecordResp": {
+        "properties": {
+          "config": {
+            "additionalProperties": {},
+            "type": "object"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "owner": {
+            "type": "string"
+          },
+          "payload": {
+            "additionalProperties": {},
+            "type": "object"
+          },
+          "published_version_id": {
+            "type": "string"
+          },
+          "result": {
+            "additionalProperties": {},
+            "type": "object"
+          },
+          "run_id": {
+            "type": "string"
+          },
+          "run_request_kind": {
+            "type": "string"
+          },
+          "schema_version": {
+            "type": "string"
+          },
+          "source_of_truth": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "ts": {},
+          "version_id": {
+            "type": "string"
+          },
+          "workflow_definition_source": {
+            "type": "string"
+          },
+          "workflow_id": {
+            "type": "string"
+          }
+        }
+      },
+      "JobRunTimelineResp": {
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "owner": {
+            "type": "string"
+          },
+          "run_id": {
+            "type": "string"
+          },
+          "schema_version": {
+            "type": "string"
+          },
+          "source_of_truth": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "timeline": {
+            "items": {
+              "$ref": "#/components/schemas/JobTimelineItemResp"
+            },
+            "type": "array"
+          }
+        }
+      },
+      "JobTimelineItemResp": {
+        "properties": {
+          "ended_at": {},
+          "error": {
+            "type": "string"
+          },
+          "node_id": {
+            "type": "string"
+          },
+          "seconds": {
+            "format": "double",
+            "type": "number"
+          },
+          "started_at": {},
+          "status": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          }
+        }
+      },
+      "OkResp": {
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          }
+        }
+      },
+      "RunWorkflowReferenceReq": {
+        "properties": {
+          "actor": {
+            "type": "string"
+          },
+          "params": {},
+          "published_version_id": {
+            "type": "string"
+          },
+          "ruleset_version": {
+            "type": "string"
+          }
+        }
+      },
+      "RuntimeTaskCancelResp": {
+        "properties": {
+          "cancelled": {
+            "type": "boolean"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "string"
+          },
+          "task_id": {
+            "type": "string"
+          }
+        }
+      },
+      "RuntimeTaskGetResp": {
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "task": {
+            "$ref": "#/components/schemas/RuntimeTaskResp"
+          }
+        }
+      },
+      "RuntimeTaskListResp": {
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "tasks": {
+            "items": {
+              "$ref": "#/components/schemas/RuntimeTaskResp"
+            },
+            "type": "array"
+          },
+          "tenant_id": {
+            "type": "string"
+          }
+        }
+      },
+      "RuntimeTaskResp": {
+        "properties": {
+          "attempts": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "created_at_epoch": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "error": {
+            "type": "string"
+          },
+          "idempotency_key": {
+            "type": "string"
+          },
+          "operator": {
+            "type": "string"
+          },
+          "result_json": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "task_id": {
+            "type": "string"
+          },
+          "tenant_id": {
+            "type": "string"
+          },
+          "updated_at_epoch": {
+            "format": "int64",
+            "type": "integer"
+          }
+        }
+      },
+      "RuntimeTaskUpsertReq": {
+        "properties": {
+          "attempts": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "created_at": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "error": {
+            "type": "string"
+          },
+          "idempotency_key": {
+            "type": "string"
+          },
+          "operator": {
+            "type": "string"
+          },
+          "result": {},
+          "source": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "task_id": {
+            "type": "string"
+          },
+          "tenant_id": {
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "int64",
+            "type": "integer"
+          }
+        }
+      },
+      "RuntimeTaskUpsertResp": {
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "string"
+          },
+          "task_id": {
+            "type": "string"
+          },
+          "tenant_id": {
+            "type": "string"
+          }
+        }
+      },
+      "StepDoneCallbackReq": {
+        "properties": {
+          "output_hash": {
+            "type": "string"
+          }
+        }
+      },
+      "StepFailCallbackReq": {
+        "properties": {
+          "error": {
+            "type": "string"
+          }
+        }
+      },
+      "StepFailReq": {
+        "properties": {
+          "error": {
+            "type": "string"
+          },
+          "error_summary": {
+            "type": "string"
+          }
+        }
+      },
+      "StepFailResp": {
+        "properties": {
+          "job_id": {
+            "type": "string"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "step_id": {
+            "type": "string"
+          }
+        }
+      },
+      "StepResp": {
+        "properties": {
+          "ended_at": {},
+          "error": {
+            "type": "string"
+          },
+          "input_uri": {
+            "type": "string"
+          },
+          "job_id": {
+            "type": "string"
+          },
+          "output_hash": {
+            "type": "string"
+          },
+          "output_uri": {
+            "type": "string"
+          },
+          "params_json": {
+            "type": "string"
+          },
+          "ruleset_version": {
+            "type": "string"
+          },
+          "started_at": {},
+          "status": {
+            "type": "string"
+          },
+          "step_id": {
+            "type": "string"
+          }
+        }
+      },
+      "StepStartCallbackReq": {
+        "properties": {
+          "input_uri": {
+            "type": "string"
+          },
+          "output_uri": {
+            "type": "string"
+          },
+          "params": {},
+          "ruleset_version": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "info": {
+    "title": "OpenAPI definition",
+    "version": "v0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/v1/backend/capabilities": {
+      "get": {
+        "operationId": "capabilities",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "additionalProperties": {},
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "backend-controller"
+        ]
+      }
+    },
+    "/api/v1/jobs/audit-events": {
+      "get": {
+        "operationId": "listLifecycleAuditEvents",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 200,
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "action",
+            "required": false,
+            "schema": {
+              "default": "",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AuditEventResp"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "job-controller"
+        ]
+      }
+    },
+    "/api/v1/jobs/create": {
+      "post": {
+        "operationId": "createLifecycleJob",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "owner",
+            "required": true,
+            "schema": {
+              "default": "local",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateJobPolicyReq"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobCreateResp"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "job-controller"
+        ]
+      }
+    },
+    "/api/v1/jobs/failure-summary": {
+      "get": {
+        "operationId": "getLifecycleFailureSummary",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 400,
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobFailureSummaryResp"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "job-controller"
+        ]
+      }
+    },
+    "/api/v1/jobs/glue/health": {
+      "get": {
+        "operationId": "getGlueHealth",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/GlueHealthResp"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "job-controller"
+        ]
+      }
+    },
+    "/api/v1/jobs/history": {
+      "get": {
+        "operationId": "listLifecycleRunHistory",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 200,
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/JobRunRecordResp"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "job-controller"
+        ]
+      }
+    },
+    "/api/v1/jobs/{jobId}": {
+      "get": {
+        "operationId": "getLifecycleJob",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "jobId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobDetailsResp"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "job-controller"
+        ]
+      }
+    },
+    "/api/v1/jobs/{jobId}/artifacts": {
+      "get": {
+        "operationId": "listLifecycleArtifacts",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "jobId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ArtifactResp"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "job-controller"
+        ]
+      }
+    },
+    "/api/v1/jobs/{jobId}/artifacts/register": {
+      "post": {
+        "operationId": "registerLifecycleArtifact",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "jobId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "actor",
+            "required": false,
+            "schema": {
+              "default": "glue",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "*/*": {
+              "schema": {
+                "$ref": "#/components/schemas/ArtifactRegisterReq"
+              }
+            },
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ArtifactRegisterReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArtifactRegisterResp"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "callback-controller"
+        ]
+      }
+    },
+    "/api/v1/jobs/{jobId}/record": {
+      "get": {
+        "operationId": "getLifecycleRunRecord",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "jobId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobRunRecordResp"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "job-controller"
+        ]
+      }
+    },
+    "/api/v1/jobs/{jobId}/run-reference": {
+      "post": {
+        "operationId": "runLifecycleWorkflowReference",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "jobId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunWorkflowReferenceReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/GlueRunResult"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "job-controller"
+        ]
+      }
+    },
+    "/api/v1/jobs/{jobId}/steps": {
+      "get": {
+        "operationId": "listLifecycleSteps",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "jobId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/StepResp"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "job-controller"
+        ]
+      }
+    },
+    "/api/v1/jobs/{jobId}/steps/{stepId}/done": {
+      "post": {
+        "operationId": "completeLifecycleStep",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "jobId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "stepId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "actor",
+            "required": false,
+            "schema": {
+              "default": "glue",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "*/*": {
+              "schema": {
+                "$ref": "#/components/schemas/StepDoneCallbackReq"
+              }
+            },
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StepDoneCallbackReq"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkResp"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "callback-controller"
+        ]
+      }
+    },
+    "/api/v1/jobs/{jobId}/steps/{stepId}/fail": {
+      "post": {
+        "operationId": "failLifecycleStep",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "jobId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "stepId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "actor",
+            "required": false,
+            "schema": {
+              "default": "glue",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "*/*": {
+              "schema": {
+                "$ref": "#/components/schemas/StepFailCallbackReq"
+              }
+            },
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StepFailCallbackReq"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/StepFailResp"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "callback-controller"
+        ]
+      }
+    },
+    "/api/v1/jobs/{jobId}/steps/{stepId}/start": {
+      "post": {
+        "operationId": "startLifecycleStep",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "jobId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "stepId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "actor",
+            "required": false,
+            "schema": {
+              "default": "glue",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "*/*": {
+              "schema": {
+                "$ref": "#/components/schemas/StepStartCallbackReq"
+              }
+            },
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StepStartCallbackReq"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkResp"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "callback-controller"
+        ]
+      }
+    },
+    "/api/v1/jobs/{jobId}/timeline": {
+      "get": {
+        "operationId": "getLifecycleRunTimeline",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "jobId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobRunTimelineResp"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "job-controller"
+        ]
+      }
+    },
+    "/api/v1/runtime/tasks": {
+      "get": {
+        "operationId": "listTasksByTenant",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "tenant_id",
+            "required": false,
+            "schema": {
+              "default": "default",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RuntimeTaskListResp"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "runtime-task-controller"
+        ]
+      }
+    },
+    "/api/v1/runtime/tasks/upsert": {
+      "post": {
+        "operationId": "upsertTask",
+        "requestBody": {
+          "content": {
+            "*/*": {
+              "schema": {
+                "$ref": "#/components/schemas/RuntimeTaskUpsertReq"
+              }
+            },
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RuntimeTaskUpsertReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RuntimeTaskUpsertResp"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "runtime-task-controller"
+        ]
+      }
+    },
+    "/api/v1/runtime/tasks/{taskId}": {
+      "get": {
+        "operationId": "getTask",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "taskId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RuntimeTaskGetResp"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "runtime-task-controller"
+        ]
+      }
+    },
+    "/api/v1/runtime/tasks/{taskId}/cancel": {
+      "post": {
+        "operationId": "cancelTask",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "taskId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RuntimeTaskCancelResp"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "runtime-task-controller"
+        ]
+      }
+    },
+    "/api/v1/steps/{jobId}/{stepId}/fail": {
+      "post": {
+        "operationId": "stepFail",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "jobId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "stepId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "actor",
+            "required": false,
+            "schema": {
+              "default": "local",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StepFailReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/StepFailResp"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "steps-fail-controller"
+        ]
+      }
+    },
+    "/api/v1/tools/create_job": {
+      "post": {
+        "operationId": "createJob",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "owner",
+            "required": true,
+            "schema": {
+              "default": "local",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateJobPolicyReq"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobCreateResp"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "tools-controller"
+        ]
+      }
+    }
+  }
+}

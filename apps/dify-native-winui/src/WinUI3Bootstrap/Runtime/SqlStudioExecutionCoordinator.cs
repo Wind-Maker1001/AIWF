@@ -19,29 +19,26 @@ public sealed record SqlStudioExplainExecutionResult(
 
 public sealed class SqlStudioExecutionCoordinator
 {
-    private readonly WorkflowRunnerAdapter _runnerAdapter;
+    private readonly IDesktopRuntimeFacade _runtime;
 
-    public SqlStudioExecutionCoordinator(WorkflowRunnerAdapter runnerAdapter)
+    public SqlStudioExecutionCoordinator(IDesktopRuntimeFacade runtime)
     {
-        _runnerAdapter = runnerAdapter;
+        _runtime = runtime;
     }
 
     public async Task<SqlStudioPreviewExecutionResult> PreviewAsync(
         SqlConnectionProfile profile,
         SqlBuilderDraft draft,
         SqlTextDraft textDraft,
-        string bridgeBaseUrl,
         string apiKey,
         CancellationToken cancellationToken = default)
     {
         var effectiveTextDraft = SqlStudioDraftController.SyncGeneratedSql(draft, profile, textDraft);
         try
         {
-            var payload = await _runnerAdapter.PostJsonAsync(
-                profile.ResolveAccelUrl(bridgeBaseUrl),
-                apiKey,
-                "/operators/load_rows_v3",
+            var payload = await _runtime.LoadRowsAsync(
                 BuildLoadRowsPayload(profile, effectiveTextDraft.Text, Math.Max(1, draft.Limit), maxRetries: 2, retryBackoffMs: 150),
+                apiKey,
                 cancellationToken);
 
             var previewState = SqlStudioResultMapper.FromLoadRowsResponse(payload, effectiveTextDraft.Text);
@@ -77,7 +74,6 @@ public sealed class SqlStudioExecutionCoordinator
         SqlConnectionProfile profile,
         SqlBuilderDraft draft,
         SqlTextDraft textDraft,
-        string bridgeBaseUrl,
         string apiKey,
         CancellationToken cancellationToken = default)
     {
@@ -91,11 +87,9 @@ public sealed class SqlStudioExecutionCoordinator
 
         try
         {
-            var payload = await _runnerAdapter.PostJsonAsync(
-                profile.ResolveAccelUrl(bridgeBaseUrl),
-                apiKey,
-                "/operators/load_rows_v3",
+            var payload = await _runtime.LoadRowsAsync(
                 BuildLoadRowsPayload(profile, explainPrefix + effectiveTextDraft.Text, 200, maxRetries: 1, retryBackoffMs: 100),
+                apiKey,
                 cancellationToken);
 
             return new SqlStudioExplainExecutionResult(

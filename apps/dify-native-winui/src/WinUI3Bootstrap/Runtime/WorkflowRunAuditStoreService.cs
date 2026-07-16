@@ -6,8 +6,8 @@ namespace AIWF.Native.Runtime;
 
 public sealed class WorkflowRunAuditStoreService
 {
+    private const string RunEnvelopeSchemaVersion = "desktop.workflow_run_envelope.v1";
     private readonly string _runHistoryPath;
-    private readonly string? _legacyRunHistoryPath;
 
     public WorkflowRunAuditStoreService(string? runHistoryPath = null)
     {
@@ -15,12 +15,10 @@ public sealed class WorkflowRunAuditStoreService
         {
             var root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AIWF");
             _runHistoryPath = Path.Combine(root, "workflow_store", "run_history.jsonl");
-            _legacyRunHistoryPath = Path.Combine(root, "workflow-run-history.jsonl");
         }
         else
         {
             _runHistoryPath = Path.GetFullPath(runHistoryPath);
-            _legacyRunHistoryPath = null;
         }
     }
 
@@ -58,20 +56,7 @@ public sealed class WorkflowRunAuditStoreService
 
     public IReadOnlyList<GovernanceWorkflowRunRecordDetail> ListRuns(int limit = 200)
     {
-        var candidateFiles = new List<string>();
-        if (File.Exists(_runHistoryPath))
-        {
-            candidateFiles.Add(_runHistoryPath);
-        }
-
-        if (!string.IsNullOrWhiteSpace(_legacyRunHistoryPath)
-            && File.Exists(_legacyRunHistoryPath)
-            && !string.Equals(_legacyRunHistoryPath, _runHistoryPath, StringComparison.OrdinalIgnoreCase))
-        {
-            candidateFiles.Add(_legacyRunHistoryPath);
-        }
-
-        if (candidateFiles.Count == 0)
+        if (!File.Exists(_runHistoryPath))
         {
             return Array.Empty<GovernanceWorkflowRunRecordDetail>();
         }
@@ -79,36 +64,33 @@ public sealed class WorkflowRunAuditStoreService
         var safeLimit = Math.Clamp(limit, 1, 5000);
         var seen = new HashSet<string>(StringComparer.Ordinal);
         var items = new List<GovernanceWorkflowRunRecordDetail>();
-        foreach (var filePath in candidateFiles)
+        var lines = File.ReadAllLines(_runHistoryPath, Encoding.UTF8)
+            .Where(static line => !string.IsNullOrWhiteSpace(line))
+            .Reverse();
+        foreach (var line in lines)
         {
-            var lines = File.ReadAllLines(filePath, Encoding.UTF8)
-                .Where(static line => !string.IsNullOrWhiteSpace(line))
-                .Reverse();
-            foreach (var line in lines)
+            if (items.Count >= safeLimit)
             {
-                if (items.Count >= safeLimit)
+                return items;
+            }
+
+            try
+            {
+                if (JsonNode.Parse(line) is not JsonObject root)
                 {
-                    return items;
+                    continue;
                 }
 
-                try
+                var parsed = ParseRecord(root);
+                if (!seen.Add(parsed.RunId))
                 {
-                    if (JsonNode.Parse(line) is not JsonObject root)
-                    {
-                        continue;
-                    }
-
-                    var parsed = ParseRecord(root);
-                    if (!seen.Add(parsed.RunId))
-                    {
-                        continue;
-                    }
-
-                    items.Add(parsed);
+                    continue;
                 }
-                catch
-                {
-                }
+
+                items.Add(parsed);
+            }
+            catch
+            {
             }
         }
 
@@ -232,6 +214,7 @@ public sealed class WorkflowRunAuditStoreService
     {
         var payload = new JsonObject
         {
+            ["schema_version"] = RunEnvelopeSchemaVersion,
             ["run_id"] = record.RunId,
             ["workflow_id"] = record.WorkflowId,
             ["status"] = record.Status,
@@ -249,6 +232,11 @@ public sealed class WorkflowRunAuditStoreService
 
     private static GovernanceWorkflowRunRecordDetail ParseRecord(JsonObject root)
     {
+        var schemaVersion = ReadString(root["schema_version"]);
+        if (!string.Equals(schemaVersion, RunEnvelopeSchemaVersion, StringComparison.Ordinal))
+        {
+            throw new InvalidDataException($"unsupported workflow run envelope schema_version: {schemaVersion}");
+        }
         var resultPayload = root["result"] as JsonObject ?? new JsonObject();
         return new GovernanceWorkflowRunRecordDetail(
             RunId: ReadString(root["run_id"]) ?? string.Empty,

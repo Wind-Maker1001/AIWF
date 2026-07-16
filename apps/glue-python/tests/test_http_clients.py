@@ -2,205 +2,112 @@ import unittest
 from unittest.mock import patch
 
 from aiwf import accel_client
-from aiwf.base_client import BaseClient
-from aiwf.flows.cleaning_transport import headers_from_params_impl
-from aiwf import rust_client
+from aiwf.flows.cleaning_transport import (
+    base_step_start_impl,
+    headers_from_params_impl,
+)
+from aiwf.generated import accel_rust_api_client, base_java_api_client
+
+
+class _JsonResponse:
+    status_code = 200
+    text = ""
+
+    def __init__(self, payload):
+        self._payload = payload
+        self.content = b"{}" if payload is not None else b""
+
+    def json(self):
+        return self._payload
 
 
 class HttpClientTests(unittest.TestCase):
-    def test_accel_cleaning_request_serializes_expected_fields(self):
-        req = accel_client.CleaningOperatorRequest(
-            job_id="job-1",
-            step_id="cleaning",
-            actor="local",
-            ruleset_version="v1",
-            input_uri="in",
-            output_uri="out",
-            job_root="D:/job",
-            params={"rows": [{"id": 1}]},
-            force_bad_parquet=True,
+    def test_generated_base_client_materializes_lifecycle_route(self):
+        with patch(
+            "aiwf.generated.base_java_api_client.requests.request",
+            return_value=_JsonResponse({"ok": True}),
+        ) as request:
+            base_java_api_client.start_lifecycle_step(
+                {"ruleset_version": "v1"},
+                path_params={"jobId": "job-1", "stepId": "cleaning"},
+                query={"actor": "desktop"},
+                api_key="secret",
+                base_url="http://base",
+            )
+
+        self.assertEqual(request.call_args.args[0], "POST")
+        self.assertEqual(
+            request.call_args.args[1],
+            "http://base/api/v1/jobs/job-1/steps/cleaning/start",
         )
+        self.assertEqual(request.call_args.kwargs["params"], {"actor": "desktop"})
+        self.assertEqual(request.call_args.kwargs["headers"], {"X-API-Key": "secret"})
 
-        payload = req.to_payload()
-        self.assertEqual(payload["job_id"], "job-1")
-        self.assertEqual(payload["step_id"], "cleaning")
-        self.assertEqual(payload["params"]["rows"][0]["id"], 1)
-        self.assertTrue(payload["force_bad_parquet"])
-
-    def test_accel_transform_rows_v2_request_serializes_expected_fields(self):
-        req = accel_client.TransformRowsV2OperatorRequest(
-            run_id="job-1",
-            rows=[{"id": 1}],
-            rules={"max_amount": 10},
-            quality_gates={"min_output_rows": 1},
-            schema_hint={"source": "test"},
-        )
-
-        payload = req.to_payload()
-        self.assertEqual(payload["run_id"], "job-1")
-        self.assertEqual(payload["rows"][0]["id"], 1)
-        self.assertEqual(payload["rules"]["max_amount"], 10)
-        self.assertEqual(payload["quality_gates"]["min_output_rows"], 1)
-
-    def test_accel_cleaning_response_parses_known_fields(self):
-        parsed = accel_client.CleaningOperatorResponse.from_body(
-            {
-                "outputs": {"cleaned_parquet": {"path": "x.parquet"}},
-                "profile": {"rows": 1},
-                "office_generation_mode": "python",
-                "office_generation_warning": "warn",
-            }
-        )
-
-        self.assertEqual(parsed.outputs["cleaned_parquet"]["path"], "x.parquet")
-        self.assertEqual(parsed.profile["rows"], 1)
-        self.assertEqual(parsed.office_generation_mode, "python")
-        self.assertEqual(parsed.office_generation_warning, "warn")
-
-    def test_accel_transform_response_rejects_invalid_shape(self):
-        with self.assertRaisesRegex(ValueError, "invalid response shape"):
-            accel_client.TransformRowsV2OperatorResponse.from_body({"rows": "bad", "quality": {}})
-
-    def test_base_client_returns_ok_for_empty_success_body(self):
-        client = BaseClient("http://base")
-
-        class Resp:
-            content = b""
-            text = ""
-
-            def raise_for_status(self):
-                return None
-
-        with patch("aiwf.base_client.requests.post", return_value=Resp()):
-            result = client.step_start("job-1", "step-1", "actor", {"x": 1})
-
-        self.assertEqual(result, {"ok": True})
-
-    def test_base_client_raises_clear_error_for_invalid_json(self):
-        client = BaseClient("http://base")
-
-        class Resp:
-            content = b"not-json"
-            text = "not-json"
-
-            def raise_for_status(self):
-                return None
-
-            def json(self):
-                raise ValueError("bad json")
-
-        with patch("aiwf.base_client.requests.post", return_value=Resp()):
-            with self.assertRaisesRegex(RuntimeError, "invalid JSON"):
-                client.step_done("job-1", "step-1", "actor", {"x": 1})
-
-    def test_rust_client_returns_ok_for_empty_success_body(self):
-        class Resp:
-            status_code = 200
-            content = b""
-            text = ""
-
-        with patch("requests.post", return_value=Resp()):
-            result = rust_client.post_json("/health", {})
-
-        self.assertEqual(result, {"ok": True})
-
-    def test_rust_client_raises_clear_error_for_invalid_json(self):
-        class Resp:
-            status_code = 200
-            content = b"oops"
-            text = "oops"
-
-            def json(self):
-                raise ValueError("bad json")
-
-        with patch("requests.get", return_value=Resp()):
-            with self.assertRaisesRegex(RuntimeError, "invalid JSON"):
-                rust_client.get_json("/health")
-
-    def test_rust_client_get_task_returns_structured_success(self):
-        class Resp:
-            status_code = 200
-            content = b'{"ok":true,"status":"done"}'
-            text = '{"ok":true,"status":"done"}'
-
-            def json(self):
-                return {"ok": True, "status": "done"}
-
-        with patch("requests.get", return_value=Resp()):
-            result = rust_client.get_task("task-1")
-
-        self.assertEqual(result["ok"], True)
-        self.assertEqual(result["status"], "done")
-
-    def test_rust_client_cancel_task_returns_structured_success(self):
-        class Resp:
-            status_code = 200
-            content = b'{"ok":true,"cancelled":true}'
-            text = '{"ok":true,"cancelled":true}'
-
-            def json(self):
-                return {"ok": True, "cancelled": True}
-
-        with patch("requests.post", return_value=Resp()):
-            result = rust_client.cancel_task("task-1")
-
-        self.assertEqual(result["ok"], True)
-        self.assertEqual(result["cancelled"], True)
-
-    def test_accel_client_run_cleaning_operator_returns_structured_success(self):
-        class Resp:
-            status_code = 200
-            text = ""
-
-            def json(self):
-                return {"ok": True, "outputs": {}}
-
-        with patch("requests.post", return_value=Resp()) as post:
-            result = accel_client.run_cleaning_operator(
-                params={},
+    def test_lifecycle_adapter_uses_generated_method(self):
+        with patch.object(base_java_api_client, "start_lifecycle_step", return_value={"ok": True}) as call:
+            base_step_start_impl(
+                base_url="http://base",
                 job_id="job-1",
                 step_id="cleaning",
-                actor="local",
+                actor="desktop",
                 ruleset_version="v1",
                 input_uri="in",
                 output_uri="out",
+                params={"rows": []},
+                headers={"X-API-Key": "secret"},
+            )
+
+        self.assertEqual(call.call_args.kwargs["path_params"], {"jobId": "job-1", "stepId": "cleaning"})
+        self.assertEqual(call.call_args.kwargs["api_key"], "secret")
+
+    def test_generated_rust_client_uses_declared_operation(self):
+        with patch(
+            "aiwf.generated.accel_rust_api_client.requests.request",
+            return_value=_JsonResponse({"rows": [], "quality": {}}),
+        ) as request:
+            accel_rust_api_client.transform_rows_v3(
+                {"rows": []},
+                base_url="http://rust",
+            )
+
+        self.assertEqual(request.call_args.args[0], "POST")
+        self.assertEqual(
+            request.call_args.args[1],
+            "http://rust/operators/transform_rows_v3",
+        )
+
+    def test_accel_adapter_calls_generated_transform_and_normalizes_response(self):
+        with patch.object(
+            accel_rust_api_client,
+            "transform_rows_v3",
+            return_value={
+                "operator": "transform_rows_v3",
+                "rows": [{"id": 1}],
+                "quality": {"output_rows": 1},
+                "trace_id": "trace-1",
+                "audit": {"owner": "rust"},
+            },
+        ) as call:
+            result = accel_client.transform_rows_v3_operator(
+                raw_rows=[{"id": 1}],
+                params={"job_id": "job-1", "accel_url": "http://rust"},
+                rules={},
+                quality_gates={},
+                schema_hint={"source": "test"},
             )
 
         self.assertTrue(result["ok"])
-        self.assertEqual(result["response"]["ok"], True)
-        self.assertIn("/operators/cleaning", post.call_args.args[0])
+        self.assertEqual(result["operation"], "transformRowsV3")
+        self.assertEqual(result["rows"], [{"id": 1}])
+        self.assertEqual(result["quality"]["rust_transform_trace_id"], "trace-1")
+        self.assertEqual(call.call_args.kwargs["base_url"], "http://rust")
 
-    def test_accel_client_run_cleaning_operator_handles_invalid_json_body(self):
-        class Resp:
-            status_code = 200
-            text = "not-json"
-
-            def json(self):
-                raise ValueError("bad json")
-
-        with patch("requests.post", return_value=Resp()):
-            result = accel_client.run_cleaning_operator(
-                params={},
-                job_id="job-1",
-                step_id="cleaning",
-                actor="local",
-                ruleset_version="v1",
-                input_uri="in",
-                output_uri="out",
-            )
-
-        self.assertTrue(result["ok"])
-        self.assertEqual(result["response"]["raw"], "not-json")
-
-    def test_accel_client_transform_rows_v2_operator_validates_shape(self):
-        class Resp:
-            status_code = 200
-            text = ""
-
-            def json(self):
-                return {"rows": "bad-shape", "quality": {}}
-
-        with patch("requests.post", return_value=Resp()):
+    def test_accel_adapter_rejects_invalid_generated_response_shape(self):
+        with patch.object(
+            accel_rust_api_client,
+            "transform_rows_v2",
+            return_value={"rows": "bad-shape", "quality": {}},
+        ):
             result = accel_client.transform_rows_v2_operator(
                 raw_rows=[{"id": 1}],
                 params={},

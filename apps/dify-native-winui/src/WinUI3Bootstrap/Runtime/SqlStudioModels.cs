@@ -158,7 +158,6 @@ public sealed record WorkflowGraphDocument(
     WorkflowGraphSelectionDocument Selection);
 
 public sealed record SqlConnectionProfile(
-    string AccelUrl,
     string SourceType,
     string SQLitePath,
     string SqlServerHost,
@@ -173,7 +172,6 @@ public sealed record SqlConnectionProfile(
     public const string Postgres = "postgres";
 
     public static SqlConnectionProfile Default { get; } = new(
-        AccelUrl: "http://127.0.0.1:18082",
         SourceType: Sqlite,
         SQLitePath: string.Empty,
         SqlServerHost: "127.0.0.1",
@@ -189,29 +187,6 @@ public sealed record SqlConnectionProfile(
             : string.Equals(SourceType?.Trim(), Postgres, StringComparison.OrdinalIgnoreCase)
                 ? Postgres
                 : Sqlite;
-
-    public string ResolveAccelUrl(string? bridgeBaseUrl = null)
-    {
-        var direct = (AccelUrl ?? string.Empty).Trim();
-        if (!string.IsNullOrWhiteSpace(direct))
-        {
-            return direct.TrimEnd('/');
-        }
-
-        var bridge = (bridgeBaseUrl ?? string.Empty).Trim().TrimEnd('/');
-        if (Uri.TryCreate(bridge, UriKind.Absolute, out var bridgeUri))
-        {
-            var builder = new UriBuilder(bridgeUri)
-            {
-                Port = bridgeUri.Port == 18081 ? 18082 : (bridgeUri.Port > 0 ? bridgeUri.Port : 18082),
-                Path = string.Empty,
-                Query = string.Empty
-            };
-            return builder.Uri.ToString().TrimEnd('/');
-        }
-
-        return "http://127.0.0.1:18082";
-    }
 
     public string BuildRuntimeSource()
     {

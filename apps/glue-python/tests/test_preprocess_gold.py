@@ -1,4 +1,5 @@
 import json
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -26,6 +27,10 @@ def _normalize_rows(rows, fields):
 
 
 class PreprocessGoldRegressionTests(unittest.TestCase):
+    @unittest.skipUnless(
+        str(os.getenv("AIWF_RUN_RUNTIME_INTEGRATION") or "").strip().lower() in {"1", "true", "yes", "on"},
+        "requires the managed Rust runtime; covered by packaged-runtime acceptance",
+    )
     def test_debate_gold_scenarios(self):
         root = Path(__file__).resolve().parents[3] / "lake" / "datasets" / "preprocess_debate_gold"
         manifest = _load_json(root / "manifest.json")

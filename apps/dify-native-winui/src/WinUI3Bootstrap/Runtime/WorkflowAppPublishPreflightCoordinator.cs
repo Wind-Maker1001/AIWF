@@ -10,7 +10,6 @@ public enum WorkflowAppPublishSourceKind
 
 public sealed record WorkflowAppPublishSourceContext(
     WorkflowAppPublishSourceKind SourceKind,
-    string AccelUrl,
     WorkflowGraphDocument Document);
 
 public sealed record WorkflowAppPublishPreflightIssue(
@@ -30,14 +29,14 @@ public sealed record WorkflowAppPublishPreflightReport(
 
 public sealed class WorkflowAppPublishPreflightCoordinator
 {
-    private readonly WorkflowRunnerAdapter _runnerAdapter;
+    private readonly IDesktopRuntimeFacade _runtime;
     private readonly Func<string> _nowIso;
 
     public WorkflowAppPublishPreflightCoordinator(
-        WorkflowRunnerAdapter runnerAdapter,
+        IDesktopRuntimeFacade runtime,
         Func<string>? nowIso = null)
     {
-        _runnerAdapter = runnerAdapter;
+        _runtime = runtime;
         _nowIso = nowIso ?? (() => DateTimeOffset.UtcNow.ToString("O"));
     }
 
@@ -51,10 +50,7 @@ public sealed class WorkflowAppPublishPreflightCoordinator
 
         try
         {
-            var validation = await _runnerAdapter.PostJsonAsync(
-                sourceContext.AccelUrl,
-                apiKey,
-                "/operators/workflow_contract_v1/validate",
+            var validation = await _runtime.ValidateWorkflowPayloadAsync(
                 new JsonObject
                 {
                     ["workflow_definition"] = workflowDefinition,
@@ -62,6 +58,7 @@ public sealed class WorkflowAppPublishPreflightCoordinator
                     ["require_non_empty_nodes"] = true,
                     ["validation_scope"] = "publish",
                 },
+                apiKey,
                 cancellationToken);
 
             var valid = validation["valid"]?.GetValue<bool?>() != false
@@ -110,16 +107,14 @@ public sealed class WorkflowAppPublishPreflightCoordinator
         {
             try
             {
-                await _runnerAdapter.PostJsonAsync(
-                    sourceContext.AccelUrl,
-                    apiKey,
-                    "/operators/data_source_browser_v1",
+                await _runtime.BrowseDataSourceAsync(
                     new JsonObject
                     {
                         ["source_type"] = connectionCheck.SourceType,
                         ["source"] = connectionCheck.Source,
                         ["op"] = "validate_connection",
                     },
+                    apiKey,
                     cancellationToken);
             }
             catch (Exception ex)

@@ -92,16 +92,6 @@ pub(crate) fn write_profile_json(path: &Path, rows: &[CleanRow]) -> Result<(), S
     fs::write(path, s).map_err(|e| format!("write profile: {e}"))
 }
 
-pub(crate) fn office_mode() -> String {
-    let mode = env::var("AIWF_ACCEL_OFFICE_MODE").unwrap_or_else(|_| "fallback".to_string());
-    let lower = mode.trim().to_lowercase();
-    if lower == "strict" {
-        "strict".to_string()
-    } else {
-        "fallback".to_string()
-    }
-}
-
 pub(crate) fn should_force_bad_parquet(force_bad_parquet: Option<bool>) -> bool {
     if force_bad_parquet.unwrap_or(false) {
         return true;
@@ -134,24 +124,6 @@ pub(crate) fn find_python_command() -> Option<String> {
         }
     }
     None
-}
-
-pub(crate) fn write_placeholder_office_documents(
-    xlsx: &Path,
-    docx: &Path,
-    pptx: &Path,
-) -> Result<(), String> {
-    write_placeholder_binary(xlsx, b"XLSX_PLACEHOLDER\n")?;
-    write_placeholder_binary(docx, b"DOCX_PLACEHOLDER\n")?;
-    write_placeholder_binary(pptx, b"PPTX_PLACEHOLDER\n")?;
-    Ok(())
-}
-
-pub(crate) fn write_placeholder_binary(path: &Path, bytes: &[u8]) -> Result<(), String> {
-    let mut f = fs::File::create(path).map_err(|e| format!("create placeholder: {e}"))?;
-    f.write_all(bytes)
-        .map_err(|e| format!("write placeholder: {e}"))?;
-    Ok(())
 }
 
 pub(crate) fn sha256_file(path: &Path) -> Result<String, String> {

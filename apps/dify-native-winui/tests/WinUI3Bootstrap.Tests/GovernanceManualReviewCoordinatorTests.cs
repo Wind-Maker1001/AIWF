@@ -9,14 +9,12 @@ public sealed class GovernanceManualReviewCoordinatorTests
     [Fact]
     public async Task RefreshPendingAsync_UsesExpectedLimitAndBuildsHint()
     {
-        string? seenBaseUrl = null;
         string? seenApiKey = null;
         int seenLimit = 0;
 
         var coordinator = new GovernanceManualReviewCoordinator(
-            listPendingReviews: (baseUrl, apiKey, limit, _) =>
+            listPendingReviews: (apiKey, limit, _) =>
             {
-                seenBaseUrl = baseUrl;
                 seenApiKey = apiKey;
                 seenLimit = limit;
                 return Task.FromResult<IReadOnlyList<GovernanceManualReviewItem>>(
@@ -25,15 +23,14 @@ public sealed class GovernanceManualReviewCoordinatorTests
                     new GovernanceManualReviewItem("run_2", "gate_b", "wf_1", "n2", "", "", "", "", "pending", false),
                 ]);
             },
-            listReviewHistory: (_, _, _, _, _, _, _, _, _) => throw new NotImplementedException(),
-            submitReviewDecision: (_, _, _, _, _, _, _, _) => throw new NotImplementedException(),
-            getRunRecord: (_, _, _, _) => throw new NotImplementedException(),
-            runReference: (_, _, _, _, _) => throw new NotImplementedException(),
-            runFlow: (_, _, _, _, _, _) => throw new NotImplementedException());
+            listReviewHistory: (_, _, _, _, _, _, _, _) => throw new NotImplementedException(),
+            submitReviewDecision: (_, _, _, _, _, _, _) => throw new NotImplementedException(),
+            getRunRecord: (_, _, _) => throw new NotImplementedException(),
+            runReference: (_, _, _, _) => throw new NotImplementedException(),
+            runDraft: (_, _, _) => throw new NotImplementedException());
 
-        var result = await coordinator.RefreshPendingAsync("http://127.0.0.1:18081", "token");
+        var result = await coordinator.RefreshPendingAsync("token");
 
-        Assert.Equal("http://127.0.0.1:18081", seenBaseUrl);
         Assert.Equal("token", seenApiKey);
         Assert.Equal(120, seenLimit);
         Assert.Equal(2, result.Items.Count);
@@ -44,14 +41,14 @@ public sealed class GovernanceManualReviewCoordinatorTests
     public async Task RefreshPendingAsync_UsesEmptyHintWhenNoItems()
     {
         var coordinator = new GovernanceManualReviewCoordinator(
-            listPendingReviews: (_, _, _, _) => Task.FromResult<IReadOnlyList<GovernanceManualReviewItem>>(Array.Empty<GovernanceManualReviewItem>()),
-            listReviewHistory: (_, _, _, _, _, _, _, _, _) => throw new NotImplementedException(),
-            submitReviewDecision: (_, _, _, _, _, _, _, _) => throw new NotImplementedException(),
-            getRunRecord: (_, _, _, _) => throw new NotImplementedException(),
-            runReference: (_, _, _, _, _) => throw new NotImplementedException(),
-            runFlow: (_, _, _, _, _, _) => throw new NotImplementedException());
+            listPendingReviews: (_, _, _) => Task.FromResult<IReadOnlyList<GovernanceManualReviewItem>>(Array.Empty<GovernanceManualReviewItem>()),
+            listReviewHistory: (_, _, _, _, _, _, _, _) => throw new NotImplementedException(),
+            submitReviewDecision: (_, _, _, _, _, _, _) => throw new NotImplementedException(),
+            getRunRecord: (_, _, _) => throw new NotImplementedException(),
+            runReference: (_, _, _, _) => throw new NotImplementedException(),
+            runDraft: (_, _, _) => throw new NotImplementedException());
 
-        var result = await coordinator.RefreshPendingAsync("http://127.0.0.1:18081", "");
+        var result = await coordinator.RefreshPendingAsync("");
 
         Assert.Empty(result.Items);
         Assert.Equal("No pending review items.", result.HintText);
@@ -68,8 +65,8 @@ public sealed class GovernanceManualReviewCoordinatorTests
         int seenLimit = 0;
 
         var coordinator = new GovernanceManualReviewCoordinator(
-            listPendingReviews: (_, _, _, _) => throw new NotImplementedException(),
-            listReviewHistory: (_, _, limit, runId, reviewer, status, dateFrom, dateTo, _) =>
+            listPendingReviews: (_, _, _) => throw new NotImplementedException(),
+            listReviewHistory: (_, limit, runId, reviewer, status, dateFrom, dateTo, _) =>
             {
                 seenLimit = limit;
                 seenRunId = runId;
@@ -79,13 +76,12 @@ public sealed class GovernanceManualReviewCoordinatorTests
                 seenDateTo = dateTo;
                 return Task.FromResult<IReadOnlyList<GovernanceManualReviewItem>>(Array.Empty<GovernanceManualReviewItem>());
             },
-            submitReviewDecision: (_, _, _, _, _, _, _, _) => throw new NotImplementedException(),
-            getRunRecord: (_, _, _, _) => throw new NotImplementedException(),
-            runReference: (_, _, _, _, _) => throw new NotImplementedException(),
-            runFlow: (_, _, _, _, _, _) => throw new NotImplementedException());
+            submitReviewDecision: (_, _, _, _, _, _, _) => throw new NotImplementedException(),
+            getRunRecord: (_, _, _) => throw new NotImplementedException(),
+            runReference: (_, _, _, _) => throw new NotImplementedException(),
+            runDraft: (_, _, _) => throw new NotImplementedException());
 
         await coordinator.RefreshHistoryAsync(
-            "http://127.0.0.1:18081",
             "",
             "   ",
             " alice ",
@@ -111,9 +107,9 @@ public sealed class GovernanceManualReviewCoordinatorTests
         bool? seenApproved = null;
 
         var coordinator = new GovernanceManualReviewCoordinator(
-            listPendingReviews: (_, _, _, _) => throw new NotImplementedException(),
-            listReviewHistory: (_, _, _, _, _, _, _, _, _) => throw new NotImplementedException(),
-            submitReviewDecision: (_, _, runId, reviewKey, approved, reviewer, comment, _) =>
+            listPendingReviews: (_, _, _) => throw new NotImplementedException(),
+            listReviewHistory: (_, _, _, _, _, _, _, _) => throw new NotImplementedException(),
+            submitReviewDecision: (_, runId, reviewKey, approved, reviewer, comment, _) =>
             {
                 seenRunId = runId;
                 seenReviewKey = reviewKey;
@@ -122,12 +118,11 @@ public sealed class GovernanceManualReviewCoordinatorTests
                 seenComment = comment;
                 return Task.FromResult(new GovernanceManualReviewItem(runId, reviewKey, "wf_1", "n1", reviewer, comment, "", "", approved ? "approved" : "rejected", approved));
             },
-            getRunRecord: (_, _, _, _) => throw new NotImplementedException(),
-            runReference: (_, _, _, _, _) => throw new NotImplementedException(),
-            runFlow: (_, _, _, _, _, _) => throw new NotImplementedException());
+            getRunRecord: (_, _, _) => throw new NotImplementedException(),
+            runReference: (_, _, _, _) => throw new NotImplementedException(),
+            runDraft: (_, _, _) => throw new NotImplementedException());
 
         var item = await coordinator.SubmitDecisionAsync(
-            "http://127.0.0.1:18081",
             "",
             new GovernanceManualReviewItem(" run_1 ", " gate_a ", "wf_1", "n1", "", "", "", "", "pending", false),
             true,
@@ -143,7 +138,6 @@ public sealed class GovernanceManualReviewCoordinatorTests
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             coordinator.SubmitDecisionAsync(
-                "http://127.0.0.1:18081",
                 "",
                 new GovernanceManualReviewItem("", "", "", "", "", "", "", "", "pending", false),
                 false,
@@ -157,11 +151,11 @@ public sealed class GovernanceManualReviewCoordinatorTests
         JsonObject? seenPayload = null;
 
         var coordinator = new GovernanceManualReviewCoordinator(
-            listPendingReviews: (_, _, _, _) => throw new NotImplementedException(),
-            listReviewHistory: (_, _, _, _, _, _, _, _, _) => throw new NotImplementedException(),
-            submitReviewDecision: (_, _, runId, reviewKey, approved, reviewer, comment, _) =>
+            listPendingReviews: (_, _, _) => throw new NotImplementedException(),
+            listReviewHistory: (_, _, _, _, _, _, _, _) => throw new NotImplementedException(),
+            submitReviewDecision: (_, runId, reviewKey, approved, reviewer, comment, _) =>
                 Task.FromResult(new GovernanceManualReviewItem(runId, reviewKey, "wf_1", "n1", reviewer, comment, "", "", approved ? "approved" : "rejected", approved)),
-            getRunRecord: (_, _, runId, _) => Task.FromResult(new GovernanceWorkflowRunRecordDetail(
+            getRunRecord: (_, runId, _) => Task.FromResult(new GovernanceWorkflowRunRecordDetail(
                 RunId: runId,
                 WorkflowId: "wf_1",
                 Status: "pending_review",
@@ -169,11 +163,11 @@ public sealed class GovernanceManualReviewCoordinatorTests
                 Timestamp: "2026-05-30T00:00:00Z",
                 RunRequestKind: "reference",
                 VersionId: "ver_1",
-                PublishedVersionId: "",
+                PublishedVersionId: "ver_1",
                 WorkflowDefinitionSource: "version_reference",
                 Payload: new JsonObject
                 {
-                    ["version_id"] = "ver_1",
+                    ["published_version_id"] = "ver_1",
                     ["actor"] = "alice",
                     ["ruleset_version"] = "v1",
                     ["params"] = new JsonObject
@@ -183,15 +177,14 @@ public sealed class GovernanceManualReviewCoordinatorTests
                 },
                 Steps: Array.Empty<GovernanceWorkflowRunStepItem>(),
                 ResultPayload: new JsonObject())),
-            runReference: (_, _, _, payload, _) =>
+            runReference: (_, _, payload, _) =>
             {
                 seenPayload = payload;
                 return Task.FromResult(new WorkflowHttpResult(System.Net.HttpStatusCode.OK, true, """{"ok":true}"""));
             },
-            runFlow: (_, _, _, _, _, _) => throw new NotImplementedException());
+            runDraft: (_, _, _) => throw new NotImplementedException());
 
         var result = await coordinator.SubmitDecisionAndResumeAsync(
-            "http://127.0.0.1:18081",
             "",
             new GovernanceManualReviewItem("run_1", "gate_a", "wf_1", "n1", "", "", "", "", "pending", false),
             true,
@@ -202,49 +195,52 @@ public sealed class GovernanceManualReviewCoordinatorTests
         Assert.True(result.ResumeAttempted);
         Assert.True(result.ResumeSucceeded);
         Assert.NotNull(seenPayload);
-        Assert.Equal("ver_1", seenPayload!["version_id"]?.GetValue<string>());
+        Assert.Equal("ver_1", seenPayload!["published_version_id"]?.GetValue<string>());
+        Assert.False(seenPayload.ContainsKey("version_id"));
         Assert.Equal(true, seenPayload!["params"]?["manual_review"]?["gate_a"]?["approved"]?.GetValue<bool>());
         Assert.Equal("alice", seenPayload!["params"]?["manual_review"]?["gate_a"]?["reviewer"]?.GetValue<string>());
     }
 
     [Fact]
-    public async Task SubmitDecisionAndResumeAsync_RerunsLegacyFlowWhenFlowPresent()
+    public async Task SubmitDecisionAndResumeAsync_RerunsDraftWorkflow()
     {
-        string? seenFlow = null;
+        JsonObject? seenPayload = null;
 
         var coordinator = new GovernanceManualReviewCoordinator(
-            listPendingReviews: (_, _, _, _) => throw new NotImplementedException(),
-            listReviewHistory: (_, _, _, _, _, _, _, _, _) => throw new NotImplementedException(),
-            submitReviewDecision: (_, _, runId, reviewKey, approved, reviewer, comment, _) =>
+            listPendingReviews: (_, _, _) => throw new NotImplementedException(),
+            listReviewHistory: (_, _, _, _, _, _, _, _) => throw new NotImplementedException(),
+            submitReviewDecision: (_, runId, reviewKey, approved, reviewer, comment, _) =>
                 Task.FromResult(new GovernanceManualReviewItem(runId, reviewKey, "wf_1", "n1", reviewer, comment, "", "", approved ? "approved" : "rejected", approved)),
-            getRunRecord: (_, _, runId, _) => Task.FromResult(new GovernanceWorkflowRunRecordDetail(
+            getRunRecord: (_, runId, _) => Task.FromResult(new GovernanceWorkflowRunRecordDetail(
                 RunId: runId,
                 WorkflowId: "wf_1",
                 Status: "pending_review",
                 Ok: false,
                 Timestamp: "2026-05-30T00:00:00Z",
-                RunRequestKind: "legacy_flow",
+                RunRequestKind: "draft",
                 VersionId: "",
                 PublishedVersionId: "",
                 WorkflowDefinitionSource: "draft_inline",
                 Payload: new JsonObject
                 {
-                    ["flow"] = "cleaning",
-                    ["actor"] = "alice",
-                    ["ruleset_version"] = "v1",
+                    ["workflow_definition"] = new JsonObject
+                    {
+                        ["workflow_id"] = "wf_1",
+                        ["nodes"] = new JsonArray(),
+                        ["edges"] = new JsonArray(),
+                    },
                     ["params"] = new JsonObject()
                 },
                 Steps: Array.Empty<GovernanceWorkflowRunStepItem>(),
                 ResultPayload: new JsonObject())),
-            runReference: (_, _, _, _, _) => throw new NotImplementedException(),
-            runFlow: (_, _, _, flow, _, _) =>
+            runReference: (_, _, _, _) => throw new NotImplementedException(),
+            runDraft: (payload, _, _) =>
             {
-                seenFlow = flow;
+                seenPayload = payload;
                 return Task.FromResult(new WorkflowHttpResult(System.Net.HttpStatusCode.OK, true, """{"ok":true}"""));
             });
 
         var result = await coordinator.SubmitDecisionAndResumeAsync(
-            "http://127.0.0.1:18081",
             "",
             new GovernanceManualReviewItem("run_1", "gate_a", "wf_1", "n1", "", "", "", "", "pending", false),
             false,
@@ -253,6 +249,8 @@ public sealed class GovernanceManualReviewCoordinatorTests
 
         Assert.True(result.ResumeAttempted);
         Assert.True(result.ResumeSucceeded);
-        Assert.Equal("cleaning", seenFlow);
+        Assert.NotNull(seenPayload?["workflow_definition"]);
+        Assert.False(string.IsNullOrWhiteSpace(seenPayload?["run_id"]?.GetValue<string>()));
+        Assert.False(seenPayload!["params"]!["manual_review"]!["gate_a"]!["approved"]!.GetValue<bool>());
     }
 }

@@ -18,8 +18,8 @@ public sealed partial class MainWindow
     {
         try
         {
-            var baseUrl = await EnsureGovernanceBoundaryLoadedAsync();
-            var items = await _workflowAppPublishCoordinator.RefreshAppsAsync(baseUrl, ApiKeyTextBox.Text.Trim());
+            await EnsureGovernanceBoundaryLoadedAsync();
+            var items = await _workflowAppPublishCoordinator.RefreshAppsAsync(ApiKeyTextBox.Text.Trim());
             BindWorkflowApps(items, _selectedWorkflowApp?.AppId);
         }
         catch (Exception ex)
@@ -188,9 +188,8 @@ public sealed partial class MainWindow
             RuntimeDefaults: runtimeDefaults,
             TemplatePolicyPreview: templatePolicyPreview);
 
-        var baseUrl = await EnsureGovernanceBoundaryLoadedAsync();
+        await EnsureGovernanceBoundaryLoadedAsync();
         var result = await _workflowAppPublishCoordinator.PublishAsync(
-            baseUrl,
             ApiKeyTextBox.Text.Trim(),
             sourceContext,
             formState);
@@ -403,7 +402,6 @@ public sealed partial class MainWindow
 
             context = new WorkflowAppPublishSourceContext(
                 source,
-                _sqlConnectionProfile.ResolveAccelUrl(BridgeUrlTextBox.Text),
                 document);
             error = string.Empty;
             return true;
@@ -426,7 +424,6 @@ public sealed partial class MainWindow
         SetSqlTextDraft(sqlResult.EffectiveTextDraft);
         context = new WorkflowAppPublishSourceContext(
             source,
-            _sqlConnectionProfile.ResolveAccelUrl(BridgeUrlTextBox.Text),
             sqlResult.Document);
         error = string.Empty;
         return true;

@@ -123,11 +123,18 @@ def _read_store() -> Dict[str, Any]:
         }
     with open(file_path, "r", encoding="utf-8") as handle:
         payload = json.load(handle)
+    if str(payload.get("schema_version") or "") != WORKFLOW_APP_STORE_SCHEMA_VERSION:
+        raise ValueError(
+            "unsupported workflow app store schema_version: "
+            + str(payload.get("schema_version") or "")
+        )
     items = payload.get("items")
+    if not isinstance(items, list):
+        raise ValueError("workflow app store items must be an array")
     return {
-        "schema_version": str(payload.get("schema_version") or WORKFLOW_APP_STORE_SCHEMA_VERSION),
+        "schema_version": WORKFLOW_APP_STORE_SCHEMA_VERSION,
         "updated_at": payload.get("updated_at"),
-        "items": items if isinstance(items, list) else [],
+        "items": items,
     }
 
 
@@ -150,11 +157,8 @@ def list_workflow_apps(limit: int = 200) -> List[Dict[str, Any]]:
     items = []
     for raw in _read_store()["items"]:
         if not isinstance(raw, dict):
-            continue
-        try:
-            items.append(normalize_workflow_app_payload(raw, existing=raw))
-        except ValueError:
-            continue
+            raise ValueError("workflow app store item must be an object")
+        items.append(normalize_workflow_app_payload(raw, existing=raw))
     items.sort(key=lambda item: (str(item.get("updated_at") or ""), str(item.get("app_id") or "")), reverse=True)
     return items[:safe_limit]
 
@@ -165,6 +169,18 @@ def get_workflow_app(app_id: str) -> Optional[Dict[str, Any]]:
         if str(item.get("app_id") or "") == normalized_id:
             return item
     return None
+
+
+def find_workflow_app_by_published_version_id(published_version_id: str) -> Optional[Dict[str, Any]]:
+    normalized_id = validate_published_version_id(published_version_id)
+    return next(
+        (
+            item
+            for item in list_workflow_apps(5000)
+            if str(item.get("published_version_id") or "") == normalized_id
+        ),
+        None,
+    )
 
 
 def save_workflow_app(payload: Dict[str, Any]) -> Dict[str, Any]:

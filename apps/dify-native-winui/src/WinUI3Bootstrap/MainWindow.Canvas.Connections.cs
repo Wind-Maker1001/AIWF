@@ -192,7 +192,6 @@ public sealed partial class MainWindow
         RemoveConnectionsForNode(node, refreshUi: false, requestAutosave: false);
         _artifactNodes.Remove(node);
         DetachNodeFromSelection(node);
-        UnregisterCoreCanvasNodeReference(node);
         WorkspaceCanvas.Children.Remove(node);
 
         if (refreshUi)

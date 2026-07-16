@@ -56,7 +56,6 @@ def build_quality_summary(
 ) -> Dict[str, Any]:
     execution = _as_dict(execution_report)
     execution_audit = _as_dict(execution.get("execution_audit"))
-    shadow_compare = _as_dict(execution.get("shadow_compare"))
     reason_counts = {
         str(key): int(value or 0)
         for key, value in _as_dict(execution_audit.get("reason_counts")).items()
@@ -80,11 +79,10 @@ def build_quality_summary(
     row_transform_engine = str(
         execution.get("row_transform_engine")
         or execution_audit.get("operator")
-        or ("python" if str(execution.get("execution_mode") or "") == "python_legacy" else "")
     )
     materialization_engine = str(
         execution.get("materialization_engine")
-        or ("legacy_accel_cleaning" if str(execution.get("execution_mode") or "") == "accel_operator" else "python")
+        or "glue_artifact_materializer"
     )
     postprocess_engine = str(execution.get("postprocess_engine") or "none")
     quality_gate_engine = str(execution.get("quality_gate_engine") or "none")
@@ -155,15 +153,9 @@ def build_quality_summary(
             "materialization_engine": materialization_engine,
             "postprocess_engine": postprocess_engine,
             "quality_gate_engine": quality_gate_engine,
-            "legacy_cleaning_operator_used": bool(execution.get("legacy_cleaning_operator_used", False)),
             "stage_provenance": stage_provenance,
-            "requested_rust_v2_mode": str(execution.get("requested_rust_v2_mode") or ""),
-            "effective_rust_v2_mode": str(execution.get("effective_rust_v2_mode") or ""),
-            "verify_on_default": bool(execution.get("verify_on_default", False)),
-            "shadow_compare_status": str(shadow_compare.get("status") or ""),
             "audit_schema": str(execution_audit.get("schema") or ""),
         },
-        "shadow_compare": shadow_compare,
         "rejections": {
             "sample_limit": _as_dict(execution_audit.get("limits")).get("sample_limit"),
             "sampled_record_count": sum(len(items) for items in reason_samples.values()),

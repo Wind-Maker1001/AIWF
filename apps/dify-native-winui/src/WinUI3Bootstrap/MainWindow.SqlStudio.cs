@@ -52,7 +52,6 @@ public sealed partial class MainWindow
         {
             _schemaBrowserState = await _sqlStudioBrowseCoordinator.ValidateAndLoadSchemasAsync(
                 _sqlConnectionProfile,
-                BridgeUrlTextBox.Text,
                 ApiKeyTextBox.Text.Trim());
             RenderSchemaBrowserState();
             SqlPreviewStatusTextBlock.Text = "Connection verified. Schema list loaded.";
@@ -84,7 +83,6 @@ public sealed partial class MainWindow
         {
             _schemaBrowserState = await _sqlStudioBrowseCoordinator.LoadTablesAsync(
                 _sqlConnectionProfile,
-                BridgeUrlTextBox.Text,
                 ApiKeyTextBox.Text.Trim(),
                 _schemaBrowserState,
                 item.Name);
@@ -118,7 +116,6 @@ public sealed partial class MainWindow
         {
             _schemaBrowserState = await _sqlStudioBrowseCoordinator.DescribeTableAsync(
                 _sqlConnectionProfile,
-                BridgeUrlTextBox.Text,
                 ApiKeyTextBox.Text.Trim(),
                 _schemaBrowserState,
                 schema,
@@ -185,7 +182,6 @@ public sealed partial class MainWindow
             _sqlConnectionProfile,
             _sqlBuilderDraft,
             _sqlTextDraft,
-            BridgeUrlTextBox.Text,
             ApiKeyTextBox.Text.Trim());
         SetSqlTextDraft(result.EffectiveTextDraft);
         ApplySqlPreviewState(result.PreviewState);
@@ -208,7 +204,6 @@ public sealed partial class MainWindow
             _sqlConnectionProfile,
             _sqlBuilderDraft,
             _sqlTextDraft,
-            BridgeUrlTextBox.Text,
             ApiKeyTextBox.Text.Trim());
         SetSqlTextDraft(result.EffectiveTextDraft);
         SqlExplainTextBox.Text = result.ExplainText;
@@ -231,7 +226,6 @@ public sealed partial class MainWindow
     private SqlConnectionProfile CollectSqlConnectionProfileFromControls()
     {
         return new SqlConnectionProfile(
-            AccelUrl: SqlAccelUrlTextBox.Text.Trim(),
             SourceType: ReadSelectedSqlSourceType(),
             SQLitePath: SqlitePathTextBox.Text.Trim(),
             SqlServerHost: SqlServerHostTextBox.Text.Trim(),
@@ -244,7 +238,6 @@ public sealed partial class MainWindow
 
     private void ApplySqlConnectionProfileToControls(SqlConnectionProfile profile)
     {
-        SqlAccelUrlTextBox.Text = profile.AccelUrl;
         SqlSourceTypeComboBox.SelectedIndex = string.Equals(profile.SourceType, SqlConnectionProfile.SqlServer, StringComparison.OrdinalIgnoreCase) ? 1
             : string.Equals(profile.SourceType, SqlConnectionProfile.Postgres, StringComparison.OrdinalIgnoreCase) ? 2
             : 0;

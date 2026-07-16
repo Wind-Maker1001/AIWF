@@ -64,8 +64,6 @@ def _summarize_backend_trace(trace: List[Dict[str, Any]]) -> Dict[str, Any]:
                 "appended_rows": 0,
                 "repaired_rows": 0,
                 "repaired_cells": 0,
-                "fallback_count": 0,
-                "fallbacks": {},
             },
         )
         bucket["attempts"] += 1
@@ -113,12 +111,6 @@ def _summarize_backend_trace(trace: List[Dict[str, Any]]) -> Dict[str, Any]:
         for flag in ("ftfy_available", "builtin_unicode_repair"):
             if flag in item:
                 bucket[flag] = bool(bucket.get(flag)) or bool(item.get(flag))
-        fallback = str(item.get("fallback") or "").strip()
-        if fallback and str(item.get("warning") or "").strip():
-            bucket["fallback_count"] += 1
-            fallbacks = bucket["fallbacks"] if isinstance(bucket.get("fallbacks"), dict) else {}
-            fallbacks[fallback] = int(fallbacks.get(fallback, 0) or 0) + 1
-            bucket["fallbacks"] = fallbacks
     return summary
 
 
@@ -307,11 +299,7 @@ def _strict_debate_contract(spec: Dict[str, Any]) -> bool:
     return profile == "debate_evidence" or bool(spec.get("standardize_evidence", False))
 
 
-def _requested_backend(spec: Dict[str, Any], key: str, expected: str) -> bool:
-    return str(spec.get(key) or "").strip().lower() == expected
-
-
-def _explicit_backend_failed(engine_trace: List[Dict[str, Any]], engine: str) -> bool:
+def _backend_failed(engine_trace: List[Dict[str, Any]], engine: str) -> bool:
     for item in engine_trace:
         if not isinstance(item, dict):
             continue
@@ -521,22 +509,12 @@ def _build_quality_report(rows: List[Dict[str, Any]], summary: Dict[str, Any], s
             conditional_required_failures.append("source_url or source_title is required when source rows contain source reference signal")
     metrics["conditional_required_failures"] = conditional_required_failures
 
-    backend_fallback_failures: List[str] = []
-    if _requested_backend(spec, "citation_parse_backend", "grobid") and _explicit_backend_failed(engine_trace, "grobid"):
-        regex_summary = backend_trace_summary.get("regex_citation_parser") if isinstance(backend_trace_summary.get("regex_citation_parser"), dict) else {}
-        regex_matched_rows = int(regex_summary.get("matched_rows", 0) or 0)
-        if regex_matched_rows <= 0 and int(summary.get("citation_backend_success_rows", 0) or 0) <= 0:
-            backend_fallback_failures.append("citation backend grobid failed and regex fallback parsed no citation rows")
-    if _requested_backend(spec, "document_parse_backend", "azure_docintelligence") and _explicit_backend_failed(engine_trace, "azure_docintelligence"):
-        local_fallback_success = (
-            resolved_source_ref_rows_all > 0
-            or int(summary.get("source_context_backfilled_rows", 0) or 0) > 0
-            or int(summary.get("source_title_enriched_rows", 0) or 0) > 0
-            or int(summary.get("citation_backend_success_rows", 0) or 0) > 0
-        )
-        if not local_fallback_success:
-            backend_fallback_failures.append("document backend azure_docintelligence failed and local fallback produced no source/citation structure")
-    metrics["backend_fallback_failures"] = backend_fallback_failures
+    backend_failures: List[str] = []
+    if _backend_failed(engine_trace, "grobid"):
+        backend_failures.append("citation backend grobid failed")
+    if _backend_failed(engine_trace, "azure_docintelligence"):
+        backend_failures.append("document backend azure_docintelligence failed")
+    metrics["backend_failures"] = backend_failures
 
     errors: List[str] = []
     if row_count == 0:
@@ -545,7 +523,7 @@ def _build_quality_report(rows: List[Dict[str, Any]], summary: Dict[str, Any], s
         if missing > 0:
             errors.append(f"{field} missing in {missing} rows")
     errors.extend(conditional_required_failures)
-    errors.extend(backend_fallback_failures)
+    errors.extend(backend_failures)
 
     warnings: List[str] = []
     if debate_mode and row_count > 0:

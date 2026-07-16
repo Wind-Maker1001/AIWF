@@ -5,6 +5,8 @@ use serde_json::Value;
 pub(crate) struct HealthResp {
     pub(crate) ok: bool,
     pub(crate) service: String,
+    pub(crate) release_version: String,
+    pub(crate) contract_version: String,
 }
 
 #[derive(Deserialize)]

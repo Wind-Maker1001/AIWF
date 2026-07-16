@@ -5,12 +5,11 @@ import time
 import traceback
 import logging
 import uuid
-import inspect
 from typing import Any, Dict, Optional
 
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, Field
 
 from aiwf import ingest
 from aiwf.cleaning_spec_v2 import (
@@ -61,6 +60,7 @@ from aiwf.governance_workflow_apps import (
     WORKFLOW_APP_OWNER,
     WORKFLOW_APP_SCHEMA_VERSION,
     WORKFLOW_APP_STORE_SCHEMA_VERSION,
+    find_workflow_app_by_published_version_id,
     get_workflow_app,
     list_workflow_apps,
     save_workflow_app,
@@ -105,7 +105,14 @@ from aiwf.governance_surface import (
     build_governance_control_plane_boundary,
     list_governance_surface_entries,
 )
-from aiwf.node_config_contract_runtime import (
+from aiwf.governance_http import register_governance_routes
+from aiwf.http_models import (
+    CleaningPrecheckReq,
+    IngestExtractReq,
+    RunBaselineEnvelope,
+    RunReferenceReq,
+)
+from aiwf.workflow_error_contracts import (
     NODE_CONFIG_VALIDATION_ERROR_CONTRACT_AUTHORITY,
 )
 from aiwf.workflow_validation_client import (
@@ -114,11 +121,11 @@ from aiwf.workflow_validation_client import (
     WorkflowValidationUnavailable,
     validate_workflow_definition_authoritatively,
 )
-from aiwf.rust_client import workflow_reference_run_v1
-from aiwf.flows.cleaning_flow_materialization import materialize_accel_outputs
-from aiwf.flows.cleaning_errors import CleaningGuardrailError
+from aiwf.generated.accel_rust_api_client import (
+    DEFAULT_BASE_URL as ACCEL_DEFAULT_BASE_URL,
+    run_workflow_reference_v1,
+)
 from aiwf.flows.cleaning_precheck import run_cleaning_precheck
-from aiwf.flows.cleaning_orchestrator_support import collect_materialized_artifacts, build_success_result
 from aiwf.flows.cleaning_runtime_support import sha256_file
 from aiwf.flows.cleaning_transport import (
     base_artifact_upsert_impl,
@@ -126,8 +133,8 @@ from aiwf.flows.cleaning_transport import (
     base_step_fail_impl,
     base_step_start_impl,
     headers_from_params_impl,
-    post_json_impl,
 )
+from aiwf.workflow_artifacts import workflow_final_artifact
 
 
 logging.basicConfig(
@@ -154,109 +161,76 @@ WORKFLOW_GRAPH_ERROR_CODE = "workflow_graph_invalid"
 GOVERNANCE_VALIDATION_ERROR_CODE = "governance_validation_invalid"
 
 
-def _normalize_workflow_definition_error_messages(message: str) -> list[str]:
-    text = str(message or "").strip()
-    if not text:
-        return []
+def _build_validation_error_item(
+    *,
+    message: str,
+    path: str = "",
+    code: str = "validation_error",
+) -> dict[str, str]:
+    return {
+        "path": str(path or "").strip(),
+        "code": str(code or "validation_error").strip() or "validation_error",
+        "message": str(message or "").strip(),
+    }
 
-    node_config_prefixes = (
-        "workflow app graph node config invalid: ",
-        "workflow version graph node config invalid: ",
-        "workflow app workflow_definition node config invalid: ",
-        "workflow version workflow_definition node config invalid: ",
-    )
-    for prefix in node_config_prefixes:
-        if text.startswith(prefix):
-            tail = text[len(prefix):].strip()
-            return [item.strip() for item in tail.split(";") if item.strip()]
 
-    replacements = [
-        (re.compile(r"^workflow (?:app|version) (?:graph|workflow_definition) must be an object$"), "workflow must be an object"),
-        (re.compile(r"^workflow (?:app|version) (?:graph|workflow_definition) requires workflow_id$"), "workflow.workflow_id is required"),
-        (re.compile(r"^workflow (?:app|version) (?:graph|workflow_definition) requires version$"), "workflow.version is required"),
-        (re.compile(r"^workflow (?:app|version) (?:graph|workflow_definition) requires nodes array$"), "workflow.nodes must be an array"),
-        (re.compile(r"^workflow (?:app|version) (?:graph|workflow_definition) requires edges array$"), "workflow.edges must be an array"),
-        (re.compile(r"^workflow (?:app|version) (?:graph|workflow_definition) contains unregistered node types: (.+)$"), lambda m: f"workflow contains unregistered node types: {m.group(1)}"),
-        (re.compile(r"^workflow (?:app|version) (?:graph|workflow_definition) nodes\[(\d+)\] must be an object$"), lambda m: f"workflow.nodes[{m.group(1)}] must be an object"),
-        (re.compile(r"^workflow (?:app|version) (?:graph|workflow_definition) nodes\[(\d+)\] requires id$"), lambda m: f"workflow.nodes[{m.group(1)}].id is required"),
-        (re.compile(r"^workflow (?:app|version) (?:graph|workflow_definition) nodes\[(\d+)\] requires type$"), lambda m: f"workflow.nodes[{m.group(1)}].type is required"),
-        (re.compile(r"^workflow (?:app|version) (?:graph|workflow_definition) edges\[(\d+)\] must be an object$"), lambda m: f"workflow.edges[{m.group(1)}] must be an object"),
-        (re.compile(r"^workflow (?:app|version) (?:graph|workflow_definition) edges\[(\d+)\] requires from$"), lambda m: f"workflow.edges[{m.group(1)}].from is required"),
-        (re.compile(r"^workflow (?:app|version) (?:graph|workflow_definition) edges\[(\d+)\] requires to$"), lambda m: f"workflow.edges[{m.group(1)}].to is required"),
-    ]
-    for pattern, replacement in replacements:
-        match = pattern.match(text)
-        if not match:
+def _coerce_validation_error_items(
+    items: Optional[list[dict[str, Any]]] = None,
+    *,
+    fallback_message: str = "",
+    fallback_path: str = "",
+    fallback_code: str = "validation_error",
+) -> list[dict[str, str]]:
+    normalized: list[dict[str, str]] = []
+    for item in items or []:
+        if not isinstance(item, dict):
             continue
-        if callable(replacement):
-            return [str(replacement(match))]
-        return [str(replacement)]
-
-    return [text]
-
-
-def _normalize_validation_error_item(message: str) -> dict[str, str]:
-    text = str(message or "").strip()
-    if not text:
-        return {"path": "", "code": "validation_error", "message": ""}
-    if re.match(r"^workflow contains unregistered node types:", text):
-        return {"path": "workflow.nodes", "code": "unknown_node_type", "message": text}
-    path = text
-    code = "validation_error"
-    for pattern in [
-        r"^(.*?) keys must not be empty$",
-        r"^(.*?) must match .*$",
-        r"^(.*?) must be included in .* when both are provided$",
-        r"^(.*?) is required when .*$",
-        r"^(.*?) requires one of .*$",
-        r"^(.*?) must contain at least one node$",
-        r"^(.*?) must not be empty$",
-        r"^(.*?) must be .*$",
-        r"^(.*?) is required$",
-    ]:
-        match = re.match(pattern, text)
-        if match:
-            path = str(match.group(1) or "").strip() or text
-            break
-    if text.endswith(" must be a boolean"): code = "type_boolean"
-    elif text.endswith(" must be a string"): code = "type_string"
-    elif text.endswith(" must not be empty"): code = "string_empty"
-    elif " must be one of: " in text: code = "enum_not_allowed"
-    elif text.endswith(" must be an array"): code = "type_array"
-    elif text.endswith(" must contain at least one node"): code = "array_min_items"
-    elif text.endswith(" must be an object"): code = "type_object"
-    elif text.endswith(" keys must not be empty"): code = "empty_key"
-    elif text.endswith(" must be JSON-compatible"): code = "json_not_compatible"
-    elif text.endswith(" must be an integer"): code = "type_integer"
-    elif text.endswith(" must be a number"): code = "type_number"
-    elif " must be >= " in text: code = "min_value"
-    elif " requires one of " in text: code = "missing_one_of"
-    elif " is required when " in text and text.endswith(" is provided"): code = "paired_required"
-    elif " is required when " in text: code = "conditional_required"
-    elif " must be included in " in text and text.endswith(" when both are provided"): code = "membership_required"
-    elif " validator kind unsupported: " in text: code = "unsupported_validator_kind"
-    elif text.endswith(" must not be undefined"): code = "undefined_not_allowed"
-    elif text.endswith(" is required"): code = "required"
-    return {"path": path, "code": code, "message": text}
+        normalized.append(
+            _build_validation_error_item(
+                message=str(item.get("message") or ""),
+                path=str(item.get("path") or ""),
+                code=str(item.get("code") or "validation_error"),
+            )
+        )
+    if normalized:
+        return normalized
+    if str(fallback_message or "").strip():
+        return [
+            _build_validation_error_item(
+                message=fallback_message,
+                path=fallback_path,
+                code=fallback_code,
+            )
+        ]
+    return []
 
 
-def _build_validation_error_items(errors: list[str]) -> list[dict[str, str]]:
-    return [_normalize_validation_error_item(msg) for msg in errors if str(msg or "").strip()]
-
-
-def _workflow_graph_error_response(provider: str, scope: str, exc: ValueError) -> JSONResponse:
-    normalized_errors = _normalize_workflow_definition_error_messages(str(exc))
+def _workflow_graph_error_response(
+    provider: str,
+    scope: str,
+    exc: ValueError,
+    *,
+    error_items: Optional[list[dict[str, Any]]] = None,
+    fallback_path: str = "",
+    fallback_code: str = "validation_error",
+) -> JSONResponse:
+    message = str(exc)
     return JSONResponse(
         status_code=400,
         content={
             "ok": False,
             "provider": provider,
-            "error": str(exc),
+            "error": message,
             "error_code": WORKFLOW_GRAPH_ERROR_CODE,
             "error_scope": scope,
             "graph_contract": WORKFLOW_GRAPH_CONTRACT_AUTHORITY,
             "error_item_contract": NODE_CONFIG_VALIDATION_ERROR_CONTRACT_AUTHORITY,
-            "error_items": _build_validation_error_items(normalized_errors),
+            "error_items": _coerce_validation_error_items(
+                error_items,
+                fallback_message=message,
+                fallback_path=fallback_path,
+                fallback_code=fallback_code,
+            ),
         },
     )
 
@@ -304,19 +278,26 @@ def _governance_validation_error_response(
     scope: str,
     exc: ValueError,
     *,
-    normalized_errors: Optional[list[str]] = None,
+    error_items: Optional[list[dict[str, Any]]] = None,
+    fallback_path: str = "",
+    fallback_code: str = "validation_error",
 ) -> JSONResponse:
-    items = normalized_errors if normalized_errors is not None else [str(exc)]
+    message = str(exc)
     return JSONResponse(
         status_code=400,
         content={
             "ok": False,
             "provider": provider,
-            "error": str(exc),
+            "error": message,
             "error_code": GOVERNANCE_VALIDATION_ERROR_CODE,
             "error_scope": scope,
             "error_item_contract": NODE_CONFIG_VALIDATION_ERROR_CONTRACT_AUTHORITY,
-            "error_items": _build_validation_error_items(items),
+            "error_items": _coerce_validation_error_items(
+                error_items,
+                fallback_message=message,
+                fallback_path=fallback_path,
+                fallback_code=fallback_code,
+            ),
         },
     )
 
@@ -329,312 +310,31 @@ def _debug_errors_enabled() -> bool:
     return v in {"1", "true", "yes", "on"}
 
 
-class RunReq(BaseModel):
-    actor: str = "glue"
-    ruleset_version: str = "v1"
-    trace_id: Optional[str] = None
-    quality_rule_set_id: str = ""
-    job_context: Optional[Dict[str, str]] = None
-    params: Dict[str, Any] = Field(default_factory=dict)
-
-
-class RunReferenceReq(BaseModel):
-    model_config = ConfigDict(extra="allow")
-    version_id: Optional[str] = None
-    published_version_id: Optional[str] = None
-    actor: str = "glue"
-    ruleset_version: str = "v1"
-    trace_id: Optional[str] = None
-    quality_rule_set_id: str = ""
-    job_context: Optional[Dict[str, str]] = None
-    params: Dict[str, Any] = Field(default_factory=dict)
-
-
-class QualityRuleSetReq(BaseModel):
-    id: Optional[str] = None
-    name: Optional[str] = None
-    version: str = "v1"
-    scope: str = "workflow"
-    rules: Dict[str, Any] = Field(default_factory=dict)
-
-
-class QualityRuleSetUpsertReq(BaseModel):
-    set: QualityRuleSetReq
-
-
-class WorkflowSandboxRuleUpdateReq(BaseModel):
-    rules: Dict[str, Any] = Field(default_factory=dict)
-    meta: Dict[str, Any] = Field(default_factory=dict)
-
-
-class WorkflowSandboxAutoFixStateReq(BaseModel):
-    violation_events: list[Dict[str, Any]] = Field(default_factory=list)
-    forced_isolation_mode: str = ""
-    forced_until: str = ""
-    last_actions: list[Dict[str, Any]] = Field(default_factory=list)
-    green_streak: int = 0
-
-
-class WorkflowAppReq(BaseModel):
-    model_config = ConfigDict(extra="allow")
-    app_id: Optional[str] = None
-    name: Optional[str] = None
-    workflow_id: Optional[str] = None
-    published_version_id: Optional[str] = None
-    params_schema: Dict[str, Any] = Field(default_factory=dict)
-    template_policy: Dict[str, Any] = Field(default_factory=dict)
-
-
-class WorkflowAppUpsertReq(BaseModel):
-    app: WorkflowAppReq
-
-
-class WorkflowVersionReq(BaseModel):
-    model_config = ConfigDict(extra="allow")
-    version_id: Optional[str] = None
-    ts: Optional[str] = None
-    workflow_id: Optional[str] = None
-    workflow_name: Optional[str] = None
-    path: Optional[str] = None
-    workflow_definition: Optional[Dict[str, Any]] = None
-
-
-class WorkflowVersionUpsertReq(BaseModel):
-    version: WorkflowVersionReq
-
-
-class ManualReviewItemReq(BaseModel):
-    run_id: str
-    review_key: Optional[str] = None
-    workflow_id: Optional[str] = None
-    node_id: Optional[str] = None
-    reviewer: Optional[str] = None
-    comment: Optional[str] = None
-    created_at: Optional[str] = None
-    status: str = "pending"
-    approved: Optional[bool] = None
-
-
-class ManualReviewEnqueueReq(BaseModel):
-    items: list[ManualReviewItemReq] = Field(default_factory=list)
-
-
-class ManualReviewSubmitReq(BaseModel):
-    run_id: str
-    review_key: str
-    approved: bool
-    reviewer: str = "reviewer"
-    comment: str = ""
-
-
-class RunBaselineReq(BaseModel):
-    baseline_id: Optional[str] = None
-    name: Optional[str] = None
-    run_id: str
-    workflow_id: Optional[str] = None
-    created_at: Optional[str] = None
-    notes: str = ""
-
-
-class RunBaselineEnvelope(BaseModel):
-    baseline: RunBaselineReq
-
-
-class IngestExtractReq(BaseModel):
-    input_files: list[str] = Field(default_factory=list)
-    input_path: str = ""
-    header_mapping_mode: str = DEFAULT_HEADER_MAPPING_MODE
-    text_split_by_line: bool = False
-    ocr_enabled: bool = True
-    ocr_lang: Optional[str] = None
-    ocr_config: Optional[str] = None
-    ocr_preprocess: Optional[str] = None
-    xlsx_all_sheets: bool = True
-    include_hidden_sheets: bool = False
-    sheet_allowlist: list[str] = Field(default_factory=list)
-    quality_rules: Dict[str, Any] = Field(default_factory=dict)
-    image_rules: Dict[str, Any] = Field(default_factory=dict)
-    xlsx_rules: Dict[str, Any] = Field(default_factory=dict)
-    sheet_profiles: Dict[str, Any] = Field(default_factory=dict)
-    canonical_profile: str = ""
-    on_file_error: str = "raise"
-
-
-class CleaningPrecheckReq(BaseModel):
-    input_files: list[str] = Field(default_factory=list)
-    input_path: str = ""
-    cleaning_template: str = ""
-    cleaning_spec_v2: Dict[str, Any] = Field(default_factory=dict)
-    rules: Dict[str, Any] = Field(default_factory=dict)
-    quality_rules: Dict[str, Any] = Field(default_factory=dict)
-    image_rules: Dict[str, Any] = Field(default_factory=dict)
-    xlsx_rules: Dict[str, Any] = Field(default_factory=dict)
-    sheet_profiles: Dict[str, Any] = Field(default_factory=dict)
-    canonical_profile: str = ""
-    template_expected_profile: str = ""
-    blank_output_expected: Optional[bool] = None
-    profile_mismatch_action: str = ""
-    header_mapping_mode: str = DEFAULT_HEADER_MAPPING_MODE
-    text_split_by_line: bool = False
-    ocr_enabled: bool = True
-    ocr_lang: Optional[str] = None
-    ocr_config: Optional[str] = None
-    ocr_preprocess: Optional[str] = None
-    xlsx_all_sheets: bool = True
-    include_hidden_sheets: bool = False
-    sheet_allowlist: list[str] = Field(default_factory=list)
-    on_file_error: str = "raise"
-
-
-def _call_compatible(callable_obj, candidates):
-    try:
-        callable_signature = inspect.signature(callable_obj)
-    except (TypeError, ValueError):
-        callable_signature = None
-
-    if callable_signature is not None:
-        for args, kwargs in candidates:
-            try:
-                callable_signature.bind(*args, **kwargs)
-            except TypeError:
-                continue
-            return callable_obj(*args, **kwargs)
-
-    args, kwargs = candidates[-1]
-    return callable_obj(*args, **kwargs)
-
-
-def make_base_client():
-    """
-    Build BaseClient with best-effort compatibility for different constructor signatures.
-    """
-    try:
-        from aiwf.base_client import BaseClient  # type: ignore
-    except Exception as e:
-        log.warning("make_base_client: cannot import/use aiwf.base_client.BaseClient: %s", e)
-        return None
-
-    return _call_compatible(
-        BaseClient,
-        [
-            (
-                (settings.base_url,),
-                {"api_key": settings.api_key, "timeout": settings.timeout_seconds},
-            ),
-            (
-                (settings.base_url, settings.api_key),
-                {},
-            ),
-            (
-                (settings.base_url,),
-                {},
-            ),
-        ],
-    )
-
-
-def _run_flow_with_runner(job_id: str, req: RunReq, runner):
-    """Compatibility wrapper for flow runners with mixed signatures."""
-    base = make_base_client()
-
-    try:
-        normalized_context = normalize_job_context(
-            job_id,
-            params=req.params,
-            job_context=req.job_context,
-        )
-    except ValueError as exc:
-        raise LegacyFlowPathParamsError(str(exc)) from exc
-    params_obj = attach_job_context(
-        req.params,
-        job_context=normalized_context,
-        trace_id=req.trace_id,
-    )
-    requested_quality_rule_set_id = str(getattr(req, "quality_rule_set_id", "") or "").strip()
-    if requested_quality_rule_set_id:
-        params_obj["quality_rule_set_id"] = requested_quality_rule_set_id
-    params_json = json.dumps(params_obj, ensure_ascii=False)
-    return _call_compatible(
-        runner,
-        [
-            (
-                (),
-                {
-                    "job_id": job_id,
-                    "actor": req.actor,
-                    "ruleset_version": req.ruleset_version,
-                    "s": settings,
-                    "base": base,
-                    "params": params_obj,
-                },
-            ),
-            (
-                (),
-                {
-                    "job_id": job_id,
-                    "actor": req.actor,
-                    "ruleset_version": req.ruleset_version,
-                    "s": settings,
-                    "base": base,
-                    "params_json": params_json,
-                },
-            ),
-            (
-                (),
-                {
-                    "job_id": job_id,
-                    "actor": req.actor,
-                    "ruleset_version": req.ruleset_version,
-                    "s": settings,
-                    "base": base,
-                },
-            ),
-            (
-                (),
-                {
-                    "job_id": job_id,
-                    "actor": req.actor,
-                    "ruleset_version": req.ruleset_version,
-                },
-            ),
-        ],
-    )
-
-
-def run_registered_flow(job_id: str, flow: str, req: RunReq):
-    runner = runtime_catalog.get_flow_runner(flow)
-    return _run_flow_with_runner(job_id, req, runner)
-
-
-def run_cleaning_flow(job_id: str, req: RunReq):
-    return run_registered_flow(job_id, "cleaning", req)
-
-
-def _resolve_reference_version_id(req: RunReferenceReq) -> str:
+def _resolve_published_version_id(req: RunReferenceReq) -> str:
     forbidden = []
     extras = req.model_extra if isinstance(getattr(req, "model_extra", None), dict) else {}
-    for key in ("flow", "graph", "workflow_definition"):
+    for key in ("version_id", "flow", "graph", "workflow_definition"):
         if key in extras:
             forbidden.append(key)
     if forbidden:
-        raise ValueError("run-reference legacy field not accepted: " + ", ".join(forbidden) + "; use version_id / published_version_id")
-    version_id = str(req.version_id or "").strip().lower()
-    if not version_id:
-        raise ValueError("version_id is required")
+        raise ValueError("run-reference legacy field not accepted: " + ", ".join(forbidden) + "; use published_version_id")
     published_version_id = str(req.published_version_id or "").strip().lower()
-    if published_version_id and published_version_id != version_id:
-        raise ValueError("published_version_id must match version_id in the current compatibility stage")
-    return version_id
+    if not published_version_id:
+        raise ValueError("published_version_id is required")
+    return published_version_id
 
 
 def _resolve_reference_version_item(req: RunReferenceReq) -> tuple[str, Dict[str, Any]]:
-    version_id = _resolve_reference_version_id(req)
-    item = get_workflow_version(version_id)
+    published_version_id = _resolve_published_version_id(req)
+    published_app = find_workflow_app_by_published_version_id(published_version_id)
+    if published_app is None:
+        raise ValueError(f"unknown published workflow reference: {published_version_id}")
+    item = get_workflow_version(published_version_id)
     if item is None:
-        raise ValueError(f"unknown workflow version reference: {version_id}")
+        raise ValueError(f"published workflow version missing: {published_version_id}")
     workflow_definition = item.get("workflow_definition")
     if not isinstance(workflow_definition, dict):
-        raise ValueError(f"workflow version workflow_definition missing: {version_id}")
+        raise ValueError(f"workflow version workflow_definition missing: {published_version_id}")
     validated = validate_workflow_definition_authoritatively(
         workflow_definition,
         accel_url=str(os.getenv("AIWF_ACCEL_URL") or "").strip(),
@@ -644,12 +344,13 @@ def _resolve_reference_version_item(req: RunReferenceReq) -> tuple[str, Dict[str
     )
     normalized_workflow_definition = validated.get("normalized_workflow_definition")
     if not isinstance(normalized_workflow_definition, dict):
-        raise ValueError(f"workflow version workflow_definition invalid: {version_id}")
+        raise ValueError(f"workflow version workflow_definition invalid: {published_version_id}")
     normalized_item = dict(item)
     normalized_item["workflow_definition"] = normalized_workflow_definition
+    normalized_item["published_app_id"] = str(published_app.get("app_id") or "")
     if validated.get("notes"):
         normalized_item["workflow_definition_notes"] = list(validated.get("notes") or [])
-    return version_id, normalized_item
+    return published_version_id, normalized_item
 
 
 def _canonicalize_workflow_reference_response(
@@ -690,7 +391,8 @@ def _run_workflow_definition_reference(job_id: str, req: RunReferenceReq, versio
     if not workflow_id:
         raise ValueError(f"workflow version workflow_definition invalid: {str(version_item.get('version_id') or '')}")
     version_id = str(version_item.get("version_id") or "").strip()
-    published_version_id = str(version_item.get("version_id") or "").strip()
+    published_version_id = str(req.published_version_id or "").strip().lower()
+    published_app_id = str(version_item.get("published_app_id") or "").strip()
     normalized_context = normalize_job_context(
         job_id,
         params=req.params,
@@ -709,6 +411,7 @@ def _run_workflow_definition_reference(job_id: str, req: RunReferenceReq, versio
         "version_id": version_id,
         "published_version_id": published_version_id,
         "workflow_definition_source": "version_reference",
+        "published_app_id": published_app_id,
     }
     headers = headers_from_params_impl(params_obj, env_api_key=settings.api_key)
     input_uri = params_obj.get("input_uri") or os.path.join(normalized_context["job_root"], "")
@@ -724,20 +427,22 @@ def _run_workflow_definition_reference(job_id: str, req: RunReferenceReq, versio
         output_uri=output_uri,
         params=params_obj,
         headers=headers,
-        post_json=post_json_impl,
     )
-    rust_out = workflow_reference_run_v1(
-        workflow_definition=workflow_definition,
-        version_id=version_id,
-        published_version_id=published_version_id,
-        job_id=job_id,
-        actor=req.actor,
-        ruleset_version=req.ruleset_version,
-        trace_id=str(req.trace_id or ""),
-        run_id=job_id,
-        job_context=normalized_context,
-        params=params_obj,
-        base_url=str(os.getenv("AIWF_ACCEL_URL") or "").strip() or "http://127.0.0.1:18082",
+    rust_out = run_workflow_reference_v1(
+        {
+            "workflow_definition": workflow_definition,
+            "version_id": version_id,
+            "published_version_id": published_version_id,
+            "job_id": job_id,
+            "actor": req.actor,
+            "ruleset_version": req.ruleset_version,
+            "trace_id": str(req.trace_id or ""),
+            "run_id": job_id,
+            "job_context": normalized_context,
+            "params": params_obj,
+        },
+        base_url=str(os.getenv("AIWF_ACCEL_URL") or "").strip() or ACCEL_DEFAULT_BASE_URL,
+        timeout=60.0,
     )
     if not rust_out.get("ok"):
         base_step_fail_impl(
@@ -747,7 +452,6 @@ def _run_workflow_definition_reference(job_id: str, req: RunReferenceReq, versio
             actor=req.actor,
             error=str(rust_out.get("error") or "workflow reference execution failed"),
             headers=headers,
-            post_json=post_json_impl,
         )
         return _canonicalize_workflow_reference_response(
             rust_out,
@@ -758,17 +462,12 @@ def _run_workflow_definition_reference(job_id: str, req: RunReferenceReq, versio
 
     execution = rust_out.get("execution") if isinstance(rust_out.get("execution"), dict) else {}
     final_output = rust_out.get("final_output") if isinstance(rust_out.get("final_output"), dict) else {}
-    effective_output = final_output if final_output else execution
-    accel_outputs = effective_output.get("outputs") if isinstance(effective_output.get("outputs"), dict) else {}
-    accel_profile = effective_output.get("profile") if isinstance(effective_output.get("profile"), dict) else {}
-    materialized = materialize_accel_outputs(
-        params_effective=params_obj,
-        accel_outputs=accel_outputs,
-        accel_profile=accel_profile,
-        sha256_file=sha256_file,
-    )
-    artifacts = collect_materialized_artifacts(materialized)
-    for artifact in artifacts:
+    try:
+        artifact = workflow_final_artifact(
+            final_output,
+            job_root=normalized_context["job_root"],
+            sha256_file=sha256_file,
+        )
         base_artifact_upsert_impl(
             base_url=settings.base_url,
             job_id=job_id,
@@ -780,34 +479,40 @@ def _run_workflow_definition_reference(job_id: str, req: RunReferenceReq, versio
             extra_json=None,
             headers=headers,
         )
+    except Exception as exc:
+        base_step_fail_impl(
+            base_url=settings.base_url,
+            job_id=job_id,
+            step_id=workflow_id,
+            actor=req.actor,
+            error=str(exc),
+            headers=headers,
+        )
+        raise
     base_step_done_impl(
         base_url=settings.base_url,
         job_id=job_id,
         step_id=workflow_id,
         actor=req.actor,
-        output_hash=str(materialized.get("sha_parquet") or ""),
+        output_hash=artifact["sha256"],
         headers=headers,
-        post_json=post_json_impl,
     )
-    result = build_success_result(
-        job_id=job_id,
-        materialized=materialized,
-        artifacts=artifacts,
-        accel_result={
-            "accel": {"attempted": True, "ok": True},
-            "accel_validation_error": None,
-            "use_accel_outputs": True,
-            "accel_resp": effective_output,
-        },
-        started_at=started_at,
-    )
-    result["version_id"] = version_id
-    result["published_version_id"] = published_version_id
-    result["workflow_definition_source"] = "version_reference"
-    result["workflow_id"] = workflow_id
-    result["execution"] = execution
-    result["final_output"] = effective_output
-    result["operator"] = str(rust_out.get("operator") or "workflow_reference_run_v1")
+    result = {
+        "ok": True,
+        "job_id": job_id,
+        "output_hash": artifact["sha256"],
+        "seconds": round(time.time() - started_at, 3),
+        "artifacts": [artifact],
+        "runtime": {"execution_authority": "rust"},
+        "version_id": version_id,
+        "published_version_id": published_version_id,
+        "workflow_definition_source": "version_reference",
+        "workflow_id": workflow_id,
+        "published_app_id": published_app_id,
+        "execution": execution,
+        "final_output": final_output,
+        "operator": str(rust_out.get("operator") or "workflow_reference_run_v1"),
+    }
     return _canonicalize_workflow_reference_response(
         result,
         workflow_definition=workflow_definition,
@@ -821,18 +526,25 @@ def _run_workflow_reference(job_id: str, req: RunReferenceReq):
     return _run_workflow_definition_reference(job_id, req, version_item)
 
 
-app = FastAPI(title="AIWF glue-python", version="0.1.0")
+app = FastAPI(
+    title="AIWF Glue Python API",
+    version="0.1.0",
+    openapi_version="3.1.0",
+    generate_unique_id_function=lambda route: route.name,
+)
 
 
 @app.get("/health")
 def health():
     return {
         "ok": True,
+        "release_version": os.getenv("AIWF_RELEASE_VERSION", "0.1.0"),
+        "contract_version": os.getenv("AIWF_CONTRACT_VERSION", "workflow.v1"),
         "dependencies": dependency_status(),
         "ingest_sidecar": {
             "extract_route": "/ingest/extract",
             "contract": INGEST_EXTRACT_CONTRACT_AUTHORITY,
-            "supported_modalities": ["txt", "docx", "pdf", "image", "xlsx"],
+            "supported_modalities": ["txt", "docx", "pdf", "xlsx"],
         },
     }
 
@@ -843,11 +555,10 @@ def capabilities():
     caps["ingest_sidecar"] = {
         "extract_route": "/ingest/extract",
         "contract": INGEST_EXTRACT_CONTRACT_AUTHORITY,
-        "supported_modalities": ["txt", "docx", "pdf", "image", "xlsx"],
+        "supported_modalities": ["txt", "docx", "pdf", "xlsx"],
         "header_mapping_modes": list(HEADER_MAPPING_MODE_VALUES),
         "default_header_mapping_mode": DEFAULT_HEADER_MAPPING_MODE,
-        "auto_header_mapping_inputs": ["xlsx", "csv", "jsonl", "image", "pdf"],
-        "ocr_auto_profile_policy": "tabular_or_debate_text",
+        "auto_header_mapping_inputs": ["xlsx", "pdf"],
     }
     caps["cleaning_spec_v2"] = {
         "contract": CLEANING_SPEC_V2_CONTRACT,
@@ -868,16 +579,10 @@ def capabilities():
         "cleaning_precheck_actions": ["allow", "warn", "block"],
         "quality_summary_artifacts": ["quality_summary_json", "rejections_jsonl"],
         "row_transform_primary_engine": "transform_rows_v3",
-        "row_transform_fallback_engine": "python",
         "postprocess_primary_engine": "postprocess_rows_v1",
         "quality_gate_primary_engine": "quality_check_v2",
         "published_stage_operators": ["transform_rows_v3", "postprocess_rows_v1", "quality_check_v2"],
         "preprocess_stage_plan_schema_version": "preprocess_stage_plan.v1",
-        "preprocess_python_fallback_conditions": [
-            "custom_field_transform",
-            "custom_row_filter",
-            "flag_disabled",
-        ],
         "external_enrichment_modes": ["off", "private", "public", "auto"],
         "document_parse_backends": ["auto", "local", "azure_docintelligence"],
         "citation_parse_backends": ["auto", "regex", "grobid"],
@@ -1753,389 +1458,62 @@ def cleaning_precheck(req: CleaningPrecheckReq):
     return payload
 
 
-@app.get("/governance/quality-rule-sets")
-def list_governance_quality_rule_sets(limit: int = 500):
-    return {
-        "ok": True,
-        "provider": QUALITY_RULE_SET_OWNER,
-        "schema_version": QUALITY_RULE_SET_STORE_SCHEMA_VERSION,
-        "sets": list_quality_rule_sets(limit),
-    }
-
-
-@app.get("/governance/quality-rule-sets/{set_id}")
-def get_governance_quality_rule_set(set_id: str):
-    try:
-        item = get_quality_rule_set(set_id)
-    except ValueError as exc:
-        return _governance_validation_error_response(
-            QUALITY_RULE_SET_OWNER,
-            "quality_rule_set",
-            exc,
-            normalized_errors=[f"set.id {str(exc).replace('quality rule set id ', '')}"],
-        )
-    if item is None:
-        return JSONResponse(
-            status_code=404,
-            content={"ok": False, "error": f"quality rule set not found: {set_id}"},
-        )
-    return {"ok": True, "provider": QUALITY_RULE_SET_OWNER, "set": item}
-
-
-@app.put("/governance/quality-rule-sets/{set_id}")
-def put_governance_quality_rule_set(set_id: str, req: QualityRuleSetUpsertReq):
-    payload = req.set.model_dump()
-    payload["id"] = str(set_id or payload.get("id") or "")
-    try:
-        item = save_quality_rule_set(payload)
-    except ValueError as exc:
-        return _governance_validation_error_response(
-            QUALITY_RULE_SET_OWNER,
-            "quality_rule_set",
-            exc,
-            normalized_errors=[f"set.id {str(exc).replace('quality rule set id ', '')}"],
-        )
-    return {"ok": True, "provider": QUALITY_RULE_SET_OWNER, "set": item}
-
-
-@app.delete("/governance/quality-rule-sets/{set_id}")
-def delete_governance_quality_rule_set(set_id: str):
-    try:
-        removed = remove_quality_rule_set(set_id)
-    except ValueError as exc:
-        return _governance_validation_error_response(
-            QUALITY_RULE_SET_OWNER,
-            "quality_rule_set",
-            exc,
-            normalized_errors=[f"set.id {str(exc).replace('quality rule set id ', '')}"],
-        )
-    if not removed:
-        return JSONResponse(
-            status_code=404,
-            content={"ok": False, "error": f"quality rule set not found: {set_id}"},
-        )
-    return {"ok": True, "provider": QUALITY_RULE_SET_OWNER, "id": str(set_id)}
-
-
-@app.get("/governance/workflow-sandbox/rules")
-def get_governance_workflow_sandbox_rules():
-    return {
-        "ok": True,
-        "provider": WORKFLOW_SANDBOX_RULE_OWNER,
-        "schema_version": WORKFLOW_SANDBOX_RULE_STORE_SCHEMA_VERSION,
-        "rules": get_workflow_sandbox_rules(),
-    }
-
-
-@app.put("/governance/workflow-sandbox/rules")
-def put_governance_workflow_sandbox_rules(req: WorkflowSandboxRuleUpdateReq):
-    result = set_workflow_sandbox_rules(req.rules, req.meta)
-    return {
-        "ok": True,
-        "provider": WORKFLOW_SANDBOX_RULE_OWNER,
-        "rules": result["rules"],
-        "version_id": str(result["version"].get("version_id") or ""),
-    }
-
-
-@app.get("/governance/workflow-sandbox/rule-versions")
-def list_governance_workflow_sandbox_rule_versions(limit: int = 200):
-    return {
-        "ok": True,
-        "provider": WORKFLOW_SANDBOX_RULE_OWNER,
-        "items": list_workflow_sandbox_rule_versions(limit),
-    }
-
-
-@app.post("/governance/workflow-sandbox/rule-versions/{version_id}/rollback")
-def rollback_governance_workflow_sandbox_rule_version(version_id: str):
-    result = rollback_workflow_sandbox_rule_version(version_id)
-    if result is None:
-        return JSONResponse(
-            status_code=404,
-            content={"ok": False, "error": f"workflow sandbox rule version not found: {version_id}"},
-        )
-    return {
-        "ok": True,
-        "provider": WORKFLOW_SANDBOX_RULE_OWNER,
-        "rules": result["rules"],
-        "version_id": str(result["version"].get("version_id") or ""),
-    }
-
-
-@app.get("/governance/workflow-sandbox/autofix-state")
-def get_governance_workflow_sandbox_autofix_state():
-    return {
-        "ok": True,
-        "provider": WORKFLOW_SANDBOX_AUTOFIX_OWNER,
-        "state": get_workflow_sandbox_autofix_state(),
-    }
-
-
-@app.put("/governance/workflow-sandbox/autofix-state")
-def put_governance_workflow_sandbox_autofix_state(req: WorkflowSandboxAutoFixStateReq):
-    state = save_workflow_sandbox_autofix_state(req.model_dump())
-    return {
-        "ok": True,
-        "provider": WORKFLOW_SANDBOX_AUTOFIX_OWNER,
-        "state": state,
-    }
-
-
-@app.get("/governance/workflow-sandbox/autofix-actions")
-def list_governance_workflow_sandbox_autofix_actions(limit: int = 120):
-    state = get_workflow_sandbox_autofix_state()
-    return {
-        "ok": True,
-        "provider": WORKFLOW_SANDBOX_AUTOFIX_OWNER,
-        "forced_isolation_mode": str(state.get("forced_isolation_mode") or ""),
-        "forced_until": str(state.get("forced_until") or ""),
-        "items": list_workflow_sandbox_autofix_actions(limit),
-    }
-
-
-@app.get("/governance/workflow-apps")
-def list_governance_workflow_apps(limit: int = 200):
-    return {
-        "ok": True,
-        "provider": WORKFLOW_APP_OWNER,
-        "schema_version": WORKFLOW_APP_STORE_SCHEMA_VERSION,
-        "items": list_workflow_apps(limit),
-    }
-
-
-@app.get("/governance/workflow-apps/{app_id}")
-def get_governance_workflow_app(app_id: str):
-    try:
-        item = get_workflow_app(app_id)
-    except ValueError as exc:
-        return JSONResponse(status_code=400, content={"ok": False, "error": str(exc)})
-    if item is None:
-        return JSONResponse(
-            status_code=404,
-            content={"ok": False, "error": f"workflow app not found: {app_id}"},
-        )
-    return {"ok": True, "provider": WORKFLOW_APP_OWNER, "item": item}
-
-
-@app.put("/governance/workflow-apps/{app_id}")
-def put_governance_workflow_app(app_id: str, req: WorkflowAppUpsertReq):
-    extras = req.app.model_extra if isinstance(getattr(req.app, "model_extra", None), dict) else {}
-    forbidden = [key for key in ("graph", "flow", "workflow_definition") if key in extras]
-    if forbidden:
-        message = "workflow app legacy field not accepted: " + ", ".join(forbidden) + "; use published_version_id"
-        return JSONResponse(
-            status_code=400,
-            content={
-                "ok": False,
-                "provider": WORKFLOW_APP_OWNER,
-                "error": message,
-                "error_code": GOVERNANCE_VALIDATION_ERROR_CODE,
-                "error_scope": "workflow_app",
-                "error_item_contract": NODE_CONFIG_VALIDATION_ERROR_CONTRACT_AUTHORITY,
-                "error_items": [
-                    {
-                        "path": f"app.{key}",
-                        "code": "legacy_alias_forbidden",
-                        "message": message,
-                    }
-                    for key in forbidden
-                ],
-            },
-        )
-    payload = req.app.model_dump()
-    payload["app_id"] = str(app_id or payload.get("app_id") or "")
-    try:
-        item = save_workflow_app(payload)
-    except ValueError as exc:
-        return _governance_validation_error_response(WORKFLOW_APP_OWNER, "workflow_app", exc)
-    return {"ok": True, "provider": WORKFLOW_APP_OWNER, "item": item}
-
-
-@app.get("/governance/workflow-versions")
-def list_governance_workflow_versions(limit: int = 200, workflow_name: str = ""):
-    return {
-        "ok": True,
-        "provider": WORKFLOW_VERSION_OWNER,
-        "schema_version": WORKFLOW_VERSION_STORE_SCHEMA_VERSION,
-        "items": list_workflow_versions(limit, workflow_name),
-    }
-
-
-@app.get("/governance/workflow-versions/{version_id}")
-def get_governance_workflow_version(version_id: str):
-    try:
-        item = get_workflow_version(version_id)
-    except ValueError as exc:
-        return JSONResponse(status_code=400, content={"ok": False, "error": str(exc)})
-    if item is None:
-        return JSONResponse(
-            status_code=404,
-            content={"ok": False, "error": f"version not found: {version_id}"},
-        )
-    return {"ok": True, "provider": WORKFLOW_VERSION_OWNER, "item": item}
-
-
-@app.put("/governance/workflow-versions/{version_id}")
-def put_governance_workflow_version(version_id: str, req: WorkflowVersionUpsertReq):
-    extras = req.version.model_extra if isinstance(getattr(req.version, "model_extra", None), dict) else {}
-    forbidden = [key for key in ("graph", "flow") if key in extras]
-    if forbidden:
-        message = "workflow version legacy field not accepted: " + ", ".join(forbidden) + "; use workflow_definition"
-        return JSONResponse(
-            status_code=400,
-            content={
-                "ok": False,
-                "provider": WORKFLOW_VERSION_OWNER,
-                "error": message,
-                "error_code": WORKFLOW_GRAPH_ERROR_CODE,
-                "error_scope": "workflow_version",
-                "graph_contract": WORKFLOW_GRAPH_CONTRACT_AUTHORITY,
-                "error_item_contract": NODE_CONFIG_VALIDATION_ERROR_CONTRACT_AUTHORITY,
-                "error_items": [
-                    {
-                        "path": f"workflow.{key}",
-                        "code": "legacy_alias_forbidden",
-                        "message": message,
-                    }
-                    for key in forbidden
-                ],
-            },
-        )
-    payload = req.version.model_dump()
-    payload["version_id"] = str(version_id or payload.get("version_id") or "")
-    try:
-        workflow_definition = (
-            payload.get("workflow_definition")
-            if isinstance(payload.get("workflow_definition"), dict)
-            else {}
-        )
-        validated = validate_workflow_definition_authoritatively(
-            workflow_definition,
-            accel_url=str(os.getenv("AIWF_ACCEL_URL") or "").strip(),
-            allow_version_migration=False,
-            require_non_empty_nodes=False,
-            validation_scope="governance_write",
-        )
-        normalized_workflow_definition = validated.get("normalized_workflow_definition")
-        if isinstance(normalized_workflow_definition, dict):
-            payload["workflow_definition"] = normalized_workflow_definition
-        item = save_workflow_version(payload)
-    except WorkflowValidationFailure as exc:
-        return _workflow_graph_validation_failure_response(WORKFLOW_VERSION_OWNER, "workflow_version", exc)
-    except WorkflowValidationUnavailable as exc:
-        return _workflow_validation_unavailable_response(WORKFLOW_VERSION_OWNER, "workflow_version", exc)
-    except ValueError as exc:
-        return _workflow_graph_error_response(WORKFLOW_VERSION_OWNER, "workflow_version", exc)
-    return {"ok": True, "provider": WORKFLOW_VERSION_OWNER, "item": item}
-
-
-@app.post("/governance/workflow-versions/compare")
-def post_governance_workflow_version_compare(req: Dict[str, Any]):
-    version_a = str((req or {}).get("version_a") or "").strip()
-    version_b = str((req or {}).get("version_b") or "").strip()
-    try:
-        result = compare_workflow_versions(version_a, version_b)
-    except ValueError as exc:
-        return JSONResponse(status_code=400, content={"ok": False, "error": str(exc)})
-    return {"provider": WORKFLOW_VERSION_OWNER, **result}
-
-
-@app.get("/governance/manual-reviews")
-def list_governance_manual_reviews(limit: int = 200):
-    return {
-        "ok": True,
-        "provider": MANUAL_REVIEW_OWNER,
-        "items": list_manual_reviews(limit),
-    }
-
-
-@app.post("/governance/manual-reviews/enqueue")
-def post_governance_manual_reviews_enqueue(req: ManualReviewEnqueueReq):
-    items = enqueue_manual_reviews([item.model_dump() for item in req.items])
-    return {
-        "ok": True,
-        "provider": MANUAL_REVIEW_OWNER,
-        "items": items,
-    }
-
-
-@app.get("/governance/manual-reviews/history")
-def list_governance_manual_review_history(
-    limit: int = 200,
-    run_id: str = "",
-    reviewer: str = "",
-    status: str = "",
-    date_from: str = "",
-    date_to: str = "",
-):
-    items = list_manual_review_history(limit)
-    filtered = filter_manual_review_history(items, {
-        "run_id": run_id,
-        "reviewer": reviewer,
-        "status": status,
-        "date_from": date_from,
-        "date_to": date_to,
-    })
-    return {
-        "ok": True,
-        "provider": MANUAL_REVIEW_OWNER,
-        "items": filtered,
-    }
-
-
-@app.post("/governance/manual-reviews/submit")
-def post_governance_manual_review_submit(req: ManualReviewSubmitReq):
-    try:
-        result = submit_manual_review(
-            req.run_id,
-            req.review_key,
-            approved=req.approved,
-            reviewer=req.reviewer,
-            comment=req.comment,
-        )
-    except ValueError as exc:
-        return JSONResponse(status_code=400, content={"ok": False, "error": str(exc)})
-    return {
-        "ok": True,
-        "provider": MANUAL_REVIEW_OWNER,
-        "item": result["item"],
-        "remaining": result["remaining"],
-    }
-
-
-@app.get("/governance/run-baselines")
-def list_governance_run_baselines(limit: int = 200):
-    return {
-        "ok": True,
-        "provider": RUN_BASELINE_OWNER,
-        "items": list_run_baselines(limit),
-    }
-
-
-@app.get("/governance/run-baselines/{baseline_id}")
-def get_governance_run_baseline(baseline_id: str):
-    try:
-        item = get_run_baseline(baseline_id)
-    except ValueError as exc:
-        return JSONResponse(status_code=400, content={"ok": False, "error": str(exc)})
-    if item is None:
-        return JSONResponse(
-            status_code=404,
-            content={"ok": False, "error": f"baseline not found: {baseline_id}"},
-        )
-    return {"ok": True, "provider": RUN_BASELINE_OWNER, "item": item}
-
-
-@app.put("/governance/run-baselines/{baseline_id}")
-def put_governance_run_baseline(baseline_id: str, req: RunBaselineEnvelope):
-    payload = req.baseline.model_dump()
-    payload["baseline_id"] = str(baseline_id or payload.get("baseline_id") or "")
-    try:
-        item = save_run_baseline(payload)
-    except ValueError as exc:
-        return JSONResponse(status_code=400, content={"ok": False, "error": str(exc)})
-    return {"ok": True, "provider": RUN_BASELINE_OWNER, "item": item}
+register_governance_routes(
+    app,
+    {
+        "os": os,
+        "QUALITY_RULE_SET_OWNER": QUALITY_RULE_SET_OWNER,
+        "QUALITY_RULE_SET_STORE_SCHEMA_VERSION": QUALITY_RULE_SET_STORE_SCHEMA_VERSION,
+        "WORKFLOW_SANDBOX_RULE_OWNER": WORKFLOW_SANDBOX_RULE_OWNER,
+        "WORKFLOW_SANDBOX_RULE_STORE_SCHEMA_VERSION": WORKFLOW_SANDBOX_RULE_STORE_SCHEMA_VERSION,
+        "WORKFLOW_SANDBOX_AUTOFIX_OWNER": WORKFLOW_SANDBOX_AUTOFIX_OWNER,
+        "WORKFLOW_APP_OWNER": WORKFLOW_APP_OWNER,
+        "WORKFLOW_APP_STORE_SCHEMA_VERSION": WORKFLOW_APP_STORE_SCHEMA_VERSION,
+        "WORKFLOW_VERSION_OWNER": WORKFLOW_VERSION_OWNER,
+        "WORKFLOW_VERSION_STORE_SCHEMA_VERSION": WORKFLOW_VERSION_STORE_SCHEMA_VERSION,
+        "MANUAL_REVIEW_OWNER": MANUAL_REVIEW_OWNER,
+        "RUN_BASELINE_OWNER": RUN_BASELINE_OWNER,
+        "WORKFLOW_GRAPH_CONTRACT_AUTHORITY": WORKFLOW_GRAPH_CONTRACT_AUTHORITY,
+        "WORKFLOW_GRAPH_ERROR_CODE": WORKFLOW_GRAPH_ERROR_CODE,
+        "GOVERNANCE_VALIDATION_ERROR_CODE": GOVERNANCE_VALIDATION_ERROR_CODE,
+        "NODE_CONFIG_VALIDATION_ERROR_CONTRACT_AUTHORITY": NODE_CONFIG_VALIDATION_ERROR_CONTRACT_AUTHORITY,
+        "WorkflowValidationFailure": WorkflowValidationFailure,
+        "WorkflowValidationUnavailable": WorkflowValidationUnavailable,
+        "list_quality_rule_sets": list_quality_rule_sets,
+        "get_quality_rule_set": get_quality_rule_set,
+        "save_quality_rule_set": save_quality_rule_set,
+        "remove_quality_rule_set": remove_quality_rule_set,
+        "get_workflow_sandbox_rules": get_workflow_sandbox_rules,
+        "set_workflow_sandbox_rules": set_workflow_sandbox_rules,
+        "list_workflow_sandbox_rule_versions": list_workflow_sandbox_rule_versions,
+        "rollback_workflow_sandbox_rule_version": rollback_workflow_sandbox_rule_version,
+        "get_workflow_sandbox_autofix_state": get_workflow_sandbox_autofix_state,
+        "save_workflow_sandbox_autofix_state": save_workflow_sandbox_autofix_state,
+        "list_workflow_sandbox_autofix_actions": list_workflow_sandbox_autofix_actions,
+        "list_workflow_apps": list_workflow_apps,
+        "get_workflow_app": get_workflow_app,
+        "save_workflow_app": save_workflow_app,
+        "list_workflow_versions": list_workflow_versions,
+        "get_workflow_version": get_workflow_version,
+        "save_workflow_version": save_workflow_version,
+        "compare_workflow_versions": compare_workflow_versions,
+        "list_manual_reviews": list_manual_reviews,
+        "enqueue_manual_reviews": enqueue_manual_reviews,
+        "list_manual_review_history": list_manual_review_history,
+        "filter_manual_review_history": filter_manual_review_history,
+        "submit_manual_review": submit_manual_review,
+        "list_run_baselines": list_run_baselines,
+        "get_run_baseline": get_run_baseline,
+        "save_run_baseline": save_run_baseline,
+        "validate_workflow_definition_authoritatively": validate_workflow_definition_authoritatively,
+        "resolve": lambda name: globals()[name],
+        "_build_validation_error_item": _build_validation_error_item,
+        "_governance_validation_error_response": _governance_validation_error_response,
+        "_workflow_graph_validation_failure_response": _workflow_graph_validation_failure_response,
+        "_workflow_validation_unavailable_response": _workflow_validation_unavailable_response,
+        "_workflow_graph_error_response": _workflow_graph_error_response,
+    },
+)
 
 
 @app.exception_handler(Exception)
@@ -2159,61 +1537,6 @@ async def all_exception_handler(request, exc: Exception):
     return JSONResponse(status_code=500, content=content)
 
 
-@app.post("/jobs/{job_id}/run/{flow}")
-def run_flow(job_id: str, flow: str, req: RunReq):
-    t0 = time.time()
-    flow = (flow or "").strip().lower()
-
-    if flow == "workflow_reference":
-        return JSONResponse(
-            status_code=400,
-            content={
-                "ok": False,
-                "error": "workflow_reference bridge has been retired; use /jobs/{job_id}/run-reference",
-                "job_id": job_id,
-                "flow": flow,
-            },
-        )
-
-    try:
-        runner = runtime_catalog.get_flow_runner(flow)
-    except KeyError:
-        return JSONResponse(
-            status_code=404,
-            content={"ok": False, "error": f"unknown flow: {flow}", "available_flows": runtime_catalog.list_flows()},
-        )
-    try:
-        result = _run_flow_with_runner(job_id, req, runner)
-    except CleaningGuardrailError as exc:
-        return JSONResponse(
-            status_code=400,
-            content=exc.to_response(job_id=job_id, flow=flow),
-        )
-    except ValueError as exc:
-        return JSONResponse(
-            status_code=400,
-            content={"ok": False, "error": str(exc), "job_id": job_id, "flow": flow},
-        )
-    except LegacyFlowPathParamsError as exc:
-        return JSONResponse(
-            status_code=400,
-            content={"ok": False, "error": str(exc), "job_id": job_id, "flow": flow},
-        )
-
-    if isinstance(result, BaseModel):
-        out = result.model_dump()
-    elif isinstance(result, dict):
-        out = result
-    else:
-        out = {"result": result}
-
-    out.setdefault("ok", True)
-    out.setdefault("job_id", job_id)
-    out.setdefault("flow", flow)
-    out.setdefault("seconds", round(time.time() - t0, 3))
-    return out
-
-
 @app.post("/jobs/{job_id}/run-reference")
 def run_reference(job_id: str, req: RunReferenceReq):
     t0 = time.time()
@@ -2228,7 +1551,7 @@ def run_reference(job_id: str, req: RunReferenceReq):
         message = str(exc)
         if message.startswith("run-reference legacy field not accepted:"):
             extras = req.model_extra if isinstance(getattr(req, "model_extra", None), dict) else {}
-            forbidden = [key for key in ("flow", "graph", "workflow_definition") if key in extras]
+            forbidden = [key for key in ("version_id", "flow", "graph", "workflow_definition") if key in extras]
             return JSONResponse(
                 status_code=400,
                 content={
@@ -2247,10 +1570,10 @@ def run_reference(job_id: str, req: RunReferenceReq):
                         for key in forbidden
                     ],
                     "job_id": job_id,
-                    "version_id": str(req.version_id or ""),
+                    "published_version_id": str(req.published_version_id or ""),
                 },
             )
-        if "published_version_id must match version_id" in message:
+        if message == "published_version_id is required":
             return JSONResponse(
                 status_code=400,
                 content={
@@ -2263,36 +1586,15 @@ def run_reference(job_id: str, req: RunReferenceReq):
                     "error_items": [
                         {
                             "path": "request.published_version_id",
-                            "code": "legacy_alias_forbidden",
-                            "message": message,
-                        }
-                    ],
-                    "job_id": job_id,
-                    "version_id": str(req.version_id or ""),
-                },
-            )
-        if message == "version_id is required":
-            return JSONResponse(
-                status_code=400,
-                content={
-                    "ok": False,
-                    "provider": "glue-python",
-                    "error": message,
-                    "error_code": WORKFLOW_GRAPH_ERROR_CODE,
-                    "error_scope": "workflow_reference_run",
-                    "error_item_contract": NODE_CONFIG_VALIDATION_ERROR_CONTRACT_AUTHORITY,
-                    "error_items": [
-                        {
-                            "path": "request.version_id",
                             "code": "required",
                             "message": message,
                         }
                     ],
                     "job_id": job_id,
-                    "version_id": "",
+                    "published_version_id": "",
                 },
             )
-        if message.startswith("unknown workflow version reference:"):
+        if message.startswith("unknown published workflow reference:") or message.startswith("published workflow version missing:"):
             return JSONResponse(
                 status_code=400,
                 content={
@@ -2304,13 +1606,13 @@ def run_reference(job_id: str, req: RunReferenceReq):
                     "error_item_contract": NODE_CONFIG_VALIDATION_ERROR_CONTRACT_AUTHORITY,
                     "error_items": [
                         {
-                            "path": "request.version_id",
+                            "path": "request.published_version_id",
                             "code": "not_found",
                             "message": message,
                         }
                     ],
                     "job_id": job_id,
-                    "version_id": str(req.version_id or ""),
+                    "published_version_id": str(req.published_version_id or ""),
                 },
             )
         if message.startswith("workflow version workflow_definition missing:") or message.startswith("workflow version workflow_definition invalid:"):
@@ -2332,12 +1634,12 @@ def run_reference(job_id: str, req: RunReferenceReq):
                         }
                     ],
                     "job_id": job_id,
-                    "version_id": str(req.version_id or ""),
+                    "published_version_id": str(req.published_version_id or ""),
                 },
             )
         return JSONResponse(
             status_code=400,
-            content={"ok": False, "error": message, "job_id": job_id, "version_id": str(req.version_id or "")},
+            content={"ok": False, "error": message, "job_id": job_id, "published_version_id": str(req.published_version_id or "")},
         )
     except LegacyFlowPathParamsError as exc:
         return JSONResponse(

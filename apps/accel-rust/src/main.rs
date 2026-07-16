@@ -94,6 +94,35 @@ use wasm_ops::*;
 
 #[tokio::main]
 async fn main() {
+    let args = std::env::args().collect::<Vec<_>>();
+    if matches!(
+        args.get(1).map(String::as_str),
+        Some("--export-operator-manifest" | "--export-openapi")
+    ) {
+        let command = args[1].as_str();
+        let destination = args.get(2).cloned().unwrap_or_else(|| {
+            eprintln!("{command} requires an output path or '-'");
+            std::process::exit(2);
+        });
+        let rendered = if command == "--export-openapi" {
+            serde_yaml::to_string(&http::routes::openapi_document())
+                .expect("Rust OpenAPI must serialize")
+        } else {
+            format!(
+                "{}\n",
+                serde_json::to_string_pretty(&operator_catalog::operator_manifest())
+                    .expect("operator manifest must serialize")
+            )
+        };
+        if destination == "-" {
+            print!("{rendered}");
+        } else if let Err(error) = std::fs::write(&destination, rendered) {
+            eprintln!("failed to write contract export to {destination}: {error}");
+            std::process::exit(2);
+        }
+        return;
+    }
+
     init_observability();
     let bind = ServerBind::from_env();
 

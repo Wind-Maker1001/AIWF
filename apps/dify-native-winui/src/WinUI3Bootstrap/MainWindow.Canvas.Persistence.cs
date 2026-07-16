@@ -120,7 +120,7 @@ public sealed partial class MainWindow
                 SetInlineStatus("画布无变化，无需保存。", InlineStatusTone.Neutral);
             }
 
-            SaveWorkflowGraphDocumentSidecar();
+            SaveWorkflowDefinitionSidecar();
             return shouldWrite;
         }
         catch (Exception ex)
@@ -279,7 +279,7 @@ public sealed partial class MainWindow
             try
             {
                 ApplyCanvasSnapshot(loadData.Snapshot);
-                TryRestoreWorkflowGraphDocumentSidecar();
+                TryRestoreWorkflowDefinitionSidecar();
                 _lastSavedCanvasSnapshotJson = loadData.Json;
             }
             finally
@@ -355,7 +355,6 @@ public sealed partial class MainWindow
             AddConnection(source, target, select: false, updateGeometry: false, requestAutosave: false);
         }
 
-        EnsureCoreCanvasWorkflowScaffold();
         _customNodeCounter = restorePlan.NextCustomNodeCounter;
         UpdateAllConnections();
         CanvasTransform.ScaleX = restorePlan.ViewScale;
@@ -374,9 +373,6 @@ public sealed partial class MainWindow
         _connectionIndex.Clear();
         _artifactNodes.Clear();
         ResetCanvasSelectionState();
-        _inputNode = null;
-        _cleanNode = null;
-        _outputNode = null;
         _customNodeCounter = 1;
         WorkspaceCanvas.Children.Clear();
         _canvasAutosaveTimer?.Stop();

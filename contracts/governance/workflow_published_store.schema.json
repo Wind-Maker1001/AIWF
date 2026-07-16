@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aiwf/governance/workflow_published_store.schema.json",
+  "title": "AIWF Published Workflow Store",
+  "type": "object",
+  "required": ["schema_version", "updated_at", "items"],
+  "properties": {
+    "schema_version": { "const": "workflow_app_registry_store.v1" },
+    "updated_at": { "type": ["string", "null"] },
+    "items": {
+      "type": "array",
+      "items": { "$ref": "workflow_published_object.schema.json" }
+    }
+  },
+  "additionalProperties": false
+}

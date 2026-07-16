@@ -5,7 +5,7 @@ import os
 from datetime import datetime, timezone
 from typing import Any, Callable, Dict, List, Optional
 
-from aiwf.accel_client import run_cleaning_operator, transform_rows_v3_operator
+from aiwf.accel_client import transform_rows_v3_operator
 from aiwf.cleaning_spec_v2 import (
     cleaning_spec_to_transform_components,
     compile_cleaning_params_to_spec,
@@ -16,7 +16,6 @@ from aiwf.flows.cleaning_transport import (
     base_step_fail_impl,
     base_step_start_impl,
     headers_from_params_impl,
-    post_json_impl,
 )
 
 
@@ -78,30 +77,6 @@ def headers_from_params(params: Dict[str, Any], *, env_api_key: Optional[str]) -
     return headers_from_params_impl(params, env_api_key=env_api_key)
 
 
-def post_json(url: str, body: Dict[str, Any], headers: Dict[str, str]) -> None:
-    return post_json_impl(url, body, headers)
-
-
-def try_accel_cleaning(
-    params: Dict[str, Any],
-    job_id: str,
-    step_id: str,
-    actor: str,
-    ruleset_version: str,
-    input_uri: Optional[str],
-    output_uri: Optional[str],
-) -> Dict[str, Any]:
-    return run_cleaning_operator(
-        params=params,
-        job_id=job_id,
-        step_id=step_id,
-        actor=actor,
-        ruleset_version=ruleset_version,
-        input_uri=input_uri,
-        output_uri=output_uri,
-    )
-
-
 def try_rust_transform_rows_v3(
     raw_rows: List[Dict[str, Any]],
     params: Dict[str, Any],
@@ -134,8 +109,6 @@ def base_step_start(
     output_uri: Optional[str],
     params: Dict[str, Any],
     headers: Dict[str, str],
-    *,
-    post_json_fn: Callable[[str, Dict[str, Any], Dict[str, str]], None],
 ) -> None:
     return base_step_start_impl(
         base_url=base_url,
@@ -147,7 +120,6 @@ def base_step_start(
         output_uri=output_uri,
         params=params,
         headers=headers,
-        post_json=post_json_fn,
     )
 
 
@@ -158,8 +130,6 @@ def base_step_done(
     actor: str,
     output_hash: str,
     headers: Dict[str, str],
-    *,
-    post_json_fn: Callable[[str, Dict[str, Any], Dict[str, str]], None],
 ) -> None:
     return base_step_done_impl(
         base_url=base_url,
@@ -168,7 +138,6 @@ def base_step_done(
         actor=actor,
         output_hash=output_hash,
         headers=headers,
-        post_json=post_json_fn,
     )
 
 
@@ -179,8 +148,6 @@ def base_step_fail(
     actor: str,
     error: str,
     headers: Dict[str, str],
-    *,
-    post_json_fn: Callable[[str, Dict[str, Any], Dict[str, str]], None],
 ) -> None:
     return base_step_fail_impl(
         base_url=base_url,
@@ -189,7 +156,6 @@ def base_step_fail(
         actor=actor,
         error=error,
         headers=headers,
-        post_json=post_json_fn,
     )
 
 

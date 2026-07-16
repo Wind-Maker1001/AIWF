@@ -1,1985 +1,3538 @@
-openapi: 3.1.0
-info:
-  title: AIWF Accel Rust API
-  version: 0.3.0
-servers:
-  - url: http://127.0.0.1:18082
-paths:
-  /health:
-    get:
-      summary: Health check
-      operationId: getHealth
-      responses:
-        "200":
-          description: service health
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/HealthResp"
-  /metrics:
-    get:
-      summary: Prometheus-like metrics
-      operationId: getMetrics
-      responses:
-        "200":
-          description: plain text metrics
-          content:
-            text/plain:
-              schema:
-                type: string
-  /admin/reload_runtime_config:
-    post:
-      summary: Reload runtime task-store config from environment variables
-      operationId: reloadRuntimeConfig
-      responses:
-        "200":
-          description: reloaded config snapshot
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ReloadRuntimeConfigResp"
-  /operators/compute_metrics:
-    post:
-      summary: Compute text metrics
-      operationId: computeMetrics
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/ComputeReq"
-      responses:
-        "200":
-          description: metrics result
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ComputeResp"
-        "500":
-          description: server error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrResp"
-  /operators/text_preprocess_v2:
-    post:
-      summary: Text preprocessing for markdown-ready corpus
-      operationId: textPreprocessV2
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/TextPreprocessReq"
-      responses:
-        "200":
-          description: preprocessed markdown
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/TextPreprocessResp"
-        "500":
-          description: server error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrResp"
-  /operators/postprocess_rows_v1:
-    post:
-      summary: Row postprocessing for evidence standardization, chunking, and conflict detection
-      operationId: postprocessRowsV1
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/PostprocessRowsV1Req"
-      responses:
-        "200":
-          description: postprocessed rows
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/TransformRowsResp"
-        "500":
-          description: server error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrResp"
-  /operators/transform_rows_v2:
-    post:
-      summary: Generic row transform v2
-      operationId: transformRowsV2
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/TransformRowsReq"
-      responses:
-        "200":
-          description: transformed rows
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/TransformRowsResp"
-        "500":
-          description: server error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrResp"
-  /operators/transform_rows_v3:
-    post:
-      summary: Generic row transform v3
-      operationId: transformRowsV3
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/TransformRowsV3Req"
-      responses:
-        "200":
-          description: transformed rows
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/TransformRowsResp"
-        "500":
-          description: server error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrResp"
-  /operators/transform_rows_v2/submit:
-    post:
-      summary: Submit async transform task
-      operationId: submitTransformRowsV2
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/TransformRowsReq"
-      responses:
-        "200":
-          description: task accepted
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/TaskSubmitResp"
-  /operators/transform_rows_v2/stream:
-    post:
-      summary: Stream transform rows by chunk
-      operationId: transformRowsV2Stream
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/TransformRowsStreamReq"
-      responses:
-        "200":
-          description: stream transformed rows
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/TransformRowsStreamResp"
-  /operators/quality_check_v1:
-    post:
-      summary: Run data quality checks on rows
-      operationId: qualityCheckV1
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/QualityCheckReq"
-      responses:
-        "200":
-          description: quality check result
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/QualityCheckResp"
-  /operators/quality_check_v2:
-    post:
-      summary: Run extended data quality checks on rows
-      operationId: qualityCheckV2
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/QualityCheckV2Req"
-      responses:
-        "200":
-          description: quality check result
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/QualityCheckResp"
-  /operators/aggregate_pushdown_v1:
-    post:
-      summary: Pushdown aggregate query to sqlite/sqlserver
-      operationId: aggregatePushdownV1
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/AggregatePushdownReq"
-      responses:
-        "200":
-          description: pushdown aggregate result
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/AggregatePushdownResp"
-  /operators/plugin_exec_v1:
-    post:
-      summary: Execute external plugin process with JSON payload
-      operationId: pluginExecV1
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/PluginExecReq"
-      responses:
-        "200":
-          description: plugin execution result
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/PluginExecResp"
-  /operators/join_rows_v1:
-    post:
-      summary: Join two row sets
-      operationId: joinRowsV1
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/JoinRowsReq"
-      responses:
-        "200":
-          description: join result
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: true
-  /operators/normalize_schema_v1:
-    post:
-      summary: Normalize row schema
-      operationId: normalizeSchemaV1
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/NormalizeSchemaReq"
-      responses:
-        "200":
-          description: normalize result
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: true
-  /operators/entity_extract_v1:
-    post:
-      summary: Extract simple entities from text
-      operationId: entityExtractV1
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/EntityExtractReq"
-      responses:
-        "200":
-          description: entity extraction result
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: true
-  /operators/aggregate_rows_v1:
-    post:
-      summary: Aggregate rows by group keys
-      operationId: aggregateRowsV1
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/AggregateRowsReq"
-      responses:
-        "200":
-          description: aggregation result
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/AggregateRowsResp"
-  /operators/rules_compile_v1:
-    post:
-      summary: Compile DSL rules to transform rules JSON
-      operationId: rulesCompileV1
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/RulesCompileReq"
-      responses:
-        "200":
-          description: compiled rules
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: true
-  /operators/rules_package_v1/publish:
-    post:
-      summary: Publish a versioned rules package
-      operationId: rulesPackagePublishV1
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/RulesPackagePublishReq"
-      responses:
-        "200":
-          description: package published
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/RulesPackageResp"
-  /operators/rules_package_v1/get:
-    post:
-      summary: Get a versioned rules package
-      operationId: rulesPackageGetV1
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/RulesPackageGetReq"
-      responses:
-        "200":
-          description: package loaded
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/RulesPackageResp"
-  /operators/load_rows_v1:
-    post:
-      summary: Load rows from jsonl/csv/parquet/sqlite/sqlserver
-      operationId: loadRowsV1
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/LoadRowsReq"
-      responses:
-        "200":
-          description: loaded rows
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: true
-  /operators/save_rows_v1:
-    post:
-      summary: Save rows to jsonl/csv/parquet/sqlite/sqlserver
-      operationId: saveRowsV1
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/SaveRowsReq"
-      responses:
-        "200":
-          description: save result
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: true
-  /operators/data_source_browser_v1:
-    post:
-      summary: Browse sqlite/sqlserver metadata and preview sample rows
-      operationId: dataSourceBrowserV1
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/DataSourceBrowserV1Req"
-      responses:
-        "200":
-          description: browser result
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/DataSourceBrowserV1Resp"
-  /operators/plugin_operator_v1:
-    post:
-      summary: Execute plugin operator through plugin ABI wrapper
-      operationId: pluginOperatorV1
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/PluginOperatorReq"
-      responses:
-        "200":
-          description: plugin operator result
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/PluginOperatorResp"
-  /operators/columnar_eval_v1:
-    post:
-      summary: Run Arrow-based columnar projection/filter
-      operationId: columnarEvalV1
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/ColumnarEvalReq"
-      responses:
-        "200":
-          description: columnar eval result
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ColumnarEvalResp"
-  /operators/stream_window_v1:
-    post:
-      summary: Event-time stream window with watermark
-      operationId: streamWindowV1
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/StreamWindowReq"
-      responses:
-        "200":
-          description: stream window output
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/StreamWindowResp"
-  /operators/stream_window_v2:
-    post:
-      summary: Event-time stream window v2 with tumbling/sliding/session and late side output
-      operationId: streamWindowV2
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/StreamWindowV2Req"
-      responses:
-        "200":
-          description: stream window v2 output
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/StreamWindowV2Resp"
-  /operators/sketch_v1:
-    post:
-      summary: Unified sketch interface for hll/tdigest/topk
-      operationId: sketchV1
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/SketchReq"
-      responses:
-        "200":
-          description: sketch state/result
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/SketchResp"
-  /operators/runtime_stats_v1:
-    post:
-      summary: Record/summary/reset runtime metrics
-      operationId: runtimeStatsV1
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/RuntimeStatsReq"
-      responses:
-        "200":
-          description: runtime stats result
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/RuntimeStatsResp"
-  /operators/parquet_io_v2:
-    post:
-      summary: Parquet I/O v2 with schema evolution and partition pruning
-      operationId: parquetIoV2
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/ParquetIoV2Req"
-      responses:
-        "200":
-          description: parquet io v2 result
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ParquetIoV2Resp"
-  /workflow/run:
-    post:
-      summary: Run workflow steps with built-in operators
-      operationId: workflowRun
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/WorkflowRunReq"
-      responses:
-        "200":
-          description: workflow result
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/WorkflowRunResp"
-  /tasks/{task_id}:
-    get:
-      summary: Query async task
-      operationId: getTask
-      parameters:
-        - name: task_id
-          in: path
-          required: true
-          schema:
-            type: string
-      responses:
-        "200":
-          description: task state
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/TaskState"
-        "404":
-          description: task not found
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/TaskNotFoundResp"
-  /tasks/{task_id}/cancel:
-    post:
-      summary: Cancel async task if queued/running
-      operationId: cancelTask
-      parameters:
-        - name: task_id
-          in: path
-          required: true
-          schema:
-            type: string
-      responses:
-        "200":
-          description: cancel result
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/TaskCancelResp"
-        "404":
-          description: task not found
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/TaskNotFoundResp"
-
 components:
   schemas:
-    HealthResp:
-      type: object
+    AggregatePushdownReq:
       additionalProperties: false
-      required: [ok, service]
+      properties:
+        aggregates:
+          items:
+            additionalProperties: true
+            type: object
+          type: array
+        from:
+          type: string
+        group_by:
+          items:
+            type: string
+          type: array
+        limit:
+          type: integer
+        run_id:
+          type: string
+        source:
+          type: string
+        source_type:
+          type: string
+        where_sql:
+          type: string
+      required:
+      - source_type
+      - source
+      - group_by
+      - aggregates
+      type: object
+    AggregatePushdownResp:
+      additionalProperties: false
+      properties:
+        ok:
+          type: boolean
+        operator:
+          type: string
+        rows:
+          items:
+            additionalProperties: true
+            type: object
+          type: array
+        run_id:
+          type: string
+        sql:
+          type: string
+        stats:
+          additionalProperties: true
+          type: object
+        status:
+          type: string
+      required:
+      - ok
+      - operator
+      - status
+      - sql
+      - rows
+      - stats
+      type: object
+    AggregateRowsReq:
+      additionalProperties: false
+      properties:
+        aggregates:
+          items:
+            additionalProperties: true
+            type: object
+          type: array
+        group_by:
+          items:
+            type: string
+          type: array
+        rows:
+          items:
+            additionalProperties: true
+            type: object
+          type: array
+        run_id:
+          type: string
+      required:
+      - rows
+      - group_by
+      - aggregates
+      type: object
+    AggregateRowsResp:
+      additionalProperties: false
+      properties:
+        ok:
+          type: boolean
+        operator:
+          type: string
+        rows:
+          items:
+            additionalProperties: true
+            type: object
+          type: array
+        run_id:
+          type: string
+        stats:
+          additionalProperties: true
+          type: object
+        status:
+          type: string
+      required:
+      - ok
+      - operator
+      - status
+      - rows
+      - stats
+      type: object
+    ColumnarEvalReq:
+      additionalProperties: false
+      properties:
+        filter_eq:
+          additionalProperties: true
+          type: object
+        limit:
+          minimum: 1
+          type: integer
+        rows:
+          items:
+            additionalProperties: true
+            type: object
+          type: array
+        run_id:
+          type: string
+        select_fields:
+          items:
+            type: string
+          type: array
+      required:
+      - rows
+      type: object
+    ColumnarEvalResp:
+      additionalProperties: true
+      properties:
+        ok:
+          type: boolean
+        operator:
+          enum:
+          - columnar_eval_v1
+          type: string
+        rows:
+          items:
+            additionalProperties: true
+            type: object
+          type: array
+        run_id:
+          type: string
+        stats:
+          additionalProperties: true
+          type: object
+        status:
+          type: string
+      required:
+      - ok
+      - operator
+      - status
+      - rows
+      type: object
+    ComputeMetrics:
+      additionalProperties: false
+      properties:
+        bullets:
+          minimum: 0
+          type: integer
+        chars:
+          minimum: 0
+          type: integer
+        cjk:
+          minimum: 0
+          type: integer
+        digits:
+          minimum: 0
+          type: integer
+        latin:
+          minimum: 0
+          type: integer
+        lines:
+          minimum: 0
+          type: integer
+        note_hits:
+          minimum: 0
+          type: integer
+        reference_hits:
+          minimum: 0
+          type: integer
+        sections:
+          minimum: 0
+          type: integer
+        sha256:
+          type: string
+      required:
+      - sections
+      - bullets
+      - chars
+      - lines
+      - cjk
+      - latin
+      - digits
+      - reference_hits
+      - note_hits
+      - sha256
+      type: object
+    ComputeReq:
+      additionalProperties: false
+      properties:
+        run_id:
+          type: string
+        text:
+          type: string
+      required:
+      - text
+      type: object
+    ComputeResp:
+      additionalProperties: false
+      properties:
+        metrics:
+          $ref: '#/components/schemas/ComputeMetrics'
+        ok:
+          type: boolean
+        operator:
+          type: string
+        run_id:
+          type: string
+        status:
+          type: string
+      required:
+      - ok
+      - operator
+      - status
+      - metrics
+      type: object
+    DataSourceBrowserColumn:
+      additionalProperties: false
+      properties:
+        data_type:
+          type: string
+        name:
+          type: string
+        nullable:
+          type: boolean
+      required:
+      - name
+      - data_type
+      - nullable
+      type: object
+    DataSourceBrowserItem:
+      additionalProperties: false
+      properties:
+        kind:
+          type: string
+        name:
+          type: string
+        schema:
+          type: string
+      required:
+      - name
+      type: object
+    DataSourceBrowserV1Req:
+      additionalProperties: false
+      properties:
+        limit:
+          type: integer
+        op:
+          enum:
+          - validate_connection
+          - list_schemas
+          - list_tables
+          - describe_table
+          - sample_rows
+          type: string
+        schema:
+          type: string
+        source:
+          type: string
+        source_type:
+          enum:
+          - sqlite
+          - sqlserver
+          type: string
+        table:
+          type: string
+      required:
+      - source_type
+      - source
+      - op
+      type: object
+    DataSourceBrowserV1Resp:
+      additionalProperties: false
+      properties:
+        columns:
+          items:
+            $ref: '#/components/schemas/DataSourceBrowserColumn'
+          type: array
+        items:
+          items:
+            $ref: '#/components/schemas/DataSourceBrowserItem'
+          type: array
+        ok:
+          type: boolean
+        op:
+          type: string
+        operator:
+          type: string
+        rows:
+          items:
+            additionalProperties: true
+            type: object
+          type: array
+        stats:
+          additionalProperties: true
+          type: object
+        status:
+          type: string
+      required:
+      - ok
+      - operator
+      - status
+      - op
+      - items
+      - columns
+      - rows
+      - stats
+      type: object
+    EntityExtractReq:
+      additionalProperties: false
+      properties:
+        rows:
+          items:
+            additionalProperties: true
+            type: object
+          type: array
+        run_id:
+          type: string
+        text:
+          type: string
+        text_field:
+          type: string
+      type: object
+    ErrResp:
+      additionalProperties: false
+      properties:
+        error:
+          type: string
+        ok:
+          type: boolean
+        operator:
+          type: string
+        status:
+          type: string
+      required:
+      - ok
+      - operator
+      - status
+      - error
+      type: object
+    HealthResp:
+      additionalProperties: false
       properties:
         ok:
           type: boolean
         service:
           type: string
-    ReloadRuntimeConfigResp:
+      required:
+      - ok
+      - service
       type: object
+    JoinRowsReq:
       additionalProperties: false
-      required: [ok, task_store_remote, task_store_backend, ttl_sec, max_tasks]
+      properties:
+        join_type:
+          type: string
+        left_on:
+          type: string
+        left_rows:
+          items:
+            additionalProperties: true
+            type: object
+          type: array
+        right_on:
+          type: string
+        right_rows:
+          items:
+            additionalProperties: true
+            type: object
+          type: array
+        run_id:
+          type: string
+      required:
+      - left_rows
+      - right_rows
+      - left_on
+      - right_on
+      type: object
+    LoadRowsReq:
+      additionalProperties: false
+      properties:
+        limit:
+          type: integer
+        query:
+          type: string
+        source:
+          type: string
+        source_type:
+          type: string
+      required:
+      - source_type
+      - source
+      type: object
+    LoadRowsResp:
+      additionalProperties: false
       properties:
         ok:
           type: boolean
-        task_store_remote:
-          type: boolean
-        task_store_backend:
+        operator:
           type: string
-          enum: [base_api, sqlcmd, odbc]
-        ttl_sec:
-          type: integer
-          minimum: 0
-        max_tasks:
-          type: integer
+        rows:
+          items: {}
+          type: array
+        stats:
+          additionalProperties: true
+          type: object
+        status:
+          type: string
+      required:
+      - ok
+      - operator
+      - status
+      - rows
+      - stats
+      type: object
+    LoadRowsV2Req:
+      additionalProperties: false
+      properties:
+        limit:
           minimum: 1
-    ComputeReq:
+          type: integer
+        query:
+          type: string
+        source:
+          type: string
+        source_type:
+          type: string
+      required:
+      - source_type
+      - source
       type: object
+    LoadRowsV3Req:
       additionalProperties: false
-      required: [text]
       properties:
+        connector_options:
+          additionalProperties: true
+          type: object
+        limit:
+          minimum: 1
+          type: integer
+        max_retries:
+          maximum: 8
+          minimum: 0
+          type: integer
+        query:
+          type: string
+        resume_token:
+          type: string
+        retry_backoff_ms:
+          maximum: 10000
+          minimum: 10
+          type: integer
+        source:
+          type: string
+        source_type:
+          type: string
+      required:
+      - source_type
+      - source
+      type: object
+    NormalizeSchemaReq:
+      additionalProperties: false
+      properties:
+        rows:
+          items:
+            additionalProperties: true
+            type: object
+          type: array
         run_id:
           type: string
-        text:
-          type: string
-    ComputeMetrics:
+        schema:
+          additionalProperties: true
+          type: object
+      required:
+      - rows
+      - schema
       type: object
+    ParquetIoV2Req:
       additionalProperties: false
-      required: [sections, bullets, chars, lines, cjk, latin, digits, reference_hits, note_hits, sha256]
       properties:
-        sections:
-          type: integer
-          minimum: 0
-        bullets:
-          type: integer
-          minimum: 0
-        chars:
-          type: integer
-          minimum: 0
-        lines:
-          type: integer
-          minimum: 0
-        cjk:
-          type: integer
-          minimum: 0
-        latin:
-          type: integer
-          minimum: 0
-        digits:
-          type: integer
-          minimum: 0
-        reference_hits:
-          type: integer
-          minimum: 0
-        note_hits:
-          type: integer
-          minimum: 0
-        sha256:
+        columns:
+          items:
+            type: string
+          type: array
+        compression:
           type: string
-    ComputeResp:
+        limit:
+          minimum: 1
+          type: integer
+        op:
+          enum:
+          - write
+          - save
+          - read
+          - load
+          - inspect
+          - inspect_schema
+          - merge_small
+          type: string
+        parquet_mode:
+          enum:
+          - typed
+          - payload
+          type: string
+        partition_by:
+          items:
+            type: string
+          type: array
+        path:
+          type: string
+        predicate_eq:
+          additionalProperties: true
+          type: object
+        predicate_field:
+          type: string
+        recursive:
+          type: boolean
+        rows:
+          items:
+            additionalProperties: true
+            type: object
+          type: array
+        run_id:
+          type: string
+        schema_mode:
+          enum:
+          - strict
+          - additive
+          - widen
+          type: string
+      required:
+      - op
+      - path
       type: object
-      additionalProperties: false
-      required: [ok, operator, status, metrics]
+    ParquetIoV2Resp:
+      additionalProperties: true
       properties:
         ok:
           type: boolean
+        op:
+          type: string
         operator:
+          enum:
+          - parquet_io_v2
+          type: string
+        path:
+          type: string
+        run_id:
           type: string
         status:
           type: string
-        run_id:
-          type: string
-        metrics:
-          $ref: "#/components/schemas/ComputeMetrics"
-    TextPreprocessReq:
+      required:
+      - ok
+      - operator
+      - status
       type: object
+    PluginExecReq:
       additionalProperties: false
-      required: [text]
       properties:
-        run_id:
-          type: string
-        title:
-          type: string
-        text:
-          type: string
-        remove_references:
-          type: boolean
-        remove_notes:
-          type: boolean
-        normalize_whitespace:
-          type: boolean
-    TextPreprocessResp:
-      type: object
-      additionalProperties: false
-      required: [ok, operator, status, markdown, removed_references_lines, removed_notes_lines, sha256]
-      properties:
-        ok:
-          type: boolean
-        operator:
-          type: string
-        status:
+        input:
+          additionalProperties: true
+          type: object
+        plugin:
           type: string
         run_id:
           type: string
-        markdown:
-          type: string
-        removed_references_lines:
-          type: integer
-          minimum: 0
-        removed_notes_lines:
-          type: integer
-          minimum: 0
-        sha256:
-          type: string
-    PostprocessRowsV1Req:
-      type: object
-      additionalProperties: false
-      required: [rows]
-      properties:
-        run_id:
+        tenant_id:
           type: string
         trace_id:
           type: string
-        traceparent:
-          type: string
-        rows:
-          type: array
-          items:
-            type: object
-            additionalProperties: true
-        standardize_evidence:
+      required:
+      - plugin
+      - input
+      type: object
+    PluginExecResp:
+      additionalProperties: false
+      properties:
+        ok:
           type: boolean
-        evidence_schema:
-          type: object
-          additionalProperties: true
-        chunk_mode:
+        operator:
           type: string
+        output:
+          additionalProperties: true
+          type: object
+        plugin:
+          type: string
+        run_id:
+          type: string
+        status:
+          type: string
+        stderr:
+          type: string
+        trace_id:
+          type: string
+      required:
+      - ok
+      - operator
+      - status
+      - trace_id
+      - plugin
+      - output
+      - stderr
+      type: object
+    PluginOperatorReq:
+      additionalProperties: false
+      properties:
+        op:
+          type: string
+        payload:
+          additionalProperties: true
+          type: object
+        plugin:
+          type: string
+        run_id:
+          type: string
+        tenant_id:
+          type: string
+      required:
+      - plugin
+      type: object
+    PluginOperatorResp:
+      additionalProperties: true
+      properties:
+        ok:
+          type: boolean
+        operator:
+          enum:
+          - plugin_operator_v1
+          type: string
+        output:
+          additionalProperties: true
+          type: object
+        plugin:
+          type: string
+        run_id:
+          type: string
+        status:
+          type: string
+        stderr:
+          type: string
+      required:
+      - ok
+      - operator
+      - status
+      type: object
+    PostprocessRowsV1Req:
+      additionalProperties: false
+      properties:
         chunk_field:
           type: string
         chunk_max_chars:
-          type: integer
           minimum: 1
-        detect_conflicts:
-          type: boolean
-        conflict_topic_field:
+          type: integer
+        chunk_mode:
           type: string
+        conflict_negative_words:
+          items:
+            type: string
+          type: array
+        conflict_positive_words:
+          items:
+            type: string
+          type: array
         conflict_stance_field:
           type: string
         conflict_text_field:
           type: string
-        conflict_positive_words:
-          type: array
-          items:
-            type: string
-        conflict_negative_words:
-          type: array
-          items:
-            type: string
-        schema_hint:
-          type: object
-          additionalProperties: true
-    TransformRowsRuleSet:
-      type: object
-      additionalProperties: true
-      properties:
-        rename_map:
-          type: object
-          additionalProperties:
-            type: string
-        casts:
-          type: object
-          additionalProperties:
-            type: string
-        required_fields:
-          type: array
-          items:
-            type: string
-        default_values:
-          type: object
-          additionalProperties: true
-        include_fields:
-          type: array
-          items:
-            type: string
-        exclude_fields:
-          type: array
-          items:
-            type: string
-        filters:
-          type: array
-          items:
-            type: object
-            additionalProperties: true
-        deduplicate_by:
-          type: array
-          items:
-            type: string
-        deduplicate_keep:
+        conflict_topic_field:
           type: string
-        sort_by:
-          type: array
-          items:
-            anyOf:
-              - type: string
-              - type: object
-                additionalProperties: true
-        aggregate:
-          type: object
-          additionalProperties: true
-        null_values:
-          type: array
-          items:
-            type: string
-        trim_strings:
+        detect_conflicts:
           type: boolean
-        computed_fields:
+        evidence_schema:
+          additionalProperties: true
           type: object
-          additionalProperties:
-            type: string
-        string_ops:
-          type: array
+        rows:
           items:
-            type: object
             additionalProperties: true
-        date_ops:
+            type: object
           type: array
-          items:
-            type: object
-            additionalProperties: true
-        field_ops:
-          type: array
-          items:
-            type: object
-            additionalProperties: true
-    TransformRowsQualityGates:
+        run_id:
+          type: string
+        schema_hint:
+          additionalProperties: true
+          type: object
+        standardize_evidence:
+          type: boolean
+        trace_id:
+          type: string
+        traceparent:
+          type: string
+      required:
+      - rows
       type: object
+    QualityCheckReq:
+      additionalProperties: false
+      properties:
+        rows:
+          items:
+            additionalProperties: true
+            type: object
+          type: array
+        rules:
+          additionalProperties: true
+          type: object
+        run_id:
+          type: string
+      required:
+      - rows
+      - rules
+      type: object
+    QualityCheckResp:
+      additionalProperties: false
+      properties:
+        ok:
+          type: boolean
+        operator:
+          type: string
+        passed:
+          type: boolean
+        report:
+          additionalProperties: true
+          type: object
+        run_id:
+          type: string
+        status:
+          type: string
+      required:
+      - ok
+      - operator
+      - status
+      - passed
+      - report
+      type: object
+    QualityCheckV2Req:
+      additionalProperties: false
+      properties:
+        metrics:
+          additionalProperties: true
+          type: object
+        rows:
+          items:
+            additionalProperties: true
+            type: object
+          type: array
+        rules:
+          additionalProperties: true
+          type: object
+        run_id:
+          type: string
+      required:
+      - rows
+      - rules
+      type: object
+    ReloadRuntimeConfigResp:
+      additionalProperties: false
+      properties:
+        max_tasks:
+          minimum: 1
+          type: integer
+        ok:
+          type: boolean
+        task_store_backend:
+          enum:
+          - base_api
+          - sqlcmd
+          - odbc
+          type: string
+        task_store_remote:
+          type: boolean
+        ttl_sec:
+          minimum: 0
+          type: integer
+      required:
+      - ok
+      - task_store_remote
+      - task_store_backend
+      - ttl_sec
+      - max_tasks
+      type: object
+    RulesCompileReq:
+      additionalProperties: false
+      properties:
+        dsl:
+          type: string
+      required:
+      - dsl
+      type: object
+    RulesPackageGetReq:
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+        version:
+          type: string
+      required:
+      - name
+      - version
+      type: object
+    RulesPackagePublishReq:
+      additionalProperties: false
+      properties:
+        dsl:
+          type: string
+        name:
+          type: string
+        rules:
+          additionalProperties: true
+          type: object
+        version:
+          type: string
+      required:
+      - name
+      - version
+      type: object
+    RulesPackageResp:
+      additionalProperties: false
+      properties:
+        fingerprint:
+          type: string
+        name:
+          type: string
+        ok:
+          type: boolean
+        operator:
+          type: string
+        rules:
+          additionalProperties: true
+          type: object
+        status:
+          type: string
+        version:
+          type: string
+      required:
+      - ok
+      - operator
+      - status
+      - name
+      - version
+      - rules
+      - fingerprint
+      type: object
+    RuntimeStatsReq:
+      additionalProperties: false
+      properties:
+        duration_ms:
+          minimum: 0
+          type: integer
+        error_code:
+          type: string
+        ok:
+          type: boolean
+        op:
+          enum:
+          - record
+          - summary
+          - reset
+          type: string
+        operator:
+          type: string
+        rows_in:
+          minimum: 0
+          type: integer
+        rows_out:
+          minimum: 0
+          type: integer
+        run_id:
+          type: string
+      required:
+      - op
+      type: object
+    RuntimeStatsResp:
       additionalProperties: true
       properties:
-        max_invalid_rows:
-          type: integer
-        max_filtered_rows:
-          type: integer
-        min_output_rows:
-          type: integer
-        max_invalid_ratio:
-          type: number
-        required_fields:
+        items:
+          items:
+            additionalProperties: true
+            type: object
           type: array
+        ok:
+          type: boolean
+        op:
+          type: string
+        operator:
+          enum:
+          - runtime_stats_v1
+          type: string
+        run_id:
+          type: string
+        status:
+          type: string
+      required:
+      - ok
+      - operator
+      - status
+      - op
+      type: object
+    SaveRowsReq:
+      additionalProperties: false
+      properties:
+        parquet_mode:
+          type: string
+        rows:
+          items:
+            additionalProperties: true
+            type: object
+          type: array
+        sink:
+          type: string
+        sink_type:
+          type: string
+        table:
+          type: string
+      required:
+      - sink_type
+      - sink
+      - rows
+      type: object
+    SketchReq:
+      additionalProperties: false
+      properties:
+        field:
+          type: string
+        kind:
+          enum:
+          - hll
+          - tdigest
+          - topk
+          type: string
+        merge_state:
+          additionalProperties: true
+          type: object
+        op:
+          enum:
+          - create
+          - update
+          - merge
+          type: string
+        rows:
+          items:
+            additionalProperties: true
+            type: object
+          type: array
+        run_id:
+          type: string
+        state:
+          additionalProperties: true
+          type: object
+        topk_n:
+          minimum: 1
+          type: integer
+      required:
+      - op
+      type: object
+    SketchResp:
+      additionalProperties: true
+      properties:
+        estimate:
+          type: number
+        kind:
+          type: string
+        ok:
+          type: boolean
+        operator:
+          enum:
+          - sketch_v1
+          type: string
+        run_id:
+          type: string
+        state:
+          additionalProperties: true
+          type: object
+        status:
+          type: string
+      required:
+      - ok
+      - operator
+      - status
+      - state
+      type: object
+    StreamWindowReq:
+      additionalProperties: false
+      properties:
+        event_time_field:
+          type: string
+        group_by:
           items:
             type: string
-        max_required_missing_ratio:
-          type: number
-        max_duplicate_rows_removed:
+          type: array
+        rows:
+          items:
+            additionalProperties: true
+            type: object
+          type: array
+        run_id:
+          type: string
+        stream_key:
+          type: string
+        trigger:
+          type: string
+        value_field:
+          type: string
+        watermark_ms:
+          minimum: 1
           type: integer
+        window_ms:
+          minimum: 1
+          type: integer
+      required:
+      - stream_key
+      - rows
+      - event_time_field
+      - window_ms
+      type: object
+    StreamWindowResp:
+      additionalProperties: true
+      properties:
+        ok:
+          type: boolean
+        operator:
+          enum:
+          - stream_window_v1
+          type: string
+        rows:
+          items:
+            additionalProperties: true
+            type: object
+          type: array
+        run_id:
+          type: string
+        stats:
+          additionalProperties: true
+          type: object
+        status:
+          type: string
+      required:
+      - ok
+      - operator
+      - status
+      - rows
+      - stats
+      type: object
+    StreamWindowV2Req:
+      additionalProperties: false
+      properties:
+        allowed_lateness_ms:
+          minimum: 1
+          type: integer
+        emit_late_side:
+          type: boolean
+        event_time_field:
+          type: string
+        group_by:
+          items:
+            type: string
+          type: array
+        rows:
+          items:
+            additionalProperties: true
+            type: object
+          type: array
+        run_id:
+          type: string
+        session_gap_ms:
+          minimum: 1
+          type: integer
+        slide_ms:
+          minimum: 1
+          type: integer
+        stream_key:
+          type: string
+        trigger:
+          type: string
+        value_field:
+          type: string
+        watermark_ms:
+          minimum: 1
+          type: integer
+        window_ms:
+          minimum: 1
+          type: integer
+        window_type:
+          enum:
+          - tumbling
+          - sliding
+          - session
+          type: string
+      required:
+      - stream_key
+      - rows
+      - event_time_field
+      - window_ms
+      type: object
+    StreamWindowV2Resp:
+      additionalProperties: true
+      properties:
+        late_rows:
+          items:
+            additionalProperties: true
+            type: object
+          type: array
+        ok:
+          type: boolean
+        operator:
+          enum:
+          - stream_window_v2
+          type: string
+        rows:
+          items:
+            additionalProperties: true
+            type: object
+          type: array
+        run_id:
+          type: string
+        stats:
+          additionalProperties: true
+          type: object
+        status:
+          type: string
+      required:
+      - ok
+      - operator
+      - status
+      - rows
+      - stats
+      type: object
+    TaskCancelResp:
+      additionalProperties: false
+      properties:
+        cancelled:
+          type: boolean
+        ok:
+          type: boolean
+        status:
+          type: string
+        task_id:
+          type: string
+      required:
+      - ok
+      - task_id
+      - status
+      - cancelled
+      type: object
+    TaskNotFoundResp:
+      additionalProperties: false
+      properties:
+        error:
+          type: string
+        ok:
+          type: boolean
+        task_id:
+          type: string
+      required:
+      - ok
+      - error
+      - task_id
+      type: object
+    TaskState:
+      additionalProperties: false
+      properties:
+        created_at:
+          type: string
+        error:
+          type: string
+        operator:
+          type: string
+        result:
+          additionalProperties: true
+          type: object
+        status:
+          enum:
+          - queued
+          - running
+          - done
+          - failed
+          - cancelled
+          type: string
+        task_id:
+          type: string
+        tenant_id:
+          type: string
+        updated_at:
+          type: string
+      required:
+      - task_id
+      - tenant_id
+      - operator
+      - status
+      - created_at
+      - updated_at
+      type: object
+    TaskSubmitResp:
+      additionalProperties: false
+      properties:
+        ok:
+          type: boolean
+        status:
+          enum:
+          - queued
+          type: string
+        task_id:
+          type: string
+      required:
+      - ok
+      - task_id
+      - status
+      type: object
+    TextPreprocessReq:
+      additionalProperties: false
+      properties:
+        normalize_whitespace:
+          type: boolean
+        remove_notes:
+          type: boolean
+        remove_references:
+          type: boolean
+        run_id:
+          type: string
+        text:
+          type: string
+        title:
+          type: string
+      required:
+      - text
+      type: object
+    TextPreprocessResp:
+      additionalProperties: false
+      properties:
+        markdown:
+          type: string
+        ok:
+          type: boolean
+        operator:
+          type: string
+        removed_notes_lines:
+          minimum: 0
+          type: integer
+        removed_references_lines:
+          minimum: 0
+          type: integer
+        run_id:
+          type: string
+        sha256:
+          type: string
+        status:
+          type: string
+      required:
+      - ok
+      - operator
+      - status
+      - markdown
+      - removed_references_lines
+      - removed_notes_lines
+      - sha256
+      type: object
+    TransformRowsAudit:
+      additionalProperties: true
+      properties:
+        cache:
+          additionalProperties: true
+          type: object
+        engine:
+          type: string
+        engine_reason:
+          type: string
+        engine_requested:
+          type: string
+        estimated_input_bytes:
+          type: integer
+        limits:
+          additionalProperties: true
+          type: object
+        reason_counts:
+          additionalProperties:
+            type: integer
+          type: object
+        reason_samples:
+          additionalProperties:
+            items:
+              additionalProperties: true
+              type: object
+            type: array
+          type: object
+        rule_hits:
+          additionalProperties:
+            type: integer
+          type: object
+        schema:
+          type: string
+      type: object
+    TransformRowsQualityGates:
+      additionalProperties: true
+      properties:
         allow_empty_output:
           type: boolean
         blank_output_expected:
           type: boolean
-        numeric_parse_rate_min:
+        blank_row_ratio_max:
           type: number
         date_parse_rate_min:
           type: number
         duplicate_key_ratio_max:
           type: number
-        blank_row_ratio_max:
+        max_duplicate_rows_removed:
+          type: integer
+        max_filtered_rows:
+          type: integer
+        max_invalid_ratio:
           type: number
-    TransformRowsSchemaHint:
-      type: object
-      additionalProperties: true
-      properties:
-        schema_version:
-          type: string
-        contract:
-          type: string
-        canonical_profile:
-          type: string
-        fields:
-          type: object
-          additionalProperties: true
-        defaults:
-          type: object
-          additionalProperties: true
-        unique_keys:
-          type: array
+        max_invalid_rows:
+          type: integer
+        max_required_missing_ratio:
+          type: number
+        min_output_rows:
+          type: integer
+        numeric_parse_rate_min:
+          type: number
+        required_fields:
           items:
             type: string
-        audit:
-          type: object
-          additionalProperties: true
-        source:
-          type: string
-    TransformRowsReq:
+          type: array
       type: object
+    TransformRowsReq:
       additionalProperties: false
       properties:
-        run_id:
-          type: string
-        tenant_id:
-          type: string
-        trace_id:
-          type: string
-        traceparent:
-          type: string
-        rows:
-          type: array
-          items:
-            type: object
-            additionalProperties: true
-        rules:
-          $ref: "#/components/schemas/TransformRowsRuleSet"
-        rules_dsl:
-          type: string
-        quality_gates:
-          $ref: "#/components/schemas/TransformRowsQualityGates"
-        schema_hint:
-          $ref: "#/components/schemas/TransformRowsSchemaHint"
-        input_uri:
-          type: string
-        output_uri:
-          type: string
-        request_signature:
-          type: string
         idempotency_key:
           type: string
-    TransformRowsV3Req:
-      allOf:
-        - $ref: "#/components/schemas/TransformRowsReq"
-        - type: object
-          additionalProperties: false
-          properties:
-            computed_fields_v3:
-              type: array
-              items:
-                type: object
-                additionalProperties: true
-            filter_expr_v3:
-              type: object
-              additionalProperties: true
-    TransformRowsStreamReq:
-      type: object
-      additionalProperties: false
-      properties:
-        run_id:
-          type: string
-        tenant_id:
-          type: string
-        rows:
-          type: array
-          items:
-            type: object
-            additionalProperties: true
         input_uri:
           type: string
         output_uri:
           type: string
-        chunk_size:
-          type: integer
-          minimum: 1
+        quality_gates:
+          $ref: '#/components/schemas/TransformRowsQualityGates'
+        request_signature:
+          type: string
+        rows:
+          items:
+            additionalProperties: true
+            type: object
+          type: array
         rules:
-          $ref: "#/components/schemas/TransformRowsRuleSet"
+          $ref: '#/components/schemas/TransformRowsRuleSet'
         rules_dsl:
           type: string
-        quality_gates:
-          $ref: "#/components/schemas/TransformRowsQualityGates"
-        checkpoint_key:
-          type: string
-        resume:
-          type: boolean
-    TransformRowsStreamResp:
-      type: object
-      additionalProperties: true
-    JoinRowsReq:
-      type: object
-      additionalProperties: false
-      required: [left_rows, right_rows, left_on, right_on]
-      properties:
         run_id:
           type: string
-        left_rows:
-          type: array
-          items:
-            type: object
-            additionalProperties: true
-        right_rows:
-          type: array
-          items:
-            type: object
-            additionalProperties: true
-        left_on:
-          type: string
-        right_on:
-          type: string
-        join_type:
-          type: string
-    NormalizeSchemaReq:
-      type: object
-      additionalProperties: false
-      required: [rows, schema]
-      properties:
-        run_id:
-          type: string
-        rows:
-          type: array
-          items:
-            type: object
-            additionalProperties: true
-        schema:
-          type: object
-          additionalProperties: true
-    EntityExtractReq:
-      type: object
-      additionalProperties: false
-      properties:
-        run_id:
-          type: string
-        rows:
-          type: array
-          items:
-            type: object
-            additionalProperties: true
-        text:
-          type: string
-        text_field:
-          type: string
-    RulesCompileReq:
-      type: object
-      additionalProperties: false
-      required: [dsl]
-      properties:
-        dsl:
-          type: string
-    RulesPackagePublishReq:
-      type: object
-      additionalProperties: false
-      required: [name, version]
-      properties:
-        name:
-          type: string
-        version:
-          type: string
-        dsl:
-          type: string
-        rules:
-          type: object
-          additionalProperties: true
-    RulesPackageGetReq:
-      type: object
-      additionalProperties: false
-      required: [name, version]
-      properties:
-        name:
-          type: string
-        version:
-          type: string
-    RulesPackageResp:
-      type: object
-      additionalProperties: false
-      required: [ok, operator, status, name, version, rules, fingerprint]
-      properties:
-        ok:
-          type: boolean
-        operator:
-          type: string
-        status:
-          type: string
-        name:
-          type: string
-        version:
-          type: string
-        rules:
-          type: object
-          additionalProperties: true
-        fingerprint:
-          type: string
-    LoadRowsReq:
-      type: object
-      additionalProperties: false
-      required: [source_type, source]
-      properties:
-        source_type:
-          type: string
-        source:
-          type: string
-        query:
-          type: string
-        limit:
-          type: integer
-    SaveRowsReq:
-      type: object
-      additionalProperties: false
-      required: [sink_type, sink, rows]
-      properties:
-        sink_type:
-          type: string
-        sink:
-          type: string
-        table:
-          type: string
-        parquet_mode:
-          type: string
-        rows:
-          type: array
-          items:
-            type: object
-            additionalProperties: true
-    DataSourceBrowserV1Req:
-      type: object
-      additionalProperties: false
-      required: [source_type, source, op]
-      properties:
-        source_type:
-          type: string
-          enum: [sqlite, sqlserver]
-        source:
-          type: string
-        op:
-          type: string
-          enum: [validate_connection, list_schemas, list_tables, describe_table, sample_rows]
-        schema:
-          type: string
-        table:
-          type: string
-        limit:
-          type: integer
-    DataSourceBrowserItem:
-      type: object
-      additionalProperties: false
-      required: [name]
-      properties:
-        name:
-          type: string
-        schema:
-          type: string
-        kind:
-          type: string
-    DataSourceBrowserColumn:
-      type: object
-      additionalProperties: false
-      required: [name, data_type, nullable]
-      properties:
-        name:
-          type: string
-        data_type:
-          type: string
-        nullable:
-          type: boolean
-    DataSourceBrowserV1Resp:
-      type: object
-      additionalProperties: false
-      required: [ok, operator, status, op, items, columns, rows, stats]
-      properties:
-        ok:
-          type: boolean
-        operator:
-          type: string
-        status:
-          type: string
-        op:
-          type: string
-        items:
-          type: array
-          items:
-            $ref: "#/components/schemas/DataSourceBrowserItem"
-        columns:
-          type: array
-          items:
-            $ref: "#/components/schemas/DataSourceBrowserColumn"
-        rows:
-          type: array
-          items:
-            type: object
-            additionalProperties: true
-        stats:
-          type: object
-          additionalProperties: true
-    AggregateRowsReq:
-      type: object
-      additionalProperties: false
-      required: [rows, group_by, aggregates]
-      properties:
-        run_id:
-          type: string
-        rows:
-          type: array
-          items:
-            type: object
-            additionalProperties: true
-        group_by:
-          type: array
-          items:
-            type: string
-        aggregates:
-          type: array
-          items:
-            type: object
-            additionalProperties: true
-    AggregateRowsResp:
-      type: object
-      additionalProperties: false
-      required: [ok, operator, status, rows, stats]
-      properties:
-        ok:
-          type: boolean
-        operator:
-          type: string
-        status:
-          type: string
-        run_id:
-          type: string
-        rows:
-          type: array
-          items:
-            type: object
-            additionalProperties: true
-        stats:
-          type: object
-          additionalProperties: true
-    QualityCheckReq:
-      type: object
-      additionalProperties: false
-      required: [rows, rules]
-      properties:
-        run_id:
-          type: string
-        rows:
-          type: array
-          items:
-            type: object
-            additionalProperties: true
-        rules:
-          type: object
-          additionalProperties: true
-    QualityCheckV2Req:
-      type: object
-      additionalProperties: false
-      required: [rows, rules]
-      properties:
-        run_id:
-          type: string
-        rows:
-          type: array
-          items:
-            type: object
-            additionalProperties: true
-        rules:
-          type: object
-          additionalProperties: true
-        metrics:
-          type: object
-          additionalProperties: true
-    QualityCheckResp:
-      type: object
-      additionalProperties: false
-      required: [ok, operator, status, passed, report]
-      properties:
-        ok:
-          type: boolean
-        operator:
-          type: string
-        status:
-          type: string
-        run_id:
-          type: string
-        passed:
-          type: boolean
-        report:
-          type: object
-          additionalProperties: true
-    AggregatePushdownReq:
-      type: object
-      additionalProperties: false
-      required: [source_type, source, group_by, aggregates]
-      properties:
-        run_id:
-          type: string
-        source_type:
-          type: string
-        source:
-          type: string
-        from:
-          type: string
-        group_by:
-          type: array
-          items:
-            type: string
-        aggregates:
-          type: array
-          items:
-            type: object
-            additionalProperties: true
-        where_sql:
-          type: string
-        limit:
-          type: integer
-    AggregatePushdownResp:
-      type: object
-      additionalProperties: false
-      required: [ok, operator, status, sql, rows, stats]
-      properties:
-        ok:
-          type: boolean
-        operator:
-          type: string
-        status:
-          type: string
-        run_id:
-          type: string
-        sql:
-          type: string
-        rows:
-          type: array
-          items:
-            type: object
-            additionalProperties: true
-        stats:
-          type: object
-          additionalProperties: true
-    PluginExecReq:
-      type: object
-      additionalProperties: false
-      required: [plugin, input]
-      properties:
-        run_id:
-          type: string
+        schema_hint:
+          $ref: '#/components/schemas/TransformRowsSchemaHint'
         tenant_id:
-          type: string
-        trace_id:
-          type: string
-        plugin:
-          type: string
-        input:
-          type: object
-          additionalProperties: true
-    PluginExecResp:
-      type: object
-      additionalProperties: false
-      required: [ok, operator, status, trace_id, plugin, output, stderr]
-      properties:
-        ok:
-          type: boolean
-        operator:
-          type: string
-        status:
-          type: string
-        run_id:
-          type: string
-        trace_id:
-          type: string
-        plugin:
-          type: string
-        output:
-          type: object
-          additionalProperties: true
-        stderr:
-          type: string
-    WorkflowRunReq:
-      type: object
-      additionalProperties: false
-      required: [steps]
-      properties:
-        run_id:
           type: string
         trace_id:
           type: string
         traceparent:
           type: string
-        tenant_id:
-          type: string
-        context:
-          type: object
-          additionalProperties: true
-        steps:
-          type: array
-          items:
-            type: object
-            additionalProperties: true
-    WorkflowStepReplay:
       type: object
-      additionalProperties: false
-      required: [id, operator, status, started_at, finished_at, duration_ms, input_summary]
-      properties:
-        id:
-          type: string
-        operator:
-          type: string
-        status:
-          type: string
-        started_at:
-          type: string
-        finished_at:
-          type: string
-        duration_ms:
-          type: integer
-          minimum: 0
-        input_summary:
-          type: object
-          additionalProperties: true
-        output_summary:
-          type: object
-          additionalProperties: true
-        error:
-          type: string
-    WorkflowRunResp:
-      type: object
-      additionalProperties: false
-      required: [ok, operator, status, trace_id, context, steps]
-      properties:
-        ok:
-          type: boolean
-        operator:
-          type: string
-        status:
-          type: string
-        trace_id:
-          type: string
-        run_id:
-          type: string
-        context:
-          type: object
-          additionalProperties: true
-        steps:
-          type: array
-          items:
-            $ref: "#/components/schemas/WorkflowStepReplay"
-        failed_step:
-          type: string
-        error:
-          type: string
-    TransformRowsStats:
-      type: object
-      additionalProperties: false
-      required: [input_rows, output_rows, invalid_rows, filtered_rows, duplicate_rows_removed, latency_ms]
-      properties:
-        input_rows:
-          type: integer
-          minimum: 0
-        output_rows:
-          type: integer
-          minimum: 0
-        invalid_rows:
-          type: integer
-          minimum: 0
-        filtered_rows:
-          type: integer
-          minimum: 0
-        duplicate_rows_removed:
-          type: integer
-          minimum: 0
-        latency_ms:
-          type: integer
-          minimum: 0
     TransformRowsResp:
-      type: object
       additionalProperties: false
-      required: [ok, operator, status, trace_id, rows, quality, gate_result, stats, rust_v2_used, audit]
       properties:
+        aggregate:
+          additionalProperties: true
+          type: object
+        audit:
+          $ref: '#/components/schemas/TransformRowsAudit'
+        gate_result:
+          additionalProperties: true
+          type: object
         ok:
           type: boolean
         operator:
           type: string
-        status:
-          type: string
+        quality:
+          additionalProperties: true
+          type: object
+        rows:
+          items:
+            additionalProperties: true
+            type: object
+          type: array
         run_id:
           type: string
-        trace_id:
-          type: string
-        rows:
-          type: array
-          items:
-            type: object
-            additionalProperties: true
-        quality:
-          type: object
-          additionalProperties: true
-        gate_result:
-          type: object
-          additionalProperties: true
-        stats:
-          $ref: "#/components/schemas/TransformRowsStats"
         rust_v2_used:
           type: boolean
         schema_hint:
-          $ref: "#/components/schemas/TransformRowsSchemaHint"
-        aggregate:
-          type: object
-          additionalProperties: true
-        audit:
-          $ref: "#/components/schemas/TransformRowsAudit"
-    TransformRowsAudit:
+          $ref: '#/components/schemas/TransformRowsSchemaHint'
+        stats:
+          $ref: '#/components/schemas/TransformRowsStats'
+        status:
+          type: string
+        trace_id:
+          type: string
+      required:
+      - ok
+      - operator
+      - status
+      - trace_id
+      - rows
+      - quality
+      - gate_result
+      - stats
+      - rust_v2_used
+      - audit
       type: object
+    TransformRowsRuleSet:
       additionalProperties: true
       properties:
+        aggregate:
+          additionalProperties: true
+          type: object
+        casts:
+          additionalProperties:
+            type: string
+          type: object
+        computed_fields:
+          additionalProperties:
+            type: string
+          type: object
+        date_ops:
+          items:
+            additionalProperties: true
+            type: object
+          type: array
+        deduplicate_by:
+          items:
+            type: string
+          type: array
+        deduplicate_keep:
+          type: string
+        default_values:
+          additionalProperties: true
+          type: object
+        exclude_fields:
+          items:
+            type: string
+          type: array
+        field_ops:
+          items:
+            additionalProperties: true
+            type: object
+          type: array
+        filters:
+          items:
+            additionalProperties: true
+            type: object
+          type: array
+        include_fields:
+          items:
+            type: string
+          type: array
+        null_values:
+          items:
+            type: string
+          type: array
+        rename_map:
+          additionalProperties:
+            type: string
+          type: object
+        required_fields:
+          items:
+            type: string
+          type: array
+        sort_by:
+          items:
+            anyOf:
+            - type: string
+            - additionalProperties: true
+              type: object
+          type: array
+        string_ops:
+          items:
+            additionalProperties: true
+            type: object
+          type: array
+        trim_strings:
+          type: boolean
+      type: object
+    TransformRowsSchemaHint:
+      additionalProperties: true
+      properties:
+        audit:
+          additionalProperties: true
+          type: object
+        canonical_profile:
+          type: string
+        contract:
+          type: string
+        defaults:
+          additionalProperties: true
+          type: object
+        fields:
+          additionalProperties: true
+          type: object
+        schema_version:
+          type: string
+        source:
+          type: string
+        unique_keys:
+          items:
+            type: string
+          type: array
+      type: object
+    TransformRowsStats:
+      additionalProperties: false
+      properties:
+        duplicate_rows_removed:
+          minimum: 0
+          type: integer
+        filtered_rows:
+          minimum: 0
+          type: integer
+        input_rows:
+          minimum: 0
+          type: integer
+        invalid_rows:
+          minimum: 0
+          type: integer
+        latency_ms:
+          minimum: 0
+          type: integer
+        output_rows:
+          minimum: 0
+          type: integer
+      required:
+      - input_rows
+      - output_rows
+      - invalid_rows
+      - filtered_rows
+      - duplicate_rows_removed
+      - latency_ms
+      type: object
+    TransformRowsStreamReq:
+      additionalProperties: false
+      properties:
+        checkpoint_key:
+          type: string
+        chunk_size:
+          minimum: 1
+          type: integer
+        input_uri:
+          type: string
+        output_uri:
+          type: string
+        quality_gates:
+          $ref: '#/components/schemas/TransformRowsQualityGates'
+        resume:
+          type: boolean
+        rows:
+          items:
+            additionalProperties: true
+            type: object
+          type: array
+        rules:
+          $ref: '#/components/schemas/TransformRowsRuleSet'
+        rules_dsl:
+          type: string
+        run_id:
+          type: string
+        tenant_id:
+          type: string
+      type: object
+    TransformRowsStreamResp:
+      additionalProperties: true
+      type: object
+    TransformRowsV3Req:
+      allOf:
+      - $ref: '#/components/schemas/TransformRowsReq'
+      - additionalProperties: false
+        properties:
+          computed_fields_v3:
+            items:
+              additionalProperties: true
+              type: object
+            type: array
+          filter_expr_v3:
+            additionalProperties: true
+            type: object
+        type: object
+    WorkflowContractV1Req:
+      additionalProperties: false
+      properties:
+        allow_version_migration:
+          type: boolean
+        require_non_empty_nodes:
+          type: boolean
+        validation_scope:
+          type: string
+        workflow_definition:
+          additionalProperties: true
+          type: object
+      required:
+      - workflow_definition
+      type: object
+    WorkflowContractV1Resp:
+      additionalProperties: true
+      properties:
+        error_items:
+          items:
+            additionalProperties: true
+            type: object
+          type: array
+        normalized_workflow_definition:
+          additionalProperties: true
+          type: object
+        notes:
+          items:
+            type: string
+          type: array
+        ok:
+          type: boolean
+        operator:
+          enum:
+          - workflow_contract_v1
+          type: string
+        status:
+          type: string
+        valid:
+          type: boolean
+      required:
+      - ok
+      - operator
+      - status
+      - valid
+      - normalized_workflow_definition
+      - error_items
+      type: object
+    WorkflowDraftRunV1Req:
+      additionalProperties: false
+      properties:
+        job_context:
+          additionalProperties: true
+          type: object
+        job_id:
+          type: string
+        params:
+          additionalProperties: true
+          type: object
+        run_id:
+          type: string
+        tenant_id:
+          type: string
+        trace_id:
+          type: string
+        traceparent:
+          type: string
+        workflow_definition:
+          additionalProperties: true
+          type: object
+      required:
+      - workflow_definition
+      type: object
+    WorkflowReferenceRunV1Req:
+      additionalProperties: false
+      properties:
+        actor:
+          type: string
+        job_context:
+          additionalProperties: true
+          type: object
+        job_id:
+          type: string
+        params:
+          additionalProperties: true
+          type: object
+        published_version_id:
+          type: string
+        ruleset_version:
+          type: string
+        run_id:
+          type: string
+        tenant_id:
+          type: string
+        trace_id:
+          type: string
+        traceparent:
+          type: string
+        version_id:
+          type: string
+        workflow_definition:
+          additionalProperties: true
+          type: object
+      required:
+      - workflow_definition
+      type: object
+    WorkflowRunEnvelopeResp:
+      additionalProperties: true
+      properties:
+        ok:
+          type: boolean
+        operator:
+          enum:
+          - workflow_reference_run_v1
+          - workflow_draft_run_v1
+          type: string
+        run_id:
+          type: string
+        status:
+          type: string
+        workflow_definition:
+          additionalProperties: true
+          type: object
+      required:
+      - ok
+      - operator
+      - status
+      type: object
+    WorkflowRunReq:
+      additionalProperties: false
+      properties:
+        context:
+          additionalProperties: true
+          type: object
+        run_id:
+          type: string
+        steps:
+          items:
+            additionalProperties: true
+            type: object
+          type: array
+        tenant_id:
+          type: string
+        trace_id:
+          type: string
+        traceparent:
+          type: string
+      required:
+      - steps
+      type: object
+    WorkflowRunResp:
+      additionalProperties: false
+      properties:
+        context:
+          additionalProperties: true
+          type: object
+        error:
+          type: string
+        failed_step:
+          type: string
+        ok:
+          type: boolean
+        operator:
+          type: string
+        run_id:
+          type: string
+        status:
+          type: string
+        steps:
+          items:
+            $ref: '#/components/schemas/WorkflowStepReplay'
+          type: array
+        trace_id:
+          type: string
+      required:
+      - ok
+      - operator
+      - status
+      - trace_id
+      - context
+      - steps
+      type: object
+    WorkflowStepReplay:
+      additionalProperties: false
+      properties:
+        duration_ms:
+          minimum: 0
+          type: integer
+        error:
+          type: string
+        finished_at:
+          type: string
+        id:
+          type: string
+        input_summary:
+          additionalProperties: true
+          type: object
+        operator:
+          type: string
+        output_summary:
+          additionalProperties: true
+          type: object
+        started_at:
+          type: string
+        status:
+          type: string
+      required:
+      - id
+      - operator
+      - status
+      - started_at
+      - finished_at
+      - duration_ms
+      - input_summary
+      type: object
+info:
+  title: AIWF Accel Rust API
+  version: 0.3.0
+openapi: 3.1.0
+paths:
+  /admin/reload_runtime_config:
+    post:
+      operationId: reloadRuntimeConfig
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReloadRuntimeConfigResp'
+          description: reloaded config snapshot
+      summary: Reload runtime task-store config from environment variables
+  /capabilities:
+    get:
+      operationId: getCapabilities
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: successful response
+      summary: Internal Rust runtime operation
+  /health:
+    get:
+      operationId: getHealth
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResp'
+          description: service health
+      summary: Health check
+  /metrics:
+    get:
+      operationId: getMetrics
+      responses:
+        '200':
+          content:
+            text/plain:
+              schema:
+                type: string
+          description: plain text metrics
+      summary: Prometheus-like metrics
+  /metrics_v2:
+    get:
+      operationId: getMetricsV2
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: successful response
+      summary: Internal Rust runtime operation
+  /metrics_v2/prom:
+    get:
+      operationId: getMetricsV2Prom
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: successful response
+      summary: Internal Rust runtime operation
+  /openapi.json:
+    get:
+      operationId: getOpenApi
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: successful response
+      summary: Internal Rust runtime operation
+  /operators/aggregate_pushdown_v1:
+    post:
+      operationId: aggregatePushdownV1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AggregatePushdownReq'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AggregatePushdownResp'
+          description: pushdown aggregate result
+      summary: Pushdown aggregate query to sqlite/sqlserver
+  /operators/aggregate_rows_v1:
+    post:
+      operationId: aggregateRowsV1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AggregateRowsReq'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AggregateRowsResp'
+          description: aggregation result
+      summary: Aggregate rows by group keys
+  /operators/aggregate_rows_v2:
+    post:
+      operationId: aggregateRowsV2
+      requestBody:
+        content:
+          application/json:
+            schema: {}
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: successful response
+      summary: Internal Rust runtime operation
+  /operators/aggregate_rows_v3:
+    post:
+      operationId: aggregateRowsV3
+      requestBody:
+        content:
+          application/json:
+            schema: {}
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: successful response
+      summary: Internal Rust runtime operation
+  /operators/aggregate_rows_v4:
+    post:
+      operationId: aggregateRowsV4
+      requestBody:
+        content:
+          application/json:
+            schema: {}
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: successful response
+      summary: Internal Rust runtime operation
+  /operators/anomaly_explain_v1:
+    post:
+      operationId: anomalyExplainV1
+      requestBody:
+        content:
+          application/json:
+            schema: {}
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: successful response
+      summary: Internal Rust runtime operation
+  /operators/capabilities_v1:
+    post:
+      operationId: capabilitiesV1
+      requestBody:
+        content:
+          application/json:
+            schema: {}
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: successful response
+      summary: Internal Rust runtime operation
+  /operators/chart_data_prep_v1:
+    post:
+      operationId: chartDataPrepV1
+      requestBody:
+        content:
+          application/json:
+            schema: {}
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: successful response
+      summary: Internal Rust runtime operation
+  /operators/cleaning:
+    post:
+      operationId: cleaning
+      requestBody:
+        content:
+          application/json:
+            schema: {}
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: successful response
+      summary: Internal Rust runtime operation
+  /operators/columnar_eval_v1:
+    post:
+      operationId: columnarEvalV1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ColumnarEvalReq'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ColumnarEvalResp'
+          description: columnar eval result
+      summary: Run Arrow-based columnar projection/filter
+  /operators/compute_metrics:
+    post:
+      operationId: computeMetrics
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ComputeReq'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ComputeResp'
+          description: metrics result
+        '500':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrResp'
+          description: server error
+      summary: Compute text metrics
+  /operators/constraint_solver_v1:
+    post:
+      operationId: constraintSolverV1
+      requestBody:
+        content:
+          application/json:
+            schema: {}
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: successful response
+      summary: Internal Rust runtime operation
+  /operators/contract_regression_v1:
+    post:
+      operationId: contractRegressionV1
+      requestBody:
+        content:
+          application/json:
+            schema: {}
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: successful response
+      summary: Internal Rust runtime operation
+  /operators/data_source_browser_v1:
+    post:
+      operationId: dataSourceBrowserV1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DataSourceBrowserV1Req'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DataSourceBrowserV1Resp'
+          description: browser result
+      summary: Browse sqlite/sqlserver metadata and preview sample rows
+  /operators/diff_audit_v1:
+    post:
+      operationId: diffAuditV1
+      requestBody:
+        content:
+          application/json:
+            schema: {}
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: successful response
+      summary: Internal Rust runtime operation
+  /operators/entity_extract_v1:
+    post:
+      operationId: entityExtractV1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EntityExtractReq'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                type: object
+          description: entity extraction result
+      summary: Extract simple entities from text
+  /operators/entity_linking_v1:
+    post:
+      operationId: entityLinkingV1
+      requestBody:
+        content:
+          application/json:
+            schema: {}
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: successful response
+      summary: Internal Rust runtime operation
+  /operators/evidence_rank_v1:
+    post:
+      operationId: evidenceRankV1
+      requestBody:
+        content:
+          application/json:
+            schema: {}
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: successful response
+      summary: Internal Rust runtime operation
+  /operators/explain_plan_v1:
+    post:
+      operationId: explainPlanV1
+      requestBody:
+        content:
+          application/json:
+            schema: {}
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: successful response
+      summary: Internal Rust runtime operation
+  /operators/explain_plan_v2:
+    post:
+      operationId: explainPlanV2
+      requestBody:
+        content:
+          application/json:
+            schema: {}
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: successful response
+      summary: Internal Rust runtime operation
+  /operators/fact_crosscheck_v1:
+    post:
+      operationId: factCrosscheckV1
+      requestBody:
+        content:
+          application/json:
+            schema: {}
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: successful response
+      summary: Internal Rust runtime operation
+  /operators/failure_policy_v1:
+    post:
+      operationId: failurePolicyV1
+      requestBody:
+        content:
+          application/json:
+            schema: {}
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: successful response
+      summary: Internal Rust runtime operation
+  /operators/feature_store_v1/get:
+    post:
+      operationId: getFeatureStoreV1
+      requestBody:
+        content:
+          application/json:
+            schema: {}
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: successful response
+      summary: Internal Rust runtime operation
+  /operators/feature_store_v1/upsert:
+    post:
+      operationId: upsertFeatureStoreV1
+      requestBody:
+        content:
+          application/json:
+            schema: {}
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: successful response
+      summary: Internal Rust runtime operation
+  /operators/finance_ratio_v1:
+    post:
+      operationId: financeRatioV1
+      requestBody:
+        content:
+          application/json:
+            schema: {}
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: successful response
+      summary: Internal Rust runtime operation
+  /operators/incremental_plan_v1:
+    post:
+      operationId: incrementalPlanV1
+      requestBody:
+        content:
+          application/json:
+            schema: {}
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: successful response
+      summary: Internal Rust runtime operation
+  /operators/io_contract_v1/validate:
+    post:
+      operationId: validateIoContractV1
+      requestBody:
+        content:
+          application/json:
+            schema: {}
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: successful response
+      summary: Internal Rust runtime operation
+  /operators/join_rows_v1:
+    post:
+      operationId: joinRowsV1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JoinRowsReq'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                type: object
+          description: join result
+      summary: Join two row sets
+  /operators/join_rows_v2:
+    post:
+      operationId: joinRowsV2
+      requestBody:
+        content:
+          application/json:
+            schema: {}
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: successful response
+      summary: Internal Rust runtime operation
+  /operators/join_rows_v3:
+    post:
+      operationId: joinRowsV3
+      requestBody:
+        content:
+          application/json:
+            schema: {}
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: successful response
+      summary: Internal Rust runtime operation
+  /operators/join_rows_v4:
+    post:
+      operationId: joinRowsV4
+      requestBody:
+        content:
+          application/json:
+            schema: {}
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: successful response
+      summary: Internal Rust runtime operation
+  /operators/lineage_provenance_v1:
+    post:
+      operationId: lineageProvenanceV1
+      requestBody:
+        content:
+          application/json:
+            schema: {}
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: successful response
+      summary: Internal Rust runtime operation
+  /operators/lineage_v2:
+    post:
+      operationId: lineageV2
+      requestBody:
+        content:
+          application/json:
+            schema: {}
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: successful response
+      summary: Internal Rust runtime operation
+  /operators/lineage_v3:
+    post:
+      operationId: lineageV3
+      requestBody:
+        content:
+          application/json:
+            schema: {}
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: successful response
+      summary: Internal Rust runtime operation
+  /operators/load_rows_v1:
+    post:
+      operationId: loadRowsV1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoadRowsReq'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                type: object
+          description: loaded rows
+      summary: Load rows from jsonl/csv/parquet/sqlite/sqlserver
+  /operators/load_rows_v2:
+    post:
+      operationId: loadRowsV2
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoadRowsV2Req'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoadRowsResp'
+          description: loaded rows
+      summary: Load rows with the typed connector request
+  /operators/load_rows_v3:
+    post:
+      operationId: loadRowsV3
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoadRowsV3Req'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoadRowsResp'
+          description: loaded rows
+      summary: Load rows with retry, resume, and connector options
+  /operators/normalize_schema_v1:
+    post:
+      operationId: normalizeSchemaV1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NormalizeSchemaReq'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                type: object
+          description: normalize result
+      summary: Normalize row schema
+  /operators/operator_policy_v1:
+    post:
+      operationId: operatorPolicyV1
+      requestBody:
+        content:
+          application/json:
+            schema: {}
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: successful response
+      summary: Internal Rust runtime operation
+  /operators/optimizer_adaptive_v2:
+    post:
+      operationId: optimizerAdaptiveV2
+      requestBody:
+        content:
+          application/json:
+            schema: {}
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: successful response
+      summary: Internal Rust runtime operation
+  /operators/optimizer_v1:
+    post:
+      operationId: optimizerV1
+      requestBody:
+        content:
+          application/json:
+            schema: {}
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: successful response
+      summary: Internal Rust runtime operation
+  /operators/parquet_io_v2:
+    post:
+      operationId: parquetIoV2
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ParquetIoV2Req'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ParquetIoV2Resp'
+          description: parquet io v2 result
+      summary: Parquet I/O v2 with schema evolution and partition pruning
+  /operators/perf_baseline_v1:
+    post:
+      operationId: perfBaselineV1
+      requestBody:
+        content:
+          application/json:
+            schema: {}
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: successful response
+      summary: Internal Rust runtime operation
+  /operators/plugin_exec_v1:
+    post:
+      operationId: pluginExecV1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PluginExecReq'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PluginExecResp'
+          description: plugin execution result
+      summary: Execute external plugin process with JSON payload
+  /operators/plugin_health_v1:
+    post:
+      operationId: pluginHealthV1
+      requestBody:
+        content:
+          application/json:
+            schema: {}
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: successful response
+      summary: Internal Rust runtime operation
+  /operators/plugin_operator_v1:
+    post:
+      operationId: pluginOperatorV1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PluginOperatorReq'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PluginOperatorResp'
+          description: plugin operator result
+      summary: Execute plugin operator through plugin ABI wrapper
+  /operators/plugin_registry_v1:
+    post:
+      operationId: pluginRegistryV1
+      requestBody:
+        content:
+          application/json:
+            schema: {}
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: successful response
+      summary: Internal Rust runtime operation
+  /operators/postprocess_rows_v1:
+    post:
+      operationId: postprocessRowsV1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PostprocessRowsV1Req'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TransformRowsResp'
+          description: postprocessed rows
+        '500':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrResp'
+          description: server error
+      summary: Row postprocessing for evidence standardization, chunking, and conflict detection
+  /operators/provenance_sign_v1:
+    post:
+      operationId: provenanceSignV1
+      requestBody:
+        content:
+          application/json:
+            schema: {}
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: successful response
+      summary: Internal Rust runtime operation
+  /operators/quality_check_v1:
+    post:
+      operationId: qualityCheckV1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QualityCheckReq'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QualityCheckResp'
+          description: quality check result
+      summary: Run data quality checks on rows
+  /operators/quality_check_v2:
+    post:
+      operationId: qualityCheckV2
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QualityCheckV2Req'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QualityCheckResp'
+          description: quality check result
+      summary: Run extended data quality checks on rows
+  /operators/quality_check_v3:
+    post:
+      operationId: qualityCheckV3
+      requestBody:
+        content:
+          application/json:
+            schema: {}
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: successful response
+      summary: Internal Rust runtime operation
+  /operators/quality_check_v4:
+    post:
+      operationId: qualityCheckV4
+      requestBody:
+        content:
+          application/json:
+            schema: {}
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: successful response
+      summary: Internal Rust runtime operation
+  /operators/query_lang_v1:
+    post:
+      operationId: queryLangV1
+      requestBody:
+        content:
+          application/json:
+            schema: {}
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: successful response
+      summary: Internal Rust runtime operation
+  /operators/rule_simulator_v1:
+    post:
+      operationId: ruleSimulatorV1
+      requestBody:
+        content:
+          application/json:
+            schema: {}
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: successful response
+      summary: Internal Rust runtime operation
+  /operators/rules_compile_v1:
+    post:
+      operationId: rulesCompileV1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RulesCompileReq'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                type: object
+          description: compiled rules
+      summary: Compile DSL rules to transform rules JSON
+  /operators/rules_package_v1/get:
+    post:
+      operationId: rulesPackageGetV1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RulesPackageGetReq'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RulesPackageResp'
+          description: package loaded
+      summary: Get a versioned rules package
+  /operators/rules_package_v1/publish:
+    post:
+      operationId: rulesPackagePublishV1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RulesPackagePublishReq'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RulesPackageResp'
+          description: package published
+      summary: Publish a versioned rules package
+  /operators/runtime_stats_v1:
+    post:
+      operationId: runtimeStatsV1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RuntimeStatsReq'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RuntimeStatsResp'
+          description: runtime stats result
+      summary: Record/summary/reset runtime metrics
+  /operators/save_rows_v1:
+    post:
+      operationId: saveRowsV1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SaveRowsReq'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                type: object
+          description: save result
+      summary: Save rows to jsonl/csv/parquet/sqlite/sqlserver
+  /operators/schema_registry_v1/get:
+    post:
+      operationId: getSchemaV1
+      requestBody:
+        content:
+          application/json:
+            schema: {}
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: successful response
+      summary: Internal Rust runtime operation
+  /operators/schema_registry_v1/infer:
+    post:
+      operationId: inferSchemaV1
+      requestBody:
+        content:
+          application/json:
+            schema: {}
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: successful response
+      summary: Internal Rust runtime operation
+  /operators/schema_registry_v1/register:
+    post:
+      operationId: registerSchemaV1
+      requestBody:
+        content:
+          application/json:
+            schema: {}
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: successful response
+      summary: Internal Rust runtime operation
+  /operators/schema_registry_v2/check_compat:
+    post:
+      operationId: checkSchemaCompatibilityV2
+      requestBody:
+        content:
+          application/json:
+            schema: {}
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: successful response
+      summary: Internal Rust runtime operation
+  /operators/schema_registry_v2/get:
+    post:
+      operationId: getSchemaV2
+      requestBody:
+        content:
+          application/json:
+            schema: {}
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: successful response
+      summary: Internal Rust runtime operation
+  /operators/schema_registry_v2/infer:
+    post:
+      operationId: inferSchemaV2
+      requestBody:
+        content:
+          application/json:
+            schema: {}
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: successful response
+      summary: Internal Rust runtime operation
+  /operators/schema_registry_v2/register:
+    post:
+      operationId: registerSchemaV2
+      requestBody:
+        content:
+          application/json:
+            schema: {}
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: successful response
+      summary: Internal Rust runtime operation
+  /operators/schema_registry_v2/suggest_migration:
+    post:
+      operationId: suggestSchemaMigrationV2
+      requestBody:
+        content:
+          application/json:
+            schema: {}
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: successful response
+      summary: Internal Rust runtime operation
+  /operators/sketch_v1:
+    post:
+      operationId: sketchV1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SketchReq'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SketchResp'
+          description: sketch state/result
+      summary: Unified sketch interface for hll/tdigest/topk
+  /operators/stats_v1:
+    post:
+      operationId: statsV1
+      requestBody:
+        content:
+          application/json:
+            schema: {}
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: successful response
+      summary: Internal Rust runtime operation
+  /operators/stream_reliability_v1:
+    post:
+      operationId: streamReliabilityV1
+      requestBody:
+        content:
+          application/json:
+            schema: {}
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: successful response
+      summary: Internal Rust runtime operation
+  /operators/stream_state_v1/load:
+    post:
+      operationId: loadStreamStateV1
+      requestBody:
+        content:
+          application/json:
+            schema: {}
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: successful response
+      summary: Internal Rust runtime operation
+  /operators/stream_state_v1/save:
+    post:
+      operationId: saveStreamStateV1
+      requestBody:
+        content:
+          application/json:
+            schema: {}
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: successful response
+      summary: Internal Rust runtime operation
+  /operators/stream_state_v2:
+    post:
+      operationId: streamStateV2
+      requestBody:
+        content:
+          application/json:
+            schema: {}
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: successful response
+      summary: Internal Rust runtime operation
+  /operators/stream_window_v1:
+    post:
+      operationId: streamWindowV1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StreamWindowReq'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StreamWindowResp'
+          description: stream window output
+      summary: Event-time stream window with watermark
+  /operators/stream_window_v2:
+    post:
+      operationId: streamWindowV2
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StreamWindowV2Req'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StreamWindowV2Resp'
+          description: stream window v2 output
+      summary: Event-time stream window v2 with tumbling/sliding/session and late side output
+  /operators/table_reconstruct_v1:
+    post:
+      operationId: tableReconstructV1
+      requestBody:
+        content:
+          application/json:
+            schema: {}
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: successful response
+      summary: Internal Rust runtime operation
+  /operators/template_bind_v1:
+    post:
+      operationId: templateBindV1
+      requestBody:
+        content:
+          application/json:
+            schema: {}
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: successful response
+      summary: Internal Rust runtime operation
+  /operators/tenant_isolation_v1:
+    post:
+      operationId: tenantIsolationV1
+      requestBody:
+        content:
+          application/json:
+            schema: {}
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: successful response
+      summary: Internal Rust runtime operation
+  /operators/text_preprocess_v2:
+    post:
+      operationId: textPreprocessV2
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TextPreprocessReq'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TextPreprocessResp'
+          description: preprocessed markdown
+        '500':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrResp'
+          description: server error
+      summary: Text preprocessing for markdown-ready corpus
+  /operators/time_series_v1:
+    post:
+      operationId: timeSeriesV1
+      requestBody:
+        content:
+          application/json:
+            schema: {}
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: successful response
+      summary: Internal Rust runtime operation
+  /operators/timeseries_forecast_v1:
+    post:
+      operationId: timeseriesForecastV1
+      requestBody:
+        content:
+          application/json:
+            schema: {}
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: successful response
+      summary: Internal Rust runtime operation
+  /operators/transform_rows_v2:
+    post:
+      operationId: transformRowsV2
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TransformRowsReq'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TransformRowsResp'
+          description: transformed rows
+        '500':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrResp'
+          description: server error
+      summary: Generic row transform v2
+  /operators/transform_rows_v2/cache_clear:
+    post:
+      operationId: clearTransformRowsV2Cache
+      requestBody:
+        content:
+          application/json:
+            schema: {}
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: successful response
+      summary: Internal Rust runtime operation
+  /operators/transform_rows_v2/cache_stats:
+    get:
+      operationId: getTransformRowsV2CacheStats
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: successful response
+      summary: Internal Rust runtime operation
+  /operators/transform_rows_v2/stream:
+    post:
+      operationId: transformRowsV2Stream
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TransformRowsStreamReq'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TransformRowsStreamResp'
+          description: stream transformed rows
+      summary: Stream transform rows by chunk
+  /operators/transform_rows_v2/submit:
+    post:
+      operationId: submitTransformRowsV2
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TransformRowsReq'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskSubmitResp'
+          description: task accepted
+      summary: Submit async transform task
+  /operators/transform_rows_v3:
+    post:
+      operationId: transformRowsV3
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TransformRowsV3Req'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TransformRowsResp'
+          description: transformed rows
+        '500':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrResp'
+          description: server error
+      summary: Generic row transform v3
+  /operators/udf_wasm_v1/apply:
+    post:
+      operationId: applyUdfWasmV1
+      requestBody:
+        content:
+          application/json:
+            schema: {}
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: successful response
+      summary: Internal Rust runtime operation
+  /operators/udf_wasm_v2/apply:
+    post:
+      operationId: applyUdfWasmV2
+      requestBody:
+        content:
+          application/json:
+            schema: {}
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: successful response
+      summary: Internal Rust runtime operation
+  /operators/vector_index_v1/build:
+    post:
+      operationId: buildVectorIndexV1
+      requestBody:
+        content:
+          application/json:
+            schema: {}
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: successful response
+      summary: Internal Rust runtime operation
+  /operators/vector_index_v1/search:
+    post:
+      operationId: searchVectorIndexV1
+      requestBody:
+        content:
+          application/json:
+            schema: {}
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: successful response
+      summary: Internal Rust runtime operation
+  /operators/vector_index_v2/build:
+    post:
+      operationId: buildVectorIndexV2
+      requestBody:
+        content:
+          application/json:
+            schema: {}
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: successful response
+      summary: Internal Rust runtime operation
+  /operators/vector_index_v2/eval:
+    post:
+      operationId: evaluateVectorIndexV2
+      requestBody:
+        content:
+          application/json:
+            schema: {}
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: successful response
+      summary: Internal Rust runtime operation
+  /operators/vector_index_v2/search:
+    post:
+      operationId: searchVectorIndexV2
+      requestBody:
+        content:
+          application/json:
+            schema: {}
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: successful response
+      summary: Internal Rust runtime operation
+  /operators/window_rows_v1:
+    post:
+      operationId: windowRowsV1
+      requestBody:
+        content:
+          application/json:
+            schema: {}
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: successful response
+      summary: Internal Rust runtime operation
+  /operators/workflow_contract_v1/validate:
+    post:
+      operationId: validateWorkflowContractV1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WorkflowContractV1Req'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkflowContractV1Resp'
+          description: validation result
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrResp'
+          description: malformed validation request
+      summary: Validate and normalize a workflow definition
+  /operators/workflow_draft_run_v1:
+    post:
+      operationId: runWorkflowDraftV1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WorkflowDraftRunV1Req'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkflowRunEnvelopeResp'
+          description: workflow execution result
+      summary: Execute an unpublished workflow draft
+  /operators/workflow_reference_run_v1:
+    post:
+      operationId: runWorkflowReferenceV1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WorkflowReferenceRunV1Req'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkflowRunEnvelopeResp'
+          description: workflow execution result
+      summary: Execute a version or publication-backed workflow
+  /tasks/{task_id}:
+    get:
+      operationId: getTask
+      parameters:
+      - in: path
+        name: task_id
+        required: true
         schema:
           type: string
-        rule_hits:
-          type: object
-          additionalProperties:
-            type: integer
-        reason_counts:
-          type: object
-          additionalProperties:
-            type: integer
-        reason_samples:
-          type: object
-          additionalProperties:
-            type: array
-            items:
-              type: object
-              additionalProperties: true
-        engine:
-          type: string
-        engine_requested:
-          type: string
-        engine_reason:
-          type: string
-        estimated_input_bytes:
-          type: integer
-        limits:
-          type: object
-          additionalProperties: true
-        cache:
-          type: object
-          additionalProperties: true
-    TaskSubmitResp:
-      type: object
-      additionalProperties: false
-      required: [ok, task_id, status]
-      properties:
-        ok:
-          type: boolean
-        task_id:
-          type: string
-        status:
-          type: string
-          enum: [queued]
-    TaskState:
-      type: object
-      additionalProperties: false
-      required: [task_id, tenant_id, operator, status, created_at, updated_at]
-      properties:
-        task_id:
-          type: string
-        tenant_id:
-          type: string
-        operator:
-          type: string
-        status:
-          type: string
-          enum: [queued, running, done, failed, cancelled]
-        created_at:
-          type: string
-        updated_at:
-          type: string
-        result:
-          type: object
-          additionalProperties: true
-        error:
-          type: string
-    TaskCancelResp:
-      type: object
-      additionalProperties: false
-      required: [ok, task_id, status, cancelled]
-      properties:
-        ok:
-          type: boolean
-        task_id:
-          type: string
-        status:
-          type: string
-        cancelled:
-          type: boolean
-    PluginOperatorReq:
-      type: object
-      additionalProperties: false
-      required: [plugin]
-      properties:
-        run_id:
-          type: string
-        tenant_id:
-          type: string
-        plugin:
-          type: string
-        op:
-          type: string
-        payload:
-          type: object
-          additionalProperties: true
-    PluginOperatorResp:
-      type: object
-      additionalProperties: true
-      required: [ok, operator, status]
-      properties:
-        ok:
-          type: boolean
-        operator:
-          type: string
-          enum: [plugin_operator_v1]
-        status:
-          type: string
-        run_id:
-          type: string
-        plugin:
-          type: string
-        output:
-          type: object
-          additionalProperties: true
-        stderr:
-          type: string
-    ColumnarEvalReq:
-      type: object
-      additionalProperties: false
-      required: [rows]
-      properties:
-        run_id:
-          type: string
-        rows:
-          type: array
-          items:
-            type: object
-            additionalProperties: true
-        select_fields:
-          type: array
-          items:
-            type: string
-        filter_eq:
-          type: object
-          additionalProperties: true
-        limit:
-          type: integer
-          minimum: 1
-    ColumnarEvalResp:
-      type: object
-      additionalProperties: true
-      required: [ok, operator, status, rows]
-      properties:
-        ok:
-          type: boolean
-        operator:
-          type: string
-          enum: [columnar_eval_v1]
-        status:
-          type: string
-        run_id:
-          type: string
-        rows:
-          type: array
-          items:
-            type: object
-            additionalProperties: true
-        stats:
-          type: object
-          additionalProperties: true
-    StreamWindowReq:
-      type: object
-      additionalProperties: false
-      required: [stream_key, rows, event_time_field, window_ms]
-      properties:
-        run_id:
-          type: string
-        stream_key:
-          type: string
-        rows:
-          type: array
-          items:
-            type: object
-            additionalProperties: true
-        event_time_field:
-          type: string
-        window_ms:
-          type: integer
-          minimum: 1
-        watermark_ms:
-          type: integer
-          minimum: 1
-        group_by:
-          type: array
-          items:
-            type: string
-        value_field:
-          type: string
-        trigger:
-          type: string
-    StreamWindowResp:
-      type: object
-      additionalProperties: true
-      required: [ok, operator, status, rows, stats]
-      properties:
-        ok:
-          type: boolean
-        operator:
-          type: string
-          enum: [stream_window_v1]
-        status:
-          type: string
-        run_id:
-          type: string
-        rows:
-          type: array
-          items:
-            type: object
-            additionalProperties: true
-        stats:
-          type: object
-          additionalProperties: true
-    StreamWindowV2Req:
-      type: object
-      additionalProperties: false
-      required: [stream_key, rows, event_time_field, window_ms]
-      properties:
-        run_id:
-          type: string
-        stream_key:
-          type: string
-        rows:
-          type: array
-          items:
-            type: object
-            additionalProperties: true
-        event_time_field:
-          type: string
-        window_type:
-          type: string
-          enum: [tumbling, sliding, session]
-        window_ms:
-          type: integer
-          minimum: 1
-        slide_ms:
-          type: integer
-          minimum: 1
-        session_gap_ms:
-          type: integer
-          minimum: 1
-        watermark_ms:
-          type: integer
-          minimum: 1
-        allowed_lateness_ms:
-          type: integer
-          minimum: 1
-        group_by:
-          type: array
-          items:
-            type: string
-        value_field:
-          type: string
-        trigger:
-          type: string
-        emit_late_side:
-          type: boolean
-    StreamWindowV2Resp:
-      type: object
-      additionalProperties: true
-      required: [ok, operator, status, rows, stats]
-      properties:
-        ok:
-          type: boolean
-        operator:
-          type: string
-          enum: [stream_window_v2]
-        status:
-          type: string
-        run_id:
-          type: string
-        rows:
-          type: array
-          items:
-            type: object
-            additionalProperties: true
-        late_rows:
-          type: array
-          items:
-            type: object
-            additionalProperties: true
-        stats:
-          type: object
-          additionalProperties: true
-    ParquetIoV2Req:
-      type: object
-      additionalProperties: false
-      required: [op, path]
-      properties:
-        run_id:
-          type: string
-        op:
-          type: string
-          enum: [write, save, read, load, inspect, inspect_schema, merge_small]
-        path:
-          type: string
-        rows:
-          type: array
-          items:
-            type: object
-            additionalProperties: true
-        parquet_mode:
-          type: string
-          enum: [typed, payload]
-        limit:
-          type: integer
-          minimum: 1
-        columns:
-          type: array
-          items:
-            type: string
-        predicate_field:
-          type: string
-        predicate_eq:
-          type: object
-          additionalProperties: true
-        partition_by:
-          type: array
-          items:
-            type: string
-        compression:
-          type: string
-        recursive:
-          type: boolean
-        schema_mode:
-          type: string
-          enum: [strict, additive, widen]
-    ParquetIoV2Resp:
-      type: object
-      additionalProperties: true
-      required: [ok, operator, status]
-      properties:
-        ok:
-          type: boolean
-        operator:
-          type: string
-          enum: [parquet_io_v2]
-        status:
-          type: string
-        run_id:
-          type: string
-        op:
-          type: string
-        path:
-          type: string
-    SketchReq:
-      type: object
-      additionalProperties: false
-      required: [op]
-      properties:
-        run_id:
-          type: string
-        op:
-          type: string
-          enum: [create, update, merge]
-        kind:
-          type: string
-          enum: [hll, tdigest, topk]
-        state:
-          type: object
-          additionalProperties: true
-        rows:
-          type: array
-          items:
-            type: object
-            additionalProperties: true
-        field:
-          type: string
-        topk_n:
-          type: integer
-          minimum: 1
-        merge_state:
-          type: object
-          additionalProperties: true
-    SketchResp:
-      type: object
-      additionalProperties: true
-      required: [ok, operator, status, state]
-      properties:
-        ok:
-          type: boolean
-        operator:
-          type: string
-          enum: [sketch_v1]
-        status:
-          type: string
-        run_id:
-          type: string
-        kind:
-          type: string
-        state:
-          type: object
-          additionalProperties: true
-        estimate:
-          type: number
-    RuntimeStatsReq:
-      type: object
-      additionalProperties: false
-      required: [op]
-      properties:
-        run_id:
-          type: string
-        op:
-          type: string
-          enum: [record, summary, reset]
-        operator:
-          type: string
-        ok:
-          type: boolean
-        error_code:
-          type: string
-        duration_ms:
-          type: integer
-          minimum: 0
-        rows_in:
-          type: integer
-          minimum: 0
-        rows_out:
-          type: integer
-          minimum: 0
-    RuntimeStatsResp:
-      type: object
-      additionalProperties: true
-      required: [ok, operator, status, op]
-      properties:
-        ok:
-          type: boolean
-        operator:
-          type: string
-          enum: [runtime_stats_v1]
-        status:
-          type: string
-        run_id:
-          type: string
-        op:
-          type: string
-        items:
-          type: array
-          items:
-            type: object
-            additionalProperties: true
-    TaskNotFoundResp:
-      type: object
-      additionalProperties: false
-      required: [ok, error, task_id]
-      properties:
-        ok:
-          type: boolean
-        error:
-          type: string
-        task_id:
-          type: string
-    ErrResp:
-      type: object
-      additionalProperties: false
-      required: [ok, operator, status, error]
-      properties:
-        ok:
-          type: boolean
-        operator:
-          type: string
-        status:
-          type: string
-        error:
-          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskState'
+          description: task state
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskNotFoundResp'
+          description: task not found
+      summary: Query async task
+  /tasks/{task_id}/cancel:
+    post:
+      operationId: cancelTask
+      parameters:
+      - in: path
+        name: task_id
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskCancelResp'
+          description: cancel result
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskNotFoundResp'
+          description: task not found
+      summary: Cancel async task if queued/running
+  /workflow/run:
+    post:
+      operationId: workflowRun
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WorkflowRunReq'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkflowRunResp'
+          description: workflow result
+      summary: Run workflow steps with built-in operators
+x-aiwf-generated-by: apps/accel-rust route registry

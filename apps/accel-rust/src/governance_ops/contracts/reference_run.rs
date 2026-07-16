@@ -128,9 +128,19 @@ fn compile_workflow_plan(
         if let Some(when) = edge_obj.get("when")
             && !when.is_null()
         {
-            let when_obj = when.as_object().ok_or_else(|| format!("edge.when type unsupported: {from}->{to}"))?;
-            let field = when_obj.get("field").and_then(Value::as_str).map(str::trim).unwrap_or("");
-            let op = when_obj.get("op").and_then(Value::as_str).map(str::trim).unwrap_or("");
+            let when_obj = when
+                .as_object()
+                .ok_or_else(|| format!("edge.when type unsupported: {from}->{to}"))?;
+            let field = when_obj
+                .get("field")
+                .and_then(Value::as_str)
+                .map(str::trim)
+                .unwrap_or("");
+            let op = when_obj
+                .get("op")
+                .and_then(Value::as_str)
+                .map(str::trim)
+                .unwrap_or("");
             if field.is_empty() || op != "eq" || !when_obj.contains_key("value") {
                 return Err(format!("edge.when type unsupported: {from}->{to}"));
             }
@@ -141,14 +151,26 @@ fn compile_workflow_plan(
                 "value": when_obj.get("value").cloned().unwrap_or(Value::Null),
             }));
         }
-        outgoing.entry(from.to_string()).or_default().push(to.to_string());
-        incoming.entry(to.to_string()).or_default().push(from.to_string());
+        outgoing
+            .entry(from.to_string())
+            .or_default()
+            .push(to.to_string());
+        incoming
+            .entry(to.to_string())
+            .or_default()
+            .push(from.to_string());
         *indegree.entry(to.to_string()).or_default() += 1;
     }
 
     let mut queue = indegree
         .iter()
-        .filter_map(|(node_id, degree)| if *degree == 0 { Some(node_id.clone()) } else { None })
+        .filter_map(|(node_id, degree)| {
+            if *degree == 0 {
+                Some(node_id.clone())
+            } else {
+                None
+            }
+        })
         .collect::<VecDeque<_>>();
     let mut ordered_node_ids = Vec::new();
     while let Some(node_id) = queue.pop_front() {
@@ -187,14 +209,17 @@ fn compile_workflow_plan(
                 input.insert("tenant_id".to_string(), json!(envelope.tenant_id));
             }
             if !envelope.run_id.is_empty() && !input.contains_key("run_id") {
-                input.insert(
-                    "run_id".to_string(),
-                    json!(envelope.run_id),
-                );
+                input.insert("run_id".to_string(), json!(envelope.run_id));
             }
             if !envelope.job_context.is_null() && !input.contains_key("job_context") {
                 input.insert("job_context".to_string(), envelope.job_context.clone());
             }
+            input
+                .entry("job_id".to_string())
+                .or_insert_with(|| json!(envelope.job_id));
+            input
+                .entry("step_id".to_string())
+                .or_insert_with(|| json!(node_id));
             let mut params = envelope.params_obj.clone();
             if let Some(config) = node_obj.get("config").and_then(Value::as_object) {
                 for (key, value) in config {
@@ -213,7 +238,8 @@ fn compile_workflow_plan(
             if operator == "cleaning" {
                 input.insert("job_id".to_string(), json!(envelope.job_id));
                 input.insert("step_id".to_string(), json!(node_id));
-                if let Some(job_root) = envelope.job_context
+                if let Some(job_root) = envelope
+                    .job_context
                     .as_object()
                     .and_then(|ctx| ctx.get("job_root"))
                     .cloned()
@@ -236,7 +262,10 @@ fn compile_workflow_plan(
             }
             let node_conditions = conditions.get(node_id).cloned().unwrap_or_default();
             if !node_conditions.is_empty() {
-                input.insert("workflow_conditions".to_string(), Value::Array(node_conditions));
+                input.insert(
+                    "workflow_conditions".to_string(),
+                    Value::Array(node_conditions),
+                );
             }
             json!({
                 "id": node_id,
@@ -306,8 +335,8 @@ pub(crate) fn run_workflow_reference_run_v1(
         },
     )
     .map_err(|err| err.to_string())?;
-    let execution_value =
-        serde_json::to_value(&execution).map_err(|err| format!("serialize workflow execution: {err}"))?;
+    let execution_value = serde_json::to_value(&execution)
+        .map_err(|err| format!("serialize workflow execution: {err}"))?;
     let final_output = execution
         .context
         .as_object()
@@ -384,8 +413,8 @@ pub(crate) fn run_workflow_draft_run_v1(
         },
     )
     .map_err(|err| err.to_string())?;
-    let execution_value =
-        serde_json::to_value(&execution).map_err(|err| format!("serialize workflow execution: {err}"))?;
+    let execution_value = serde_json::to_value(&execution)
+        .map_err(|err| format!("serialize workflow execution: {err}"))?;
     let final_output = execution
         .context
         .as_object()

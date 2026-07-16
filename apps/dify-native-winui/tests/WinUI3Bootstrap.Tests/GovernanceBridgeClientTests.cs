@@ -24,7 +24,7 @@ public sealed class GovernanceBridgeClientTests
                     "governance_state_control_plane_owner": "glue-python",
                     "job_lifecycle_control_plane_owner": "base-java",
                     "operator_semantics_authority_owner": "accel-rust",
-                    "workflow_authoring_surface_owner": "dify-desktop",
+                    "workflow_authoring_surface_owner": "dify-native-winui",
                     "meta_route": "/governance/meta/control-plane",
                     "governance_surfaces": [
                       {
@@ -53,42 +53,12 @@ public sealed class GovernanceBridgeClientTests
     }
 
     [Fact]
-    public async Task ListManualReviewsAsync_PrimesBoundaryAndUsesGeneratedAuthorityRoutePrefix()
+    public async Task ListManualReviewsAsync_UsesGeneratedOpenApiOperationWithoutCapabilityHandshake()
     {
         var callIndex = 0;
         using var http = new HttpClient(new StubHttpMessageHandler(request =>
         {
             callIndex += 1;
-            if (callIndex == 1)
-            {
-                Assert.Equal("http://127.0.0.1:18081/governance/meta/control-plane", request.RequestUri!.AbsoluteUri);
-                return Json(HttpStatusCode.OK, """
-                    {
-                      "ok": true,
-                      "boundary": {
-                        "schema_version": "governance_surface.v1",
-                        "status": "effective_second_control_plane",
-                        "control_plane_role": "governance_state",
-                        "governance_state_control_plane_owner": "glue-python",
-                        "job_lifecycle_control_plane_owner": "base-java",
-                        "operator_semantics_authority_owner": "accel-rust",
-                        "workflow_authoring_surface_owner": "dify-desktop",
-                        "meta_route": "/governance/meta/control-plane",
-                        "governance_surfaces": [
-                          {
-                            "capability": "manual_reviews",
-                            "route_prefix": "/governance/manual-reviews",
-                            "owned_route_prefixes": ["/governance/manual-reviews"],
-                            "state_owner": "glue-python",
-                            "control_plane_role": "governance_state",
-                            "lifecycle_mutation_allowed": false
-                          }
-                        ]
-                      }
-                    }
-                    """);
-            }
-
             Assert.Equal("http://127.0.0.1:18081/governance/manual-reviews?limit=120", request.RequestUri!.AbsoluteUri);
             return Json(HttpStatusCode.OK, """
                 {
@@ -110,53 +80,26 @@ public sealed class GovernanceBridgeClientTests
         var items = await client.ListManualReviewsAsync("http://127.0.0.1:18081", "");
 
         Assert.Single(items);
-        Assert.Equal(2, callIndex);
+        Assert.Equal(1, callIndex);
     }
 
     [Fact]
-    public async Task ListManualReviewsAsync_RejectsBoundaryRoutePrefixDrift()
+    public async Task ListManualReviewsAsync_SurfacesGeneratedOperationFailure()
     {
         var callIndex = 0;
         using var http = new HttpClient(new StubHttpMessageHandler(request =>
         {
             callIndex += 1;
-            if (callIndex == 1)
-            {
-                return Json(HttpStatusCode.OK, """
-                    {
-                      "ok": true,
-                      "boundary": {
-                        "schema_version": "governance_surface.v1",
-                        "status": "effective_second_control_plane",
-                        "control_plane_role": "governance_state",
-                        "governance_state_control_plane_owner": "glue-python",
-                        "job_lifecycle_control_plane_owner": "base-java",
-                        "operator_semantics_authority_owner": "accel-rust",
-                        "workflow_authoring_surface_owner": "dify-desktop",
-                        "meta_route": "/governance/meta/control-plane",
-                        "governance_surfaces": [
-                          {
-                            "capability": "manual_reviews",
-                            "route_prefix": "/governance/manual-reviews-v2",
-                            "owned_route_prefixes": ["/governance/manual-reviews-v2"],
-                            "state_owner": "glue-python",
-                            "control_plane_role": "governance_state",
-                            "lifecycle_mutation_allowed": false
-                          }
-                        ]
-                      }
-                    }
-                    """);
-            }
-
-            throw new InvalidOperationException("unexpected manual review request after boundary drift");
+            Assert.Equal("http://127.0.0.1:18081/governance/manual-reviews?limit=120", request.RequestUri!.AbsoluteUri);
+            return Json(HttpStatusCode.ServiceUnavailable, """{"ok":false,"error":"glue unavailable"}""");
         }, autoBoundary: false));
 
         var client = new GovernanceBridgeClient(http);
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             client.ListManualReviewsAsync("http://127.0.0.1:18081", ""));
 
-        Assert.Contains("route prefix drift", ex.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("glue unavailable", ex.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(1, callIndex);
     }
 
     [Fact]
@@ -1213,7 +1156,7 @@ public sealed class GovernanceBridgeClientTests
                 "governance_state_control_plane_owner": "glue-python",
                 "job_lifecycle_control_plane_owner": "base-java",
                 "operator_semantics_authority_owner": "accel-rust",
-                "workflow_authoring_surface_owner": "dify-desktop",
+                "workflow_authoring_surface_owner": "dify-native-winui",
                 "meta_route": "/governance/meta/control-plane",
                 "governance_surfaces": [
                   {

@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using AIWF.Native.CanvasRuntime;
 
 namespace AIWF.Native.Runtime;
@@ -8,15 +9,17 @@ internal sealed record CanvasSnapshotPersistenceLoadResult(bool Exists, string? 
 
 internal sealed class CanvasAuthoringPersistenceService
 {
-    public CanvasAuthoringPersistenceService(string canvasSnapshotPath, string workflowGraphPath)
+    public const string WorkflowAuthoringSchemaVersion = "desktop.workflow_authoring.v1";
+
+    public CanvasAuthoringPersistenceService(string canvasSnapshotPath, string workflowDefinitionPath)
     {
         CanvasSnapshotPath = canvasSnapshotPath;
-        WorkflowGraphPath = workflowGraphPath;
+        WorkflowDefinitionPath = workflowDefinitionPath;
     }
 
     public string CanvasSnapshotPath { get; }
 
-    public string WorkflowGraphPath { get; }
+    public string WorkflowDefinitionPath { get; }
 
     public bool SaveSnapshot(CanvasSnapshot snapshot, JsonSerializerOptions options, string? previousJson)
     {
@@ -47,34 +50,54 @@ internal sealed class CanvasAuthoringPersistenceService
         return new CanvasSnapshotPersistenceLoadResult(true, json, snapshot);
     }
 
-    public void SaveWorkflowGraph(WorkflowGraphDocument? document, JsonSerializerOptions options)
+    public void SaveWorkflowDefinition(WorkflowGraphDocument? document, JsonSerializerOptions options)
     {
-        var dir = Path.GetDirectoryName(WorkflowGraphPath) ?? ".";
+        var dir = Path.GetDirectoryName(WorkflowDefinitionPath) ?? ".";
         Directory.CreateDirectory(dir);
         if (document is null)
         {
-            if (File.Exists(WorkflowGraphPath))
+            if (File.Exists(WorkflowDefinitionPath))
             {
-                File.Delete(WorkflowGraphPath);
+                File.Delete(WorkflowDefinitionPath);
             }
             return;
         }
 
+        var envelope = new JsonObject
+        {
+            ["schema_version"] = WorkflowAuthoringSchemaVersion,
+            ["workflow_definition"] = WorkflowCanvasDocumentBuilder.SerializeWorkflowDefinition(document),
+        };
         File.WriteAllText(
-            WorkflowGraphPath,
-            JsonSerializer.Serialize(document, options),
+            WorkflowDefinitionPath,
+            envelope.ToJsonString(options),
             Encoding.UTF8);
     }
 
-    public WorkflowGraphDocument? LoadWorkflowGraph(JsonSerializerOptions options)
+    public WorkflowGraphDocument? LoadWorkflowDefinition(JsonSerializerOptions options)
     {
-        if (!File.Exists(WorkflowGraphPath))
+        _ = options;
+        if (!File.Exists(WorkflowDefinitionPath))
         {
             return null;
         }
 
-        return JsonSerializer.Deserialize<WorkflowGraphDocument>(
-            File.ReadAllText(WorkflowGraphPath, Encoding.UTF8),
-            options);
+        var envelope = JsonNode.Parse(File.ReadAllText(WorkflowDefinitionPath, Encoding.UTF8)) as JsonObject
+            ?? throw new InvalidDataException("workflow authoring state must be a JSON object");
+        if (envelope.ContainsKey("graph") || envelope.ContainsKey("workflow"))
+        {
+            throw new InvalidDataException("legacy graph/workflow aliases are not accepted; use workflow_definition");
+        }
+
+        var schemaVersion = envelope["schema_version"]?.GetValue<string>() ?? string.Empty;
+        if (!string.Equals(schemaVersion, WorkflowAuthoringSchemaVersion, StringComparison.Ordinal))
+        {
+            throw new InvalidDataException(
+                $"unsupported workflow authoring schema_version: {schemaVersion}");
+        }
+
+        var workflowDefinition = envelope["workflow_definition"] as JsonObject
+            ?? throw new InvalidDataException("workflow_definition is required");
+        return WorkflowCanvasDocumentBuilder.ImportWorkflowDefinition(workflowDefinition);
     }
 }

@@ -9,25 +9,25 @@ public sealed record GovernanceAuditRefreshResult(
 
 public sealed class GovernanceAuditCoordinator
 {
-    private readonly Func<string, string?, int, CancellationToken, Task<IReadOnlyList<GovernanceWorkflowRunItem>>> _listRuns;
-    private readonly Func<string, string?, string, CancellationToken, Task<IReadOnlyList<GovernanceTimelineEntry>>> _getTimeline;
-    private readonly Func<string, string?, int, CancellationToken, Task<IReadOnlyList<GovernanceFailureSummaryEntry>>> _getFailureSummary;
-    private readonly Func<string, string?, int, string?, CancellationToken, Task<IReadOnlyList<GovernanceAuditEventItem>>> _listAuditEvents;
+    private readonly Func<string?, int, CancellationToken, Task<IReadOnlyList<GovernanceWorkflowRunItem>>> _listRuns;
+    private readonly Func<string?, string, CancellationToken, Task<IReadOnlyList<GovernanceTimelineEntry>>> _getTimeline;
+    private readonly Func<string?, int, CancellationToken, Task<IReadOnlyList<GovernanceFailureSummaryEntry>>> _getFailureSummary;
+    private readonly Func<string?, int, string?, CancellationToken, Task<IReadOnlyList<GovernanceAuditEventItem>>> _listAuditEvents;
 
-    public GovernanceAuditCoordinator(GovernanceBridgeClient client)
+    public GovernanceAuditCoordinator(IDesktopRuntimeFacade runtime)
         : this(
-            client.ListWorkflowRunsAsync,
-            client.GetWorkflowRunTimelineAsync,
-            client.GetWorkflowFailureSummaryAsync,
-            client.ListWorkflowAuditEventsAsync)
+            runtime.ListWorkflowRunsAsync,
+            runtime.GetWorkflowRunTimelineAsync,
+            runtime.GetWorkflowFailureSummaryAsync,
+            runtime.ListWorkflowAuditEventsAsync)
     {
     }
 
     public GovernanceAuditCoordinator(
-        Func<string, string?, int, CancellationToken, Task<IReadOnlyList<GovernanceWorkflowRunItem>>> listRuns,
-        Func<string, string?, string, CancellationToken, Task<IReadOnlyList<GovernanceTimelineEntry>>> getTimeline,
-        Func<string, string?, int, CancellationToken, Task<IReadOnlyList<GovernanceFailureSummaryEntry>>> getFailureSummary,
-        Func<string, string?, int, string?, CancellationToken, Task<IReadOnlyList<GovernanceAuditEventItem>>> listAuditEvents)
+        Func<string?, int, CancellationToken, Task<IReadOnlyList<GovernanceWorkflowRunItem>>> listRuns,
+        Func<string?, string, CancellationToken, Task<IReadOnlyList<GovernanceTimelineEntry>>> getTimeline,
+        Func<string?, int, CancellationToken, Task<IReadOnlyList<GovernanceFailureSummaryEntry>>> getFailureSummary,
+        Func<string?, int, string?, CancellationToken, Task<IReadOnlyList<GovernanceAuditEventItem>>> listAuditEvents)
     {
         _listRuns = listRuns;
         _getTimeline = getTimeline;
@@ -36,7 +36,6 @@ public sealed class GovernanceAuditCoordinator
     }
 
     public async Task<GovernanceAuditRefreshResult> RefreshAsync(
-        string baseUrl,
         string? apiKey,
         string? runId,
         string? action,
@@ -45,10 +44,9 @@ public sealed class GovernanceAuditCoordinator
         var normalizedRunId = (runId ?? string.Empty).Trim();
         var normalizedAction = (action ?? string.Empty).Trim();
 
-        var runsTask = _listRuns(baseUrl, apiKey, 40, cancellationToken);
-        var failuresTask = _getFailureSummary(baseUrl, apiKey, 80, cancellationToken);
+        var runsTask = _listRuns(apiKey, 40, cancellationToken);
+        var failuresTask = _getFailureSummary(apiKey, 80, cancellationToken);
         var auditsTask = _listAuditEvents(
-            baseUrl,
             apiKey,
             60,
             string.IsNullOrWhiteSpace(normalizedAction) ? null : normalizedAction,
@@ -57,7 +55,7 @@ public sealed class GovernanceAuditCoordinator
         Task<IReadOnlyList<GovernanceTimelineEntry>> timelineTask =
             string.IsNullOrWhiteSpace(normalizedRunId)
                 ? Task.FromResult<IReadOnlyList<GovernanceTimelineEntry>>(Array.Empty<GovernanceTimelineEntry>())
-                : _getTimeline(baseUrl, apiKey, normalizedRunId, cancellationToken);
+                : _getTimeline(apiKey, normalizedRunId, cancellationToken);
 
         await Task.WhenAll(runsTask, timelineTask, failuresTask, auditsTask);
 

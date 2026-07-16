@@ -183,12 +183,8 @@ public sealed partial class MainWindow
         ClearCanvasArtifactNodes();
         if (artifacts.Count == 0)
         {
-            SetCanvasNodeSubtitle(_outputNode, "无可用产物");
             return;
         }
-
-        SetCanvasNodeSubtitle(_outputNode, $"已生成 {artifacts.Count} 个产物");
-        SetCanvasNodeSubtitle(_cleanNode, "处理完成");
 
         foreach (var placement in ArtifactPresentationMapper.BuildCanvasPlacements(artifacts))
         {
@@ -203,10 +199,6 @@ public sealed partial class MainWindow
                 isArtifactNode: true);
 
             _artifactNodes.Add(node);
-            if (_outputNode is not null)
-            {
-                AddConnection(_outputNode, node, select: false, requestAutosave: false);
-            }
         }
 
         EnsureCanvasExtentForViewportAndNodes();

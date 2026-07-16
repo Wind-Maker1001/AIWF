@@ -7,7 +7,6 @@ import java.util.Map;
 
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record GlueRunReferenceReq(
-        @JsonProperty("version_id") String versionId,
         @JsonProperty("published_version_id") String publishedVersionId,
         String actor,
         @JsonProperty("ruleset_version") String rulesetVersion,

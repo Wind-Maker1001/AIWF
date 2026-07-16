@@ -258,11 +258,9 @@ public sealed partial class MainWindow
         try
         {
             var templateParams = CollectWorkflowTemplateParamsFromCurrentState();
-            var accelUrl = CollectSqlConnectionProfileFromControls().ResolveAccelUrl(BridgeUrlTextBox.Text);
             var result = await _workflowTemplateAuthoringCoordinator.ApplySelectedTemplateAsync(
                 _selectedWorkflowTemplate,
                 templateParams,
-                accelUrl,
                 ApiKeyTextBox.Text.Trim());
             if (!result.Ok || result.Document is null)
             {

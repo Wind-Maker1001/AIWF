@@ -124,7 +124,6 @@ public sealed partial class MainWindow
     private void ApplyCommandButtonState()
     {
         var visuals = NavigationStylePresenter.CommandButtons();
-        ApplyButtonVisual(QuickRunButton, visuals.RunButton);
         ApplyButtonVisual(QuickHealthButton, visuals.HealthButton);
         ApplyButtonVisual(QuickPrecheckButton, visuals.HealthButton);
     }
@@ -154,47 +153,8 @@ public sealed partial class MainWindow
 
     private IEnumerable<Control> GetValidationControls()
     {
-        yield return BridgeUrlTextBox;
-        yield return ActorTextBox;
         yield return JobIdTextBox;
-        yield return FlowTextBox;
-        yield return ReportTitleTextBox;
         yield return InputCsvTextBox;
-    }
-
-    private bool ValidateRunInputs(out string message)
-    {
-        ResetValidationVisuals();
-        var result = RunInputValidator.Validate(new RunInputData(
-            BridgeUrlTextBox.Text,
-            ActorTextBox.Text,
-            JobIdTextBox.Text,
-            FlowTextBox.Text,
-            ReportTitleTextBox.Text));
-
-        if (result.MissingKeys.Contains("bridge_url"))
-        {
-            SetInputError(BridgeUrlTextBox, true);
-        }
-        if (result.MissingKeys.Contains("actor"))
-        {
-            SetInputError(ActorTextBox, true);
-        }
-        if (result.MissingKeys.Contains("job_id"))
-        {
-            SetInputError(JobIdTextBox, true);
-        }
-        if (result.MissingKeys.Contains("flow"))
-        {
-            SetInputError(FlowTextBox, true);
-        }
-        if (result.MissingKeys.Contains("report_title"))
-        {
-            SetInputError(ReportTitleTextBox, true);
-        }
-
-        message = result.Message;
-        return result.IsValid;
     }
 
     private void SetInlineStatus(string message, InlineStatusTone tone)

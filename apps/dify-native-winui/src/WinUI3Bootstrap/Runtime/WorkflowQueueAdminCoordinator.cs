@@ -17,22 +17,19 @@ public sealed class WorkflowQueueAdminCoordinator
 {
     private readonly WorkflowQueueStoreService _queueStoreService;
     private readonly WorkflowRunAuditStoreService _runAuditStoreService;
-    private readonly RunFlowCoordinator _runFlowCoordinator;
-    private readonly WorkflowRunnerAdapter _runnerAdapter;
+    private readonly IDesktopRuntimeFacade _runtime;
     private readonly Func<DateTimeOffset> _now;
     private readonly SemaphoreSlim _processLock = new(1, 1);
 
     public WorkflowQueueAdminCoordinator(
         WorkflowQueueStoreService queueStoreService,
         WorkflowRunAuditStoreService runAuditStoreService,
-        RunFlowCoordinator runFlowCoordinator,
-        WorkflowRunnerAdapter runnerAdapter,
+        IDesktopRuntimeFacade runtime,
         Func<DateTimeOffset>? now = null)
     {
         _queueStoreService = queueStoreService;
         _runAuditStoreService = runAuditStoreService;
-        _runFlowCoordinator = runFlowCoordinator;
-        _runnerAdapter = runnerAdapter;
+        _runtime = runtime;
         _now = now ?? (() => DateTimeOffset.UtcNow);
     }
 
@@ -61,63 +58,19 @@ public sealed class WorkflowQueueAdminCoordinator
         return Refresh(queueLimit, runLimit);
     }
 
-    public async Task<WorkflowQueueAdminRefreshResult> EnqueueLegacyFlowAsync(
-        string baseUrl,
-        string apiKey,
-        string owner,
-        string requestedJobId,
-        string flow,
-        JsonObject payload,
-        string label,
-        CancellationToken cancellationToken = default)
-    {
-        var normalizedFlow = NormalizeRequired(flow, "flow is required");
-        var normalizedBaseUrl = NormalizeRequired(baseUrl, "bridge base URL is required");
-        var normalizedLabel = string.IsNullOrWhiteSpace(label) ? "workflow_task" : label.Trim();
-        var normalizedRequestedJobId = (requestedJobId ?? string.Empty).Trim();
-        _queueStoreService.EnqueueTask(new WorkflowQueueTaskItem(
-            TaskId: _queueStoreService.BuildTaskId(),
-            Label: normalizedLabel,
-            DispatchKind: "legacy_flow",
-            DispatchBaseUrl: normalizedBaseUrl,
-            WorkflowId: normalizedRequestedJobId,
-            Owner: (owner ?? string.Empty).Trim(),
-            RequestedJobId: normalizedRequestedJobId,
-            Flow: normalizedFlow,
-            Priority: 100,
-            Status: "queued",
-            CreatedAt: _now().ToString("O"),
-            StartedAt: string.Empty,
-            FinishedAt: string.Empty,
-            RunId: string.Empty,
-            Payload: CloneJsonObject(payload),
-            ResultPayload: new JsonObject(),
-            Error: string.Empty));
-
-        if (!_queueStoreService.LoadControl().Paused)
-        {
-            await ProcessPendingAsync(apiKey, cancellationToken);
-        }
-
-        return Refresh();
-    }
-
     public async Task<WorkflowQueueAdminRefreshResult> EnqueueCanvasDraftAsync(
-        string accelUrl,
         string apiKey,
         string requestedJobId,
         WorkflowGraphDocument document,
         string label,
         CancellationToken cancellationToken = default)
     {
-        var normalizedAccelUrl = NormalizeRequired(accelUrl, "accel URL is required");
         var effectiveJobId = string.IsNullOrWhiteSpace(requestedJobId) ? document.WorkflowId : requestedJobId.Trim();
         var requestPayload = WorkflowDraftRunCoordinator.BuildRequestPayload(effectiveJobId, document);
         _queueStoreService.EnqueueTask(new WorkflowQueueTaskItem(
             TaskId: _queueStoreService.BuildTaskId(),
             Label: string.IsNullOrWhiteSpace(label) ? document.WorkflowId : label.Trim(),
             DispatchKind: "draft_canvas",
-            DispatchBaseUrl: normalizedAccelUrl,
             WorkflowId: document.WorkflowId,
             Owner: string.Empty,
             RequestedJobId: effectiveJobId,
@@ -163,8 +116,6 @@ public sealed class WorkflowQueueAdminCoordinator
     }
 
     public async Task<WorkflowQueueReplayResult> ReplayRunAsync(
-        string baseUrl,
-        string accelUrl,
         string apiKey,
         GovernanceWorkflowRunRecordDetail record,
         string? nodeId = null,
@@ -174,25 +125,12 @@ public sealed class WorkflowQueueAdminCoordinator
         var replayPayload = BuildReplayPayload(record, nodeId);
         WorkflowHttpResult response = mode switch
         {
-            "reference" => await _runnerAdapter.RunWorkflowReferenceAsync(
-                NormalizeRequired(baseUrl, "bridge base URL is required"),
+            "reference" => await _runtime.RunLifecycleReferenceAsync(
                 apiKey,
                 ResolveReferenceJobId(record),
                 replayPayload,
                 cancellationToken),
-            "legacy_flow" => await _runnerAdapter.RunFlowAsync(
-                NormalizeRequired(baseUrl, "bridge base URL is required"),
-                apiKey,
-                ResolveLegacyReplayJobId(record),
-                ResolveLegacyFlow(record),
-                replayPayload,
-                cancellationToken),
-            _ => await _runnerAdapter.PostJsonRawAsync(
-                NormalizeRequired(accelUrl, "accel URL is required"),
-                apiKey,
-                "/operators/workflow_draft_run_v1",
-                replayPayload,
-                cancellationToken),
+            _ => await _runtime.RunDraftAsync(replayPayload, apiKey, cancellationToken),
         };
 
         if (response.IsSuccessStatusCode)
@@ -202,7 +140,7 @@ public sealed class WorkflowQueueAdminCoordinator
                 record.RunId,
                 replayPayload,
                 workflowId: string.IsNullOrWhiteSpace(record.WorkflowId) ? ResolveWorkflowId(replayPayload) : record.WorkflowId,
-                runRequestKind: mode == "legacy_flow" ? "legacy_flow" : mode,
+                runRequestKind: mode,
                 versionId: record.VersionId,
                 publishedVersionId: record.PublishedVersionId,
                 workflowDefinitionSource: record.WorkflowDefinitionSource);
@@ -264,40 +202,16 @@ public sealed class WorkflowQueueAdminCoordinator
         try
         {
             WorkflowHttpResult response;
-            string? effectiveJobId = null;
-            switch (task.DispatchKind)
+            if (!string.Equals(task.DispatchKind, "draft_canvas", StringComparison.Ordinal))
             {
-                case "legacy_flow":
-                {
-                    var exec = await _runFlowCoordinator.ExecuteAsync(
-                        task.DispatchBaseUrl,
-                        apiKey,
-                        task.Owner,
-                        task.RequestedJobId,
-                        task.Flow,
-                        CloneJsonObject(task.Payload),
-                        cancellationToken);
-                    response = new WorkflowHttpResult(exec.StatusCode, exec.IsSuccessStatusCode, exec.Body);
-                    effectiveJobId = exec.EffectiveJobId;
-                    break;
-                }
-                case "draft_canvas":
-                    response = await _runnerAdapter.PostJsonRawAsync(
-                        task.DispatchBaseUrl,
-                        apiKey,
-                        "/operators/workflow_draft_run_v1",
-                        CloneJsonObject(task.Payload),
-                        cancellationToken);
-                    break;
-                default:
-                    throw new InvalidOperationException($"unsupported queue dispatch kind: {task.DispatchKind}");
+                throw new InvalidOperationException($"unsupported queue dispatch kind: {task.DispatchKind}");
             }
+            response = await _runtime.RunDraftAsync(CloneJsonObject(task.Payload), apiKey, cancellationToken);
 
             JsonObject? resultPayload = ParseJsonObject(response.Body);
             string? runId = ReadString(resultPayload?["run_id"])
                 ?? ReadString((resultPayload?["data"] as JsonObject)?["run_id"])
-                ?? ReadString(task.Payload["run_id"])
-                ?? effectiveJobId;
+                ?? ReadString(task.Payload["run_id"]);
             string status = ResolveTerminalStatus(response.StatusCode, response.IsSuccessStatusCode, resultPayload);
             string workflowId = ReadString(resultPayload?["workflow_id"])
                 ?? task.WorkflowId
@@ -309,8 +223,8 @@ public sealed class WorkflowQueueAdminCoordinator
                     runId ?? task.TaskId,
                     CloneJsonObject(task.Payload),
                     workflowId: workflowId,
-                    runRequestKind: task.DispatchKind == "legacy_flow" ? "legacy_flow" : "draft",
-                    workflowDefinitionSource: task.DispatchKind == "legacy_flow" ? "legacy_flow_dispatch" : "draft_inline");
+                    runRequestKind: "draft",
+                    workflowDefinitionSource: "draft_inline");
             }
 
             _queueStoreService.MarkFinished(
@@ -320,7 +234,7 @@ public sealed class WorkflowQueueAdminCoordinator
                 resultPayload,
                 response.IsSuccessStatusCode ? string.Empty : ReadString(resultPayload?["error"]) ?? $"HTTP {(int)response.StatusCode}",
                 workflowId: workflowId,
-                requestedJobId: effectiveJobId ?? task.RequestedJobId);
+                requestedJobId: task.RequestedJobId);
         }
         catch (Exception ex)
         {
@@ -345,44 +259,56 @@ public sealed class WorkflowQueueAdminCoordinator
         {
             return "reference";
         }
-
-        if (string.Equals(kind, "legacy_flow", StringComparison.Ordinal))
+        if (string.Equals(kind, "draft", StringComparison.Ordinal))
         {
-            return "legacy_flow";
+            return "draft";
         }
-
-        return "draft";
+        throw new InvalidOperationException($"unsupported replay request kind: {record.RunRequestKind}");
     }
 
     private static JsonObject BuildReplayPayload(GovernanceWorkflowRunRecordDetail record, string? nodeId)
     {
-        var payload = CloneJsonObject(record.Payload);
+        var isReference = string.Equals(record.RunRequestKind, "reference", StringComparison.OrdinalIgnoreCase);
+        JsonObject payload;
+        if (isReference)
+        {
+            var publishedVersionId = (record.PublishedVersionId ?? string.Empty).Trim();
+            if (string.IsNullOrWhiteSpace(publishedVersionId))
+            {
+                throw new InvalidOperationException("reference replay requires published_version_id");
+            }
+            payload = new JsonObject
+            {
+                ["published_version_id"] = publishedVersionId,
+                ["actor"] = ReadString(record.Payload["actor"]) ?? "queue-replay",
+                ["ruleset_version"] = ReadString(record.Payload["ruleset_version"]) ?? "v1",
+                ["params"] = CloneJsonObject(record.Payload["params"] as JsonObject),
+            };
+        }
+        else
+        {
+            payload = CloneJsonObject(record.Payload);
+        }
         var normalizedNodeId = (nodeId ?? string.Empty).Trim();
         if (!string.IsNullOrWhiteSpace(normalizedNodeId))
         {
-            payload["resume"] = new JsonObject
+            var resume = new JsonObject
             {
                 ["run_id"] = record.RunId,
                 ["node_id"] = normalizedNodeId,
                 ["outputs"] = CloneJsonObject(record.ResultPayload["node_outputs"] as JsonObject),
             };
+            if (isReference && payload["params"] is JsonObject referenceParams)
+            {
+                referenceParams["resume"] = resume;
+            }
+            else
+            {
+                payload["resume"] = resume;
+            }
         }
 
         return payload;
-    }
-
-    private static string ResolveLegacyFlow(GovernanceWorkflowRunRecordDetail record)
-    {
-        return NormalizeRequired(ReadString(record.Payload["flow"]), "run replay payload missing flow");
-    }
-
-    private static string ResolveLegacyReplayJobId(GovernanceWorkflowRunRecordDetail record)
-    {
-        return NormalizeRequired(
-            ReadString(record.Payload["job_id"])
-            ?? record.WorkflowId
-            ?? record.RunId,
-            "run replay payload missing job id");
     }
 
     private static string ResolveReferenceJobId(GovernanceWorkflowRunRecordDetail record)

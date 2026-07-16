@@ -21,8 +21,8 @@ use crate::{
     config::{allow_egress_enabled, is_local_endpoint},
     metrics::load_metrics_v2_samples,
     task_store::{
-        load_tasks_from_store, probe_remote_task_store, resolve_task_store_backend,
-        task_store_config_from_env, task_store_remote_enabled,
+        load_tasks_from_store, probe_remote_task_store, task_store_config_from_env,
+        task_store_remote_enabled,
     },
 };
 
@@ -145,7 +145,7 @@ pub async fn shutdown_signal() {
 }
 
 fn prepare_task_store_config_from_env() -> TaskStoreConfig {
-    let task_cfg = resolve_task_store_backend(task_store_config_from_env());
+    let task_cfg = task_store_config_from_env();
     if task_cfg.remote_enabled && task_cfg.backend == "odbc" {
         let _ = unsafe {
             Environment::set_connection_pooling(odbc_api::sys::AttrConnectionPooling::DriverAware)

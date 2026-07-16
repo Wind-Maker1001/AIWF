@@ -14,29 +14,27 @@ public sealed record WorkflowVersionAdminCompareResult(
 
 internal sealed class WorkflowVersionAdminCoordinator
 {
-    private readonly GovernanceBridgeClient _governanceClient;
+    private readonly IDesktopRuntimeFacade _runtime;
     private readonly WorkflowVersionCacheService _cacheService;
 
     public WorkflowVersionAdminCoordinator(
-        GovernanceBridgeClient governanceClient,
+        IDesktopRuntimeFacade runtime,
         WorkflowVersionCacheService cacheService)
     {
-        _governanceClient = governanceClient;
+        _runtime = runtime;
         _cacheService = cacheService;
     }
 
     public async Task<WorkflowVersionAdminRefreshResult> RefreshVersionsAsync(
-        string baseUrl,
         string apiKey,
         CancellationToken cancellationToken = default)
     {
-        var items = await _governanceClient.ListWorkflowVersionsAsync(baseUrl, apiKey, 120, cancellationToken);
+        var items = await _runtime.ListWorkflowVersionsAsync(apiKey, 120, cancellationToken);
         _cacheService.SaveVersionList(items);
         return new WorkflowVersionAdminRefreshResult(items, _cacheService.GetStats());
     }
 
     public async Task<WorkflowVersionAdminCompareResult> CompareVersionsAsync(
-        string baseUrl,
         string apiKey,
         string versionA,
         string versionB,
@@ -68,8 +66,7 @@ internal sealed class WorkflowVersionAdminCoordinator
 
         try
         {
-            var result = await _governanceClient.CompareWorkflowVersionsAsync(
-                baseUrl,
+            var result = await _runtime.CompareWorkflowVersionsAsync(
                 apiKey,
                 normalizedA,
                 normalizedB,

@@ -12,9 +12,7 @@ mod sqlcmd;
 
 use self::{base_api::*, odbc::*, shared::*, sqlcmd::*};
 
-pub use config::{
-    parse_sqlserver_conn_str, resolve_task_store_backend, task_store_config_from_env,
-};
+pub use config::{parse_sqlserver_conn_str, task_store_config_from_env};
 pub use local::{load_tasks_from_store, persist_tasks_to_store, prune_tasks};
 pub use sqlcmd::{escape_tsql, run_sqlcmd_query};
 

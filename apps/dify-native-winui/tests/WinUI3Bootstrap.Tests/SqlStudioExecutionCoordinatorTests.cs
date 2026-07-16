@@ -17,12 +17,11 @@ public sealed class SqlStudioExecutionCoordinatorTests
             captured = JsonNode.Parse(await request.Content!.ReadAsStringAsync())!.AsObject();
             return Json(HttpStatusCode.OK, """{"ok":true,"status":"done","rows":[{"id":1,"name":"Alice"}],"stats":{"elapsed_ms":4}}""");
         }));
-        var coordinator = new SqlStudioExecutionCoordinator(new WorkflowRunnerAdapter(http));
+        var coordinator = new SqlStudioExecutionCoordinator(RuntimeTestFacade.Create(http));
         var result = await coordinator.PreviewAsync(
             SqlConnectionProfile.Default with { SourceType = SqlConnectionProfile.Sqlite, SQLitePath = @"D:\demo.db" },
             SqlBuilderDraft.Empty,
             new SqlTextDraft("SELECT * FROM users", true),
-            "http://127.0.0.1:18081",
             apiKey: "");
 
         Assert.NotNull(captured);
@@ -42,7 +41,7 @@ public sealed class SqlStudioExecutionCoordinatorTests
             captured = JsonNode.Parse(await request.Content!.ReadAsStringAsync())!.AsObject();
             return Json(HttpStatusCode.OK, """{"ok":true,"status":"done","rows":[],"stats":{"elapsed_ms":1}}""");
         }));
-        var coordinator = new SqlStudioExecutionCoordinator(new WorkflowRunnerAdapter(http));
+        var coordinator = new SqlStudioExecutionCoordinator(RuntimeTestFacade.Create(http));
         var profile = SqlConnectionProfile.Default with
         {
             SourceType = SqlConnectionProfile.Sqlite,
@@ -59,7 +58,6 @@ public sealed class SqlStudioExecutionCoordinatorTests
             profile,
             draft,
             SqlTextDraft.Empty,
-            "http://127.0.0.1:18081",
             apiKey: "");
 
         var expectedSql = SqlStudioDraftController.SyncGeneratedSql(draft, profile, SqlTextDraft.Empty).Text;
@@ -81,7 +79,7 @@ public sealed class SqlStudioExecutionCoordinatorTests
             captured = JsonNode.Parse(await request.Content!.ReadAsStringAsync())!.AsObject();
             return Json(HttpStatusCode.OK, """{"rows":[{"plan":"scan users"}]}""");
         }));
-        var coordinator = new SqlStudioExecutionCoordinator(new WorkflowRunnerAdapter(http));
+        var coordinator = new SqlStudioExecutionCoordinator(RuntimeTestFacade.Create(http));
         var profile = SqlConnectionProfile.Default with
         {
             SourceType = sourceType,
@@ -94,7 +92,6 @@ public sealed class SqlStudioExecutionCoordinatorTests
             profile,
             SqlBuilderDraft.Empty,
             new SqlTextDraft("SELECT * FROM users", true),
-            "http://127.0.0.1:18081",
             apiKey: "");
 
         Assert.NotNull(captured);

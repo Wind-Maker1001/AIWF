@@ -11,16 +11,15 @@ public sealed class GovernanceSandboxMutationCoordinatorTests
     {
         string? seenReason = null;
         var coordinator = new GovernanceSandboxMutationCoordinator(
-            saveRules: (_, _, _, reason, _) =>
+            saveRules: (_, _, reason, _) =>
             {
                 seenReason = reason;
                 return Task.FromResult("ver_1");
             },
-            rollbackRules: (_, _, _, _) => throw new NotImplementedException(),
-            saveAutoFixState: (_, _, _, _) => throw new NotImplementedException());
+            rollbackRules: (_, _, _) => throw new NotImplementedException(),
+            saveAutoFixState: (_, _, _) => throw new NotImplementedException());
 
         var versionId = await coordinator.SaveRulesAsync(
-            "http://127.0.0.1:18081",
             "",
             new JsonObject(),
             reason: "custom_reason");
@@ -34,23 +33,22 @@ public sealed class GovernanceSandboxMutationCoordinatorTests
     {
         string? seenVersionId = null;
         var coordinator = new GovernanceSandboxMutationCoordinator(
-            saveRules: (_, _, _, _, _) => throw new NotImplementedException(),
-            rollbackRules: (_, _, versionId, _) =>
+            saveRules: (_, _, _, _) => throw new NotImplementedException(),
+            rollbackRules: (_, versionId, _) =>
             {
                 seenVersionId = versionId;
                 return Task.FromResult("ver_2");
             },
-            saveAutoFixState: (_, _, _, _) => throw new NotImplementedException());
+            saveAutoFixState: (_, _, _) => throw new NotImplementedException());
 
         var versionId = await coordinator.RollbackRulesAsync(
-            "http://127.0.0.1:18081",
             "",
             " ver_1 ");
 
         Assert.Equal("ver_2", versionId);
         Assert.Equal("ver_1", seenVersionId);
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            coordinator.RollbackRulesAsync("http://127.0.0.1:18081", "", "   "));
+            coordinator.RollbackRulesAsync("", "   "));
     }
 
     [Fact]
@@ -59,17 +57,16 @@ public sealed class GovernanceSandboxMutationCoordinatorTests
         string? seenReason = null;
         JsonObject? seenRules = null;
         var coordinator = new GovernanceSandboxMutationCoordinator(
-            saveRules: (_, _, rules, reason, _) =>
+            saveRules: (_, rules, reason, _) =>
             {
                 seenRules = rules;
                 seenReason = reason;
                 return Task.FromResult("ver_mute");
             },
-            rollbackRules: (_, _, _, _) => throw new NotImplementedException(),
-            saveAutoFixState: (_, _, _, _) => throw new NotImplementedException());
+            rollbackRules: (_, _, _) => throw new NotImplementedException(),
+            saveAutoFixState: (_, _, _) => throw new NotImplementedException());
 
         var result = await coordinator.ApplyMuteAsync(
-            "http://127.0.0.1:18081",
             "",
             new JsonObject(),
             "AI_REFINE",
@@ -89,16 +86,15 @@ public sealed class GovernanceSandboxMutationCoordinatorTests
     {
         GovernanceSandboxAutoFixState? seenState = null;
         var coordinator = new GovernanceSandboxMutationCoordinator(
-            saveRules: (_, _, _, _, _) => throw new NotImplementedException(),
-            rollbackRules: (_, _, _, _) => throw new NotImplementedException(),
-            saveAutoFixState: (_, _, state, _) =>
+            saveRules: (_, _, _, _) => throw new NotImplementedException(),
+            rollbackRules: (_, _, _) => throw new NotImplementedException(),
+            saveAutoFixState: (_, state, _) =>
             {
                 seenState = state;
                 return Task.FromResult(state);
             });
 
         var state = await coordinator.SaveAutoFixStateAsync(
-            "http://127.0.0.1:18081",
             "",
             new GovernanceSandboxAutoFixState("", "", 0, new JsonArray(), new JsonArray()),
             " process ",

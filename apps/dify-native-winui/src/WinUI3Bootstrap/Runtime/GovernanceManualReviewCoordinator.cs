@@ -16,47 +16,46 @@ public sealed record GovernanceManualReviewResumeResult(
 
 public sealed class GovernanceManualReviewCoordinator
 {
-    private readonly Func<string, string?, int, CancellationToken, Task<IReadOnlyList<GovernanceManualReviewItem>>> _listPendingReviews;
-    private readonly Func<string, string?, int, string?, string?, string?, string?, string?, CancellationToken, Task<IReadOnlyList<GovernanceManualReviewItem>>> _listReviewHistory;
-    private readonly Func<string, string?, string, string, bool, string, string, CancellationToken, Task<GovernanceManualReviewItem>> _submitReviewDecision;
-    private readonly Func<string, string?, string, CancellationToken, Task<GovernanceWorkflowRunRecordDetail>> _getRunRecord;
-    private readonly Func<string, string?, string, JsonObject, CancellationToken, Task<WorkflowHttpResult>> _runReference;
-    private readonly Func<string, string?, string, string, JsonObject, CancellationToken, Task<WorkflowHttpResult>> _runFlow;
+    private readonly Func<string?, int, CancellationToken, Task<IReadOnlyList<GovernanceManualReviewItem>>> _listPendingReviews;
+    private readonly Func<string?, int, string?, string?, string?, string?, string?, CancellationToken, Task<IReadOnlyList<GovernanceManualReviewItem>>> _listReviewHistory;
+    private readonly Func<string?, string, string, bool, string, string, CancellationToken, Task<GovernanceManualReviewItem>> _submitReviewDecision;
+    private readonly Func<string?, string, CancellationToken, Task<GovernanceWorkflowRunRecordDetail>> _getRunRecord;
+    private readonly Func<string?, string, JsonObject, CancellationToken, Task<WorkflowHttpResult>> _runReference;
+    private readonly Func<JsonObject, string?, CancellationToken, Task<WorkflowHttpResult>> _runDraft;
 
-    public GovernanceManualReviewCoordinator(GovernanceBridgeClient client, WorkflowRunnerAdapter runnerAdapter)
+    public GovernanceManualReviewCoordinator(IDesktopRuntimeFacade runtime)
         : this(
-            client.ListManualReviewsAsync,
-            client.ListManualReviewHistoryAsync,
-            client.SubmitManualReviewAsync,
-            client.GetWorkflowRunRecordAsync,
-            runnerAdapter.RunWorkflowReferenceAsync,
-            runnerAdapter.RunFlowAsync)
+            runtime.ListManualReviewsAsync,
+            runtime.ListManualReviewHistoryAsync,
+            runtime.SubmitManualReviewAsync,
+            runtime.GetWorkflowRunRecordAsync,
+            runtime.RunLifecycleReferenceAsync,
+            runtime.RunDraftAsync)
     {
     }
 
     public GovernanceManualReviewCoordinator(
-        Func<string, string?, int, CancellationToken, Task<IReadOnlyList<GovernanceManualReviewItem>>> listPendingReviews,
-        Func<string, string?, int, string?, string?, string?, string?, string?, CancellationToken, Task<IReadOnlyList<GovernanceManualReviewItem>>> listReviewHistory,
-        Func<string, string?, string, string, bool, string, string, CancellationToken, Task<GovernanceManualReviewItem>> submitReviewDecision,
-        Func<string, string?, string, CancellationToken, Task<GovernanceWorkflowRunRecordDetail>> getRunRecord,
-        Func<string, string?, string, JsonObject, CancellationToken, Task<WorkflowHttpResult>> runReference,
-        Func<string, string?, string, string, JsonObject, CancellationToken, Task<WorkflowHttpResult>> runFlow)
+        Func<string?, int, CancellationToken, Task<IReadOnlyList<GovernanceManualReviewItem>>> listPendingReviews,
+        Func<string?, int, string?, string?, string?, string?, string?, CancellationToken, Task<IReadOnlyList<GovernanceManualReviewItem>>> listReviewHistory,
+        Func<string?, string, string, bool, string, string, CancellationToken, Task<GovernanceManualReviewItem>> submitReviewDecision,
+        Func<string?, string, CancellationToken, Task<GovernanceWorkflowRunRecordDetail>> getRunRecord,
+        Func<string?, string, JsonObject, CancellationToken, Task<WorkflowHttpResult>> runReference,
+        Func<JsonObject, string?, CancellationToken, Task<WorkflowHttpResult>> runDraft)
     {
         _listPendingReviews = listPendingReviews;
         _listReviewHistory = listReviewHistory;
         _submitReviewDecision = submitReviewDecision;
         _getRunRecord = getRunRecord;
         _runReference = runReference;
-        _runFlow = runFlow;
+        _runDraft = runDraft;
     }
 
     public async Task<GovernancePendingReviewRefreshResult> RefreshPendingAsync(
-        string baseUrl,
         string? apiKey,
         int limit = 120,
         CancellationToken cancellationToken = default)
     {
-        var items = await _listPendingReviews(baseUrl, apiKey, limit, cancellationToken);
+        var items = await _listPendingReviews(apiKey, limit, cancellationToken);
         var hintText = items.Count == 0
             ? "No pending review items."
             : $"Pending review items: {items.Count}";
@@ -64,7 +63,6 @@ public sealed class GovernanceManualReviewCoordinator
     }
 
     public Task<IReadOnlyList<GovernanceManualReviewItem>> RefreshHistoryAsync(
-        string baseUrl,
         string? apiKey,
         string? runId,
         string? reviewer,
@@ -80,7 +78,6 @@ public sealed class GovernanceManualReviewCoordinator
         var normalizedDateFrom = NormalizeOptional(dateFrom);
         var normalizedDateTo = NormalizeOptional(dateTo);
         return _listReviewHistory(
-            baseUrl,
             apiKey,
             limit,
             normalizedRunId,
@@ -92,7 +89,6 @@ public sealed class GovernanceManualReviewCoordinator
     }
 
     public Task<GovernanceManualReviewItem> SubmitDecisionAsync(
-        string baseUrl,
         string? apiKey,
         GovernanceManualReviewItem selectedItem,
         bool approved,
@@ -103,7 +99,6 @@ public sealed class GovernanceManualReviewCoordinator
         var runId = NormalizeRequired(selectedItem.RunId, "review run id is required");
         var reviewKey = NormalizeRequired(selectedItem.ReviewKey, "review key is required");
         return _submitReviewDecision(
-            baseUrl,
             apiKey,
             runId,
             reviewKey,
@@ -114,7 +109,6 @@ public sealed class GovernanceManualReviewCoordinator
     }
 
     public async Task<GovernanceManualReviewResumeResult> SubmitDecisionAndResumeAsync(
-        string baseUrl,
         string? apiKey,
         GovernanceManualReviewItem selectedItem,
         bool approved,
@@ -123,7 +117,6 @@ public sealed class GovernanceManualReviewCoordinator
         CancellationToken cancellationToken = default)
     {
         var item = await SubmitDecisionAsync(
-            baseUrl,
             apiKey,
             selectedItem,
             approved,
@@ -135,7 +128,7 @@ public sealed class GovernanceManualReviewCoordinator
         GovernanceWorkflowRunRecordDetail record;
         try
         {
-            record = await _getRunRecord(baseUrl, apiKey, runId, cancellationToken);
+            record = await _getRunRecord(apiKey, runId, cancellationToken);
         }
         catch (Exception ex)
         {
@@ -168,35 +161,24 @@ public sealed class GovernanceManualReviewCoordinator
         if (string.Equals(record.RunRequestKind, "reference", StringComparison.OrdinalIgnoreCase))
         {
             resumed = await _runReference(
-                baseUrl,
                 apiKey,
                 runId,
                 replayPayload,
                 cancellationToken);
         }
+        else if (string.Equals(record.RunRequestKind, "draft", StringComparison.OrdinalIgnoreCase))
+        {
+            resumed = await _runDraft(replayPayload, apiKey, cancellationToken);
+        }
         else
         {
-            var flow = (record.Payload["flow"]?.GetValue<string>() ?? string.Empty).Trim();
-            if (string.IsNullOrWhiteSpace(flow))
-            {
-                return new GovernanceManualReviewResumeResult(
-                    true,
-                    item,
-                    null,
-                    approved
-                        ? $"Review approved: {item.RunId} / {item.ReviewKey}"
-                        : $"Review rejected: {item.RunId} / {item.ReviewKey}",
-                    ResumeAttempted: false,
-                    ResumeSucceeded: false);
-            }
-
-            resumed = await _runFlow(
-                baseUrl,
-                apiKey,
-                runId,
-                flow,
-                replayPayload,
-                cancellationToken);
+            return new GovernanceManualReviewResumeResult(
+                true,
+                item,
+                null,
+                $"Review saved, but request kind '{record.RunRequestKind}' cannot be resumed.",
+                ResumeAttempted: false,
+                ResumeSucceeded: false);
         }
 
         return new GovernanceManualReviewResumeResult(
@@ -242,35 +224,29 @@ public sealed class GovernanceManualReviewCoordinator
         var rulesetVersion = (payload["ruleset_version"]?.GetValue<string>() ?? string.Empty).Trim();
         if (string.Equals(record.RunRequestKind, "reference", StringComparison.OrdinalIgnoreCase))
         {
-            var versionId = string.IsNullOrWhiteSpace(record.VersionId)
-                ? record.PublishedVersionId
-                : record.VersionId;
-            if (string.IsNullOrWhiteSpace(versionId))
+            var publishedVersionId = (record.PublishedVersionId ?? string.Empty).Trim();
+            if (string.IsNullOrWhiteSpace(publishedVersionId))
             {
                 return null;
             }
 
             return new JsonObject
             {
-                ["version_id"] = versionId,
+                ["published_version_id"] = publishedVersionId,
                 ["actor"] = string.IsNullOrWhiteSpace(actor) ? "reviewer" : actor,
                 ["ruleset_version"] = string.IsNullOrWhiteSpace(rulesetVersion) ? "v1" : rulesetVersion,
                 ["params"] = paramsObject,
             };
         }
 
-        var flow = (payload["flow"]?.GetValue<string>() ?? string.Empty).Trim();
-        if (string.IsNullOrWhiteSpace(flow))
+        if (!string.Equals(record.RunRequestKind, "draft", StringComparison.OrdinalIgnoreCase)
+            || payload["workflow_definition"] is not JsonObject)
         {
             return null;
         }
-
-        return new JsonObject
-        {
-            ["actor"] = string.IsNullOrWhiteSpace(actor) ? "reviewer" : actor,
-            ["ruleset_version"] = string.IsNullOrWhiteSpace(rulesetVersion) ? "v1" : rulesetVersion,
-            ["params"] = paramsObject,
-        };
+        payload["params"] = paramsObject;
+        payload["run_id"] = Guid.NewGuid().ToString("N");
+        return payload;
     }
 
     private static string? NormalizeOptional(string? value)

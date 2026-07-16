@@ -16,11 +16,20 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class JobFlowIntegrationTest extends IntegrationTestSupport {
 
     @Test
-    void runCleaningUsesRealSqlAndGlueStub() throws Exception {
+    void runReferenceUsesRealSqlAndGlueStub() throws Exception {
+        String createResponse = mockMvc.perform(post("/api/v1/jobs/create")
+                        .param("owner", "desktop")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        String jobId = String.valueOf(readJsonMap(createResponse).get("job_id"));
         String body = """
                 {
-                  "owner": "dify",
-                  "actor": "dify",
+                  "published_version_id": "ver_cleaning_001",
+                  "actor": "desktop",
                   "ruleset_version": "v2",
                   "params": {
                     "office_lang": "zh",
@@ -29,7 +38,7 @@ class JobFlowIntegrationTest extends IntegrationTestSupport {
                 }
                 """;
 
-        String response = mockMvc.perform(post("/api/v1/integrations/dify/run_cleaning")
+        String response = mockMvc.perform(post("/api/v1/jobs/{jobId}/run-reference", jobId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body))
                 .andExpect(status().isOk())
@@ -37,9 +46,6 @@ class JobFlowIntegrationTest extends IntegrationTestSupport {
                 .andReturn()
                 .getResponse()
                 .getContentAsString();
-
-        Map<String, Object> out = readJsonMap(response);
-        String jobId = String.valueOf(out.get("job_id"));
 
         assertThat(jobId).hasSize(32);
         assertThat(readJobStatus(jobId)).isEqualTo("RUNNING");
@@ -52,15 +58,16 @@ class JobFlowIntegrationTest extends IntegrationTestSupport {
         assertThat(runRequests.getFirst().route()).isEqualTo("/run-reference");
         assertThat(runRequests.getFirst().flow()).isEqualTo("");
         assertThat(runRequests.getFirst().payload())
-                .containsEntry("actor", "dify")
-                .containsEntry("ruleset_version", "v2");
+                .containsEntry("actor", "desktop")
+                .containsEntry("ruleset_version", "v2")
+                .containsEntry("published_version_id", "ver_cleaning_001")
+                .doesNotContainKey("version_id");
         @SuppressWarnings("unchecked")
         Map<String, Object> params = (Map<String, Object>) runRequests.getFirst().payload().get("params");
         assertThat(params)
-                .containsEntry("version_id", "ver_cleaning_compat_001")
-                .containsEntry("published_version_id", "ver_cleaning_compat_001")
                 .containsEntry("office_lang", "zh")
-                .containsEntry("office_theme", "debate");
+                .containsEntry("office_theme", "debate")
+                .doesNotContainKeys("version_id", "published_version_id");
     }
 
     @Test
@@ -134,10 +141,11 @@ class JobFlowIntegrationTest extends IntegrationTestSupport {
         String jobId = String.valueOf(readJsonMap(createResponse).get("job_id"));
         GLUE.enqueueRunResponse(500, Map.of("ok", false, "error", "glue exploded"));
 
-        String response = mockMvc.perform(post("/api/v1/jobs/{jobId}/run/{flow}", jobId, "cleaning")
+        String response = mockMvc.perform(post("/api/v1/jobs/{jobId}/run-reference", jobId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
+                                  "published_version_id": "ver_cleaning_001",
                                   "actor": "ops",
                                   "ruleset_version": "v7",
                                   "params": {
@@ -148,7 +156,6 @@ class JobFlowIntegrationTest extends IntegrationTestSupport {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.ok").value(false))
                 .andExpect(jsonPath("$.job_id").value(jobId))
-                .andExpect(jsonPath("$.flow").value("cleaning"))
                 .andReturn()
                 .getResponse()
                 .getContentAsString();
@@ -166,7 +173,7 @@ class JobFlowIntegrationTest extends IntegrationTestSupport {
                 .containsEntry("actor", "ops")
                 .containsEntry("action", "FLOW_RUN_FAIL")
                 .containsEntry("job_id", jobId)
-                .containsEntry("step_id", "cleaning");
+                .containsEntry("step_id", "run_reference");
     }
 
     @Test
@@ -225,8 +232,8 @@ class JobFlowIntegrationTest extends IntegrationTestSupport {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.run_id").value(jobId))
                 .andExpect(jsonPath("$.workflow_id").value("cleaning"))
-                .andExpect(jsonPath("$.run_request_kind").value("legacy_flow"))
-                .andExpect(jsonPath("$.workflow_definition_source").value("legacy_flow_dispatch"));
+                .andExpect(jsonPath("$.run_request_kind").value("unknown"))
+                .andExpect(jsonPath("$.workflow_definition_source").value("unknown"));
 
         mockMvc.perform(get("/api/v1/jobs/{jobId}/timeline", jobId))
                 .andExpect(status().isOk())

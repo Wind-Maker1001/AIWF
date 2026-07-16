@@ -51,7 +51,6 @@ public sealed partial class MainWindow
         bool requestAutosave = false)
     {
         WorkspaceCanvas.Children.Add(node);
-        RegisterCoreCanvasNodeReference(node);
         if (select)
         {
             SelectNode(node);
@@ -73,44 +72,5 @@ public sealed partial class MainWindow
         }
 
         return node;
-    }
-
-    private void RegisterCoreCanvasNodeReference(Border node)
-    {
-        if (node.Tag is not CanvasNodeTag tag)
-        {
-            return;
-        }
-
-        switch (tag.NodeKey)
-        {
-            case CanvasWorkflowScaffold.InputNodeKey:
-                _inputNode = node;
-                break;
-            case CanvasWorkflowScaffold.CleanNodeKey:
-                _cleanNode = node;
-                break;
-            case CanvasWorkflowScaffold.OutputNodeKey:
-                _outputNode = node;
-                break;
-        }
-    }
-
-    private void UnregisterCoreCanvasNodeReference(Border node)
-    {
-        if (ReferenceEquals(_inputNode, node))
-        {
-            _inputNode = null;
-        }
-
-        if (ReferenceEquals(_cleanNode, node))
-        {
-            _cleanNode = null;
-        }
-
-        if (ReferenceEquals(_outputNode, node))
-        {
-            _outputNode = null;
-        }
     }
 }

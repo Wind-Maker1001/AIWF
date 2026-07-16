@@ -1,78 +1,20 @@
-use accel_rust::app_state::AppState;
-use axum::{Router, routing::post};
-
-pub(super) fn governance_routes() -> Router<AppState> {
-    super::operator_guarded(Router::new()
-        .route(
-            "/operators/runtime_stats_v1",
-            post(crate::http::runtime_stats_v1_operator),
-        )
-        .route(
-            "/operators/capabilities_v1",
-            post(crate::http::capabilities_v1_operator),
-        )
-        .route(
-            "/operators/io_contract_v1/validate",
-            post(crate::http::io_contract_v1_operator),
-        )
-        .route(
-            "/operators/workflow_contract_v1/validate",
-            post(crate::http::workflow_contract_v1_operator),
-        )
-        .route(
-            "/operators/workflow_reference_run_v1",
-            post(crate::http::workflow_reference_run_v1_operator),
-        )
-        .route(
-            "/operators/workflow_draft_run_v1",
-            post(crate::http::workflow_draft_run_v1_operator),
-        )
-        .route(
-            "/operators/failure_policy_v1",
-            post(crate::http::failure_policy_v1_operator),
-        )
-        .route(
-            "/operators/incremental_plan_v1",
-            post(crate::http::incremental_plan_v1_operator),
-        )
-        .route(
-            "/operators/tenant_isolation_v1",
-            post(crate::http::tenant_isolation_v1_operator),
-        )
-        .route(
-            "/operators/operator_policy_v1",
-            post(crate::http::operator_policy_v1_operator),
-        )
-        .route(
-            "/operators/optimizer_adaptive_v2",
-            post(crate::http::optimizer_adaptive_v2_operator),
-        )
-        .route(
-            "/operators/vector_index_v2/build",
-            post(crate::http::vector_index_build_v2_operator),
-        )
-        .route(
-            "/operators/vector_index_v2/search",
-            post(crate::http::vector_index_search_v2_operator),
-        )
-        .route(
-            "/operators/vector_index_v2/eval",
-            post(crate::http::vector_index_eval_v2_operator),
-        )
-        .route(
-            "/operators/stream_reliability_v1",
-            post(crate::http::stream_reliability_v1_operator),
-        )
-        .route(
-            "/operators/lineage_provenance_v1",
-            post(crate::http::lineage_provenance_v1_operator),
-        )
-        .route(
-            "/operators/contract_regression_v1",
-            post(crate::http::contract_regression_v1_operator),
-        )
-        .route(
-            "/operators/perf_baseline_v1",
-            post(crate::http::perf_baseline_v1_operator),
-        ))
-}
+define_route_group!(guarded governance_routes, GOVERNANCE_CONTRACTS, {
+    post "/operators/runtime_stats_v1" => crate::http::runtime_stats_v1_operator, "runtimeStatsV1";
+    post "/operators/capabilities_v1" => crate::http::capabilities_v1_operator, "capabilitiesV1";
+    post "/operators/io_contract_v1/validate" => crate::http::io_contract_v1_operator, "validateIoContractV1";
+    post "/operators/workflow_contract_v1/validate" => crate::http::workflow_contract_v1_operator, "validateWorkflowContractV1";
+    post "/operators/workflow_reference_run_v1" => crate::http::workflow_reference_run_v1_operator, "runWorkflowReferenceV1";
+    post "/operators/workflow_draft_run_v1" => crate::http::workflow_draft_run_v1_operator, "runWorkflowDraftV1";
+    post "/operators/failure_policy_v1" => crate::http::failure_policy_v1_operator, "failurePolicyV1";
+    post "/operators/incremental_plan_v1" => crate::http::incremental_plan_v1_operator, "incrementalPlanV1";
+    post "/operators/tenant_isolation_v1" => crate::http::tenant_isolation_v1_operator, "tenantIsolationV1";
+    post "/operators/operator_policy_v1" => crate::http::operator_policy_v1_operator, "operatorPolicyV1";
+    post "/operators/optimizer_adaptive_v2" => crate::http::optimizer_adaptive_v2_operator, "optimizerAdaptiveV2";
+    post "/operators/vector_index_v2/build" => crate::http::vector_index_build_v2_operator, "buildVectorIndexV2";
+    post "/operators/vector_index_v2/search" => crate::http::vector_index_search_v2_operator, "searchVectorIndexV2";
+    post "/operators/vector_index_v2/eval" => crate::http::vector_index_eval_v2_operator, "evaluateVectorIndexV2";
+    post "/operators/stream_reliability_v1" => crate::http::stream_reliability_v1_operator, "streamReliabilityV1";
+    post "/operators/lineage_provenance_v1" => crate::http::lineage_provenance_v1_operator, "lineageProvenanceV1";
+    post "/operators/contract_regression_v1" => crate::http::contract_regression_v1_operator, "contractRegressionV1";
+    post "/operators/perf_baseline_v1" => crate::http::perf_baseline_v1_operator, "perfBaselineV1";
+});

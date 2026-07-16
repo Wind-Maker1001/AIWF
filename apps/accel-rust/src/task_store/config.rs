@@ -80,47 +80,6 @@ pub fn task_store_config_from_env() -> TaskStoreConfig {
     }
 }
 
-pub fn resolve_task_store_backend(mut cfg: TaskStoreConfig) -> TaskStoreConfig {
-    if !cfg.remote_enabled {
-        return cfg;
-    }
-    let backend = cfg.backend.clone();
-    let mut cands: Vec<&str> = Vec::new();
-    match backend.as_str() {
-        "odbc" => cands.extend(["odbc", "sqlcmd", "base_api"]),
-        "sqlcmd" => cands.extend(["sqlcmd", "odbc", "base_api"]),
-        "base_api" => cands.extend(["base_api", "sqlcmd", "odbc"]),
-        _ => cands.extend(["base_api", "sqlcmd", "odbc"]),
-    }
-    let mut fallback_backend: Option<String> = None;
-    for b in cands {
-        let mut probe_cfg = cfg.clone();
-        probe_cfg.backend = b.to_string();
-        if b == "sqlcmd" && !is_sqlcmd_available() {
-            continue;
-        }
-        if b == "base_api"
-            && probe_cfg
-                .base_api_url
-                .as_ref()
-                .is_none_or(|u| u.trim().is_empty())
-        {
-            continue;
-        }
-        if fallback_backend.is_none() {
-            fallback_backend = Some(b.to_string());
-        }
-        if probe_remote_task_store(&probe_cfg) {
-            cfg.backend = b.to_string();
-            return cfg;
-        }
-    }
-    if let Some(backend) = fallback_backend {
-        cfg.backend = backend;
-    }
-    cfg
-}
-
 pub fn parse_sqlserver_conn_str(s: &str) -> TaskStoreConfig {
     let mut cfg = task_store_config_from_env();
     let trimmed = s.trim();
@@ -177,24 +136,9 @@ pub fn parse_sqlserver_conn_str(s: &str) -> TaskStoreConfig {
     cfg
 }
 
-fn is_sqlcmd_available() -> bool {
-    if cfg!(windows) {
-        if let Ok(out) = Command::new("where").arg("sqlcmd").output() {
-            return out.status.success();
-        }
-        false
-    } else {
-        if let Ok(out) = Command::new("which").arg("sqlcmd").output() {
-            return out.status.success();
-        }
-        false
-    }
-}
-
 #[cfg(test)]
 mod tests {
-    use super::{parse_sqlserver_conn_str, resolve_task_store_backend, task_store_config_from_env};
-    use crate::app_state::TaskStoreConfig;
+    use super::{parse_sqlserver_conn_str, task_store_config_from_env};
     use std::env;
 
     #[test]
@@ -212,28 +156,6 @@ mod tests {
                 env::remove_var("AIWF_RUST_TASK_STORE_REMOTE");
             }
         }
-    }
-
-    #[test]
-    fn resolve_backend_keeps_remote_enabled_when_probe_fails() {
-        let cfg = TaskStoreConfig {
-            ttl_sec: 3600,
-            max_tasks: 1000,
-            store_path: None,
-            remote_enabled: true,
-            backend: "base_api".to_string(),
-            base_api_url: Some("http://127.0.0.1:1".to_string()),
-            base_api_key: None,
-            sql_host: "127.0.0.1".to_string(),
-            sql_port: 1433,
-            sql_db: "AIWF".to_string(),
-            sql_user: None,
-            sql_password: None,
-            sql_use_windows_auth: false,
-        };
-        let resolved = resolve_task_store_backend(cfg);
-        assert!(resolved.remote_enabled);
-        assert_eq!(resolved.backend, "base_api");
     }
 
     #[test]

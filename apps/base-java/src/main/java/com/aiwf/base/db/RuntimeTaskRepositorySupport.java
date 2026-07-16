@@ -48,10 +48,11 @@ final class RuntimeTaskRepositorySupport {
             """;
 
     static final String LIST_TASKS_BY_TENANT = """
-            SELECT TOP (?) task_id, tenant_id, operator, status, created_at_epoch, updated_at_epoch, result_json, error, source, idempotency_key, attempts
+            SELECT task_id, tenant_id, operator, status, created_at_epoch, updated_at_epoch, result_json, error, source, idempotency_key, attempts
             FROM dbo.workflow_tasks
             WHERE tenant_id = ?
             ORDER BY updated_at_epoch DESC
+            OFFSET 0 ROWS FETCH NEXT ? ROWS ONLY
             """;
 
     static final RowMapper<RuntimeTaskRow> RUNTIME_TASK_ROW_MAPPER = (rs, rowNum) -> new RuntimeTaskRow(

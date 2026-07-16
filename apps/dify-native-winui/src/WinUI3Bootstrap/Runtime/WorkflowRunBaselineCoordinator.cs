@@ -50,28 +50,28 @@ public sealed record WorkflowRunLineageResult(
 
 public sealed class WorkflowRunBaselineCoordinator
 {
-    private readonly Func<string, string?, int, CancellationToken, Task<IReadOnlyList<GovernanceRunBaselineItem>>> _listBaselines;
-    private readonly Func<string, string?, string, string, string, string, string, string, CancellationToken, Task<GovernanceRunBaselineItem>> _saveBaseline;
-    private readonly Func<string, string?, string, CancellationToken, Task<GovernanceWorkflowRunRecordDetail>> _getRunRecord;
+    private readonly Func<string?, int, CancellationToken, Task<IReadOnlyList<GovernanceRunBaselineItem>>> _listBaselines;
+    private readonly Func<string?, string, string, string, string, string, string, CancellationToken, Task<GovernanceRunBaselineItem>> _saveBaseline;
+    private readonly Func<string?, string, CancellationToken, Task<GovernanceWorkflowRunRecordDetail>> _getRunRecord;
     private readonly Func<string, GovernanceWorkflowRunRecordDetail?> _getLocalRunRecord;
     private readonly Func<DateTimeOffset> _now;
     private readonly Func<string> _randomHex;
 
     public WorkflowRunBaselineCoordinator(
-        GovernanceBridgeClient client,
+        IDesktopRuntimeFacade runtime,
         WorkflowRunAuditStoreService? runAuditStoreService = null)
         : this(
-            client.ListRunBaselinesAsync,
-            client.SaveRunBaselineAsync,
-            client.GetWorkflowRunRecordAsync,
+            runtime.ListRunBaselinesAsync,
+            runtime.SaveRunBaselineAsync,
+            runtime.GetWorkflowRunRecordAsync,
             runAuditStoreService is null ? null : new Func<string, GovernanceWorkflowRunRecordDetail?>(runAuditStoreService.GetRun))
     {
     }
 
     public WorkflowRunBaselineCoordinator(
-        Func<string, string?, int, CancellationToken, Task<IReadOnlyList<GovernanceRunBaselineItem>>> listBaselines,
-        Func<string, string?, string, string, string, string, string, string, CancellationToken, Task<GovernanceRunBaselineItem>> saveBaseline,
-        Func<string, string?, string, CancellationToken, Task<GovernanceWorkflowRunRecordDetail>> getRunRecord,
+        Func<string?, int, CancellationToken, Task<IReadOnlyList<GovernanceRunBaselineItem>>> listBaselines,
+        Func<string?, string, string, string, string, string, string, CancellationToken, Task<GovernanceRunBaselineItem>> saveBaseline,
+        Func<string?, string, CancellationToken, Task<GovernanceWorkflowRunRecordDetail>> getRunRecord,
         Func<string, GovernanceWorkflowRunRecordDetail?>? getLocalRunRecord = null,
         Func<DateTimeOffset>? now = null,
         Func<string>? randomHex = null)
@@ -85,27 +85,24 @@ public sealed class WorkflowRunBaselineCoordinator
     }
 
     public async Task<IReadOnlyList<GovernanceRunBaselineItem>> RefreshBaselinesAsync(
-        string baseUrl,
         string? apiKey,
         CancellationToken cancellationToken = default)
     {
-        return await _listBaselines(baseUrl, apiKey, 120, cancellationToken);
+        return await _listBaselines(apiKey, 120, cancellationToken);
     }
 
     public async Task<GovernanceRunBaselineItem> SaveCurrentRunAsBaselineAsync(
-        string baseUrl,
         string? apiKey,
         string runId,
         string? name = null,
         string? notes = null,
         CancellationToken cancellationToken = default)
     {
-        var record = await ResolveRunRecordAsync(baseUrl, apiKey, runId, cancellationToken);
+        var record = await ResolveRunRecordAsync(apiKey, runId, cancellationToken);
         var effectiveName = string.IsNullOrWhiteSpace(name)
             ? $"baseline_{runId[..Math.Min(8, runId.Length)]}"
             : name.Trim();
         return await _saveBaseline(
-            baseUrl,
             apiKey,
             BuildBaselineId(),
             effectiveName,
@@ -117,25 +114,23 @@ public sealed class WorkflowRunBaselineCoordinator
     }
 
     public async Task<WorkflowRunCompareResult> CompareRunsAsync(
-        string baseUrl,
         string? apiKey,
         string runA,
         string runB,
         CancellationToken cancellationToken = default)
     {
-        var recordA = await ResolveRunRecordAsync(baseUrl, apiKey, runA, cancellationToken);
-        var recordB = await ResolveRunRecordAsync(baseUrl, apiKey, runB, cancellationToken);
+        var recordA = await ResolveRunRecordAsync(apiKey, runA, cancellationToken);
+        var recordB = await ResolveRunRecordAsync(apiKey, runB, cancellationToken);
         return BuildRunCompare(recordA, recordB);
     }
 
     public async Task<WorkflowRunBaselineRegressionResult> CompareRunWithBaselineAsync(
-        string baseUrl,
         string? apiKey,
         string runId,
         string? baselineId = null,
         CancellationToken cancellationToken = default)
     {
-        var baselines = await _listBaselines(baseUrl, apiKey, 200, cancellationToken);
+        var baselines = await _listBaselines(apiKey, 200, cancellationToken);
         var selectedBaseline = string.IsNullOrWhiteSpace(baselineId)
             ? baselines.FirstOrDefault()
             : baselines.FirstOrDefault(item => string.Equals(item.BaselineId, baselineId.Trim(), StringComparison.Ordinal));
@@ -146,7 +141,7 @@ public sealed class WorkflowRunBaselineCoordinator
                 : $"baseline not found: {baselineId}");
         }
 
-        var compare = await CompareRunsAsync(baseUrl, apiKey, selectedBaseline.RunId, runId, cancellationToken);
+        var compare = await CompareRunsAsync(apiKey, selectedBaseline.RunId, runId, cancellationToken);
         var changed = compare.NodeDiff.Where(item => item.StatusChanged || Math.Abs(item.SecondsDelta) > 0.001).ToArray();
         var statusFlip = changed.Count(item => item.StatusChanged && !string.IsNullOrWhiteSpace(item.StatusA) && !string.IsNullOrWhiteSpace(item.StatusB));
         var perfHot = changed.Count(item => !string.IsNullOrWhiteSpace(item.StatusA) && !string.IsNullOrWhiteSpace(item.StatusB) && item.SecondsDelta > 0.5);
@@ -163,14 +158,13 @@ public sealed class WorkflowRunBaselineCoordinator
     }
 
     public async Task<WorkflowRunLineageResult> LoadLineageAsync(
-        string baseUrl,
         string? apiKey,
         string runId,
         string currentRawResponseJson,
         string currentRunId,
         CancellationToken cancellationToken = default)
     {
-        var record = await ResolveRunRecordAsync(baseUrl, apiKey, runId, cancellationToken);
+        var record = await ResolveRunRecordAsync(apiKey, runId, cancellationToken);
         var lineage = ResolveLineage(record.ResultPayload);
         if (lineage is null
             && string.Equals(runId.Trim(), (currentRunId ?? string.Empty).Trim(), StringComparison.Ordinal))
@@ -201,7 +195,6 @@ public sealed class WorkflowRunBaselineCoordinator
     }
 
     private async Task<GovernanceWorkflowRunRecordDetail> ResolveRunRecordAsync(
-        string baseUrl,
         string? apiKey,
         string runId,
         CancellationToken cancellationToken)
@@ -213,7 +206,7 @@ public sealed class WorkflowRunBaselineCoordinator
             return local;
         }
 
-        return await _getRunRecord(baseUrl, apiKey, normalizedRunId, cancellationToken);
+        return await _getRunRecord(apiKey, normalizedRunId, cancellationToken);
     }
 
     internal static WorkflowRunCompareResult BuildRunCompare(

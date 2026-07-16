@@ -65,7 +65,6 @@ def build_success_result(
     job_id: str,
     materialized: Dict[str, Any],
     artifacts: List[Dict[str, Any]],
-    accel_result: Dict[str, Any],
     started_at: float,
 ) -> Dict[str, Any]:
     return {
@@ -78,14 +77,5 @@ def build_success_result(
         "profile": materialized["profile"],
         "execution": materialized.get("execution"),
         "quality_summary": materialized.get("quality_summary"),
-        "accel": {
-            "attempted": accel_result["accel"].get("attempted", False),
-            "ok": accel_result["accel"].get("ok", False),
-            "used_fallback": not accel_result["use_accel_outputs"],
-            "legacy_cleaning_used": bool(accel_result["use_accel_outputs"]),
-            "validation_error": accel_result["accel_validation_error"],
-            "office_generation_mode": (accel_result["accel_resp"] or {}).get("office_generation_mode"),
-            "office_generation_warning": (accel_result["accel_resp"] or {}).get("office_generation_warning"),
-            "detail": accel_result["accel"],
-        },
+        "runtime": {"execution_authority": "rust"},
     }

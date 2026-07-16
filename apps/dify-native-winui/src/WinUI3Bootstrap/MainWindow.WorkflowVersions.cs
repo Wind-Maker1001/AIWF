@@ -12,8 +12,8 @@ public sealed partial class MainWindow
     {
         try
         {
-            var baseUrl = await EnsureGovernanceBoundaryLoadedAsync();
-            var result = await _workflowVersionAdminCoordinator.RefreshVersionsAsync(baseUrl, ApiKeyTextBox.Text.Trim());
+            await EnsureGovernanceBoundaryLoadedAsync();
+            var result = await _workflowVersionAdminCoordinator.RefreshVersionsAsync(ApiKeyTextBox.Text.Trim());
             var selectedVersionId = _selectedWorkflowVersion?.VersionId ?? string.Empty;
             WorkflowVersionsListView.Items.Clear();
             GovernanceWorkflowVersionItem? selected = null;
@@ -112,9 +112,8 @@ public sealed partial class MainWindow
         }
         try
         {
-            var baseUrl = await EnsureGovernanceBoundaryLoadedAsync();
+            await EnsureGovernanceBoundaryLoadedAsync();
             var result = await _workflowVersionAdminCoordinator.CompareVersionsAsync(
-                baseUrl,
                 ApiKeyTextBox.Text.Trim(),
                 versionA,
                 versionB);

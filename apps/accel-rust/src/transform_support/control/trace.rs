@@ -27,13 +27,18 @@ pub(crate) fn compute_request_signature(req: &TransformRowsReq, secret: &str) ->
 }
 
 pub(crate) fn verify_request_signature(req: &TransformRowsReq) -> Result<(), String> {
-    let Ok(secret) = env::var("AIWF_REQUEST_SIGNING_SECRET") else {
+    let secret = env::var("AIWF_REQUEST_SIGNING_SECRET").ok();
+    verify_request_signature_with_secret(req, secret.as_deref())
+}
+
+fn verify_request_signature_with_secret(
+    req: &TransformRowsReq,
+    secret: Option<&str>,
+) -> Result<(), String> {
+    let Some(secret) = secret.filter(|value| !value.trim().is_empty()) else {
         return Ok(());
     };
-    if secret.trim().is_empty() {
-        return Ok(());
-    }
-    let expected = compute_request_signature(req, &secret);
+    let expected = compute_request_signature(req, secret);
     let got = req.request_signature.clone().unwrap_or_default();
     if got.eq_ignore_ascii_case(&expected) {
         Ok(())
@@ -94,10 +99,9 @@ pub(crate) fn cleanup_task_flag(
 
 #[cfg(test)]
 mod tests {
-    use super::{compute_request_signature, verify_request_signature};
+    use super::{compute_request_signature, verify_request_signature_with_secret};
     use crate::operators::transform::TransformRowsReq;
     use serde_json::json;
-    use std::env;
 
     fn sample_req() -> TransformRowsReq {
         TransformRowsReq {
@@ -128,23 +132,10 @@ mod tests {
 
     #[test]
     fn verify_request_signature_rejects_payload_tampering() {
-        let prev = env::var("AIWF_REQUEST_SIGNING_SECRET").ok();
-        unsafe {
-            env::set_var("AIWF_REQUEST_SIGNING_SECRET", "secret");
-        }
         let mut req = sample_req();
         req.request_signature = Some(compute_request_signature(&req, "secret"));
         req.rows = Some(vec![json!({"id": 3, "amount": "5.0"})]);
-        let result = verify_request_signature(&req);
-        if let Some(value) = prev {
-            unsafe {
-                env::set_var("AIWF_REQUEST_SIGNING_SECRET", value);
-            }
-        } else {
-            unsafe {
-                env::remove_var("AIWF_REQUEST_SIGNING_SECRET");
-            }
-        }
+        let result = verify_request_signature_with_secret(&req, Some("secret"));
         assert!(result.is_err());
     }
 }

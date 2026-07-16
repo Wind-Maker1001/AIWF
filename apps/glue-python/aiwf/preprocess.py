@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import os
 from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple
 from aiwf import ingest
 from aiwf.accel_client import (
@@ -45,7 +44,6 @@ from aiwf.preprocess_ops import (
     _normalize_date,
     _normalize_header,
 )
-from aiwf.preprocess_runtime import preprocess_rows_impl
 from aiwf.preprocess_stages import (
     default_pipeline_stage_prepare_config as _default_pipeline_stage_prepare_config_impl,
 )
@@ -121,19 +119,11 @@ def _preprocess_postprocess_stage_names(compiled_spec: Dict[str, Any]) -> List[s
 
 
 def _preprocess_rust_v2_capability_report(spec: Dict[str, Any], compiled_spec: Dict[str, Any]) -> Dict[str, Any]:
-    enabled = str(spec.get("use_rust_v2") or os.getenv("AIWF_PREPROCESS_RUST_V2_ENABLED") or "").strip().lower()
     postprocess = _preprocess_postprocess_config(compiled_spec)
     row_filters = spec.get("row_filters") if isinstance(spec.get("row_filters"), list) else []
     warnings = compiled_spec.get("audit", {}).get("warnings") if isinstance(compiled_spec.get("audit", {}).get("warnings"), list) else []
     postprocess_stages = _preprocess_postprocess_stage_names(compiled_spec)
-    enabled_flag = enabled in {"1", "true", "yes", "on"}
-
     checks = [
-        {
-            "name": "flag_enabled",
-            "ok": enabled_flag,
-            "reason": "flag_disabled",
-        },
         {
             "name": "builtin_field_transforms_only",
             "ok": not any("unsupported field transform" in str(item).lower() for item in warnings),
@@ -156,13 +146,10 @@ def _preprocess_rust_v2_capability_report(spec: Dict[str, Any], compiled_spec: D
     ]
     transform_checks = [item for item in checks if item["name"] != "postprocess_rows_v1_available"]
     failing_transform = next((item for item in transform_checks if not item["ok"]), None)
-    row_transform_eligible = enabled_flag and failing_transform is None
+    row_transform_eligible = failing_transform is None
     postprocess_required = len(postprocess_stages) > 0
-    if not enabled_flag:
-        execution_plan = "python_only"
-        eligibility_reason = "flag_disabled"
-    elif failing_transform is not None:
-        execution_plan = "python_only"
+    if failing_transform is not None:
+        execution_plan = "rust_unsupported"
         eligibility_reason = str(failing_transform["reason"])
     elif postprocess_required:
         execution_plan = "rust_transform_postprocess_quality"
@@ -476,7 +463,7 @@ def preprocess_rows(rows: List[Dict[str, Any]], spec: Dict[str, Any]) -> Tuple[L
                     capability_report = {
                         **capability_report,
                         "eligible": False,
-                        "execution_plan": "python_only",
+                        "execution_plan": "rust_failed",
                         "eligibility_reason": "postprocess_rows_v1_error",
                     }
                 else:
@@ -506,7 +493,7 @@ def preprocess_rows(rows: List[Dict[str, Any]], spec: Dict[str, Any]) -> Tuple[L
                     capability_report = {
                         **capability_report,
                         "eligible": False,
-                        "execution_plan": "python_only",
+                        "execution_plan": "rust_failed",
                         "eligibility_reason": "quality_check_v2_error",
                     }
                 else:
@@ -556,54 +543,12 @@ def preprocess_rows(rows: List[Dict[str, Any]], spec: Dict[str, Any]) -> Tuple[L
         capability_report = {
             **capability_report,
             "eligible": False,
-            "execution_plan": "python_only",
+            "execution_plan": "rust_required",
             "eligibility_reason": "rust_v3_error",
         }
 
-    rows_out, summary = preprocess_rows_impl(
-        rows,
-        spec,
-        normalize_header=_normalize_header,
-        normalize_amount=_normalize_amount,
-        normalize_date=_normalize_date,
-        apply_field_transform=_apply_field_transform,
-        filter_match=_filter_match,
-        chunk_text=_chunk_text,
-        to_canonical_evidence_row=_to_canonical_evidence_row,
-        apply_conflict_detection=_apply_conflict_detection,
-    )
-    summary.update(
-        _preprocess_execution_report(
-            execution_mode="python_legacy",
-            execution_audit={
-                "schema": "python_preprocess.audit.v1",
-                "rule_hits": {
-                    "filtered_by_rule": int(summary.get("dropped_by_filters", 0)),
-                    "duplicate_removed": int(summary.get("duplicate_rows_removed", 0)),
-                    "transformed_cells": int(summary.get("transformed_cells", 0)),
-                },
-                "rust_v2_error": rust_v2_error,
-            },
-            eligibility_reason=str(capability_report["eligibility_reason"]),
-            capability_report=capability_report,
-            row_transform_engine="python",
-            postprocess_engine="python" if capability_report.get("postprocess_required") else "none",
-            quality_gate_engine="none",
-            stage_provenance=_preprocess_stage_provenance(
-                row_transform_engine="python",
-                postprocess_engine="python" if capability_report.get("postprocess_required") else "none",
-                quality_gate_engine="none",
-                postprocess_stages=list(capability_report.get("postprocess_stages") or []),
-            ),
-        )
-    )
-    summary["execution_audit"]["stage_plan"] = _preprocess_stage_plan(
-        row_transform_engine="python",
-        postprocess_engine="python" if capability_report.get("postprocess_required") else "none",
-        quality_gate_engine="none",
-        postprocess_stages=list(capability_report.get("postprocess_stages") or []),
-    )
-    return rows_out, summary
+    reason = rust_v2_error or str(capability_report.get("eligibility_reason") or "unsupported node config")
+    raise RuntimeError(f"Rust preprocess semantics unavailable: {reason}")
 
 
 def preprocess_file(input_path: str, output_path: str, spec: Dict[str, Any]) -> Dict[str, Any]:

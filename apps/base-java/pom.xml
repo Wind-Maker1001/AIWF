@@ -12,6 +12,7 @@
   <properties>
     <java.version>21</java.version>
     <spring-boot.version>3.3.2</spring-boot.version>
+    <springdoc.version>2.6.0</springdoc.version>
     <maven-compiler-plugin.version>3.13.0</maven-compiler-plugin.version>
     <maven-surefire-plugin.version>3.2.5</maven-surefire-plugin.version>
     <maven-failsafe-plugin.version>3.2.5</maven-failsafe-plugin.version>
@@ -64,6 +65,20 @@
       <artifactId>spring-boot-starter-actuator</artifactId>
     </dependency>
 
+    <!-- Server-derived OpenAPI 3.1 for the internal lifecycle API. -->
+    <dependency>
+      <groupId>org.springdoc</groupId>
+      <artifactId>springdoc-openapi-starter-webmvc-api</artifactId>
+      <version>${springdoc.version}</version>
+    </dependency>
+
+    <!-- The desktop product owns a local lifecycle store; no external SQL service is required. -->
+    <dependency>
+      <groupId>com.h2database</groupId>
+      <artifactId>h2</artifactId>
+      <scope>runtime</scope>
+    </dependency>
+
     <!-- Test (optional) -->
     <dependency>
       <groupId>org.springframework.boot</groupId>
@@ -103,6 +118,13 @@
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-maven-plugin</artifactId>
         <version>${spring-boot.version}</version>
+        <executions>
+          <execution>
+            <goals>
+              <goal>repackage</goal>
+            </goals>
+          </execution>
+        </executions>
       </plugin>
 
       <plugin>
@@ -149,4 +171,3 @@
   </profiles>
 
 </project>
-

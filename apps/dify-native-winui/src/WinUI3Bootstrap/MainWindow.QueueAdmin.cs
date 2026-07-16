@@ -105,39 +105,6 @@ public sealed partial class MainWindow
         await RefreshQueueAdminAsync();
     }
 
-    private async void OnQueueCurrentFlowClick(object sender, RoutedEventArgs e)
-    {
-        if (!ValidateRunInputs(out var validationMessage))
-        {
-            SetGovernanceStatus(validationMessage, isError: true);
-            return;
-        }
-
-        try
-        {
-            var input = CollectRunRequestInput();
-            var state = await _workflowQueueAdminCoordinator.EnqueueLegacyFlowAsync(
-                input.BaseUrl,
-                input.ApiKey,
-                input.Owner,
-                input.JobId,
-                input.Flow,
-                input.Payload,
-                string.IsNullOrWhiteSpace(ReportTitleTextBox.Text) ? input.Flow : ReportTitleTextBox.Text.Trim());
-            _currentQueueAdminState = state;
-            BindQueueAdminState(state);
-            SetGovernanceStatus(
-                state.Control.Paused
-                    ? "Workflow task queued while the queue is paused."
-                    : "Workflow task queued.",
-                isError: false);
-        }
-        catch (Exception ex)
-        {
-            SetGovernanceStatus($"Queue current flow failed: {ex.Message}", isError: true);
-        }
-    }
-
     private async void OnQueueCurrentCanvasClick(object sender, RoutedEventArgs e)
     {
         var document = BuildWorkflowGraphDocumentFromCanvas();
@@ -149,9 +116,7 @@ public sealed partial class MainWindow
 
         try
         {
-            var accelUrl = _sqlConnectionProfile.ResolveAccelUrl(BridgeUrlTextBox.Text);
             var state = await _workflowQueueAdminCoordinator.EnqueueCanvasDraftAsync(
-                accelUrl,
                 ApiKeyTextBox.Text.Trim(),
                 string.IsNullOrWhiteSpace(JobIdTextBox.Text) ? document.WorkflowId : JobIdTextBox.Text.Trim(),
                 document,
@@ -345,11 +310,7 @@ public sealed partial class MainWindow
 
     private async Task ReplaySelectedRunAsync(GovernanceWorkflowRunRecordDetail record, string? nodeId)
     {
-        var baseUrl = GetBridgeBaseUrlOrThrow();
-        var accelUrl = _sqlConnectionProfile.ResolveAccelUrl(BridgeUrlTextBox.Text);
         var result = await _workflowQueueAdminCoordinator.ReplayRunAsync(
-            baseUrl,
-            accelUrl,
             ApiKeyTextBox.Text.Trim(),
             record,
             nodeId);
@@ -441,7 +402,6 @@ public sealed partial class MainWindow
             ["task_id"] = item.TaskId,
             ["label"] = item.Label,
             ["dispatch_kind"] = item.DispatchKind,
-            ["dispatch_base_url"] = item.DispatchBaseUrl,
             ["workflow_id"] = item.WorkflowId,
             ["owner"] = item.Owner,
             ["requested_job_id"] = item.RequestedJobId,

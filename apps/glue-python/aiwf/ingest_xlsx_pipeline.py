@@ -4,50 +4,11 @@ import os
 import re
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
-from aiwf.ingest_docling_pipeline import coerce_extraction_result, extract_with_docling
 from aiwf.quality_contract import (
     build_xlsx_quality_report,
     canonicalize_header,
     normalize_value_for_field,
 )
-
-
-def _load_calamine_rows(path: str) -> tuple[Optional[dict[str, list[list[Any]]]], str]:
-    try:
-        from python_calamine import load_workbook  # type: ignore
-    except Exception:
-        return None, "openpyxl"
-
-    try:
-        workbook = load_workbook(path)
-    except Exception:
-        return None, "openpyxl"
-
-    sheets: dict[str, list[list[Any]]] = {}
-    sheet_names = []
-    try:
-        if hasattr(workbook, "sheet_names"):
-            sheet_names = list(workbook.sheet_names)
-        elif hasattr(workbook, "sheets_metadata"):
-            sheet_names = [str(item.name) for item in workbook.sheets_metadata]
-    except Exception:
-        sheet_names = []
-
-    for name in sheet_names:
-        try:
-            sheet = workbook.get_sheet_by_name(name)
-        except Exception:
-            continue
-        rows: list[list[Any]] = []
-        try:
-            for row in sheet.to_python():
-                rows.append(list(row))
-        except Exception:
-            continue
-        sheets[str(name)] = rows
-    if not sheets:
-        return None, "openpyxl"
-    return sheets, "calamine+openpyxl"
 
 
 def _merged_value(ws: Any, row_idx: int, col_idx: int, merged_map: dict[tuple[int, int], Any]) -> Any:
@@ -182,30 +143,12 @@ def extract_xlsx_rows(
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     spec_obj = dict(spec or {})
 
-    docling = coerce_extraction_result(extract_with_docling(path))
-    if docling is not None and docling.rows:
-        rows = list(docling.rows or [])
-        sheet_frames = list(docling.sheet_frames or [])
-        table_cells = list(docling.table_cells or [])
-        quality_report = build_xlsx_quality_report(rows, sheet_frames, spec_obj)
-        return rows, {
-            "input_format": "xlsx",
-            "engine": "docling",
-            "sheet_frames": sheet_frames,
-            "table_cells": table_cells,
-            "quality_report": quality_report,
-            "quality_metrics": quality_report.get("metrics") if isinstance(quality_report.get("metrics"), dict) else {},
-            "engine_trace": list(docling.engine_trace or []),
-            "quality_blocked": bool(quality_report.get("blocked")),
-            "quality_error": "; ".join(quality_report.get("errors") or []),
-        }
-
     try:
         from openpyxl import load_workbook  # type: ignore
     except Exception as exc:
         raise RuntimeError(f"xlsx support requires openpyxl: {exc}")
 
-    calamine_rows_by_sheet, engine = _load_calamine_rows(path)
+    engine = "openpyxl"
     workbook_formula = load_workbook(path, read_only=False, data_only=False)
     workbook_values = load_workbook(path, read_only=True, data_only=True)
     try:
@@ -247,7 +190,7 @@ def extract_xlsx_rows(
             date_parsed = 0
             formula_cells = 0
             formula_mismatches = 0
-            rows_iter = list(_iter_sheet_rows(ws_values, (calamine_rows_by_sheet or {}).get(sheet_name)))
+            rows_iter = list(_iter_sheet_rows(ws_values, None))
             for row_offset, raw_row in enumerate(rows_iter, start=1):
                 if row_offset <= header_end:
                     continue

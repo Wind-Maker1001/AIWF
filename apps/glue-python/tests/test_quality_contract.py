@@ -1,11 +1,22 @@
 import unittest
+from unittest.mock import patch
 
 from aiwf.canonical_profiles import get_profile_registry
 from aiwf.flows.cleaning_config import to_int
-from aiwf.quality_contract import analyze_header_mapping, canonicalize_header, normalize_value_for_field
+from aiwf.quality_contract import (
+    analyze_header_mapping,
+    canonicalize_header,
+    header_mapping_runtime_info,
+    normalize_value_for_field,
+)
 
 
 class QualityContractTests(unittest.TestCase):
+    def test_auto_header_mapping_fails_closed_when_runtime_dependency_is_missing(self):
+        with patch("aiwf.quality_contract._load_rapidfuzz", return_value=(None, None)):
+            with self.assertRaisesRegex(RuntimeError, "requires runtime dependencies: rapidfuzz"):
+                header_mapping_runtime_info({"header_mapping_mode": "auto"})
+
     def test_canonicalize_header_supports_chinese_aliases(self):
         field, confidence, matched = canonicalize_header("\u5ba2\u6237\u540d\u79f0")
         self.assertEqual(field, "customer_name")

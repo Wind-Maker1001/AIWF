@@ -31,8 +31,8 @@ struct WorkflowValidationAssets {
     known_node_types: Vec<String>,
 }
 
-fn repo_root() -> PathBuf {
-    if let Ok(configured) = std::env::var("AIWF_REPO_ROOT") {
+fn product_root() -> PathBuf {
+    if let Ok(configured) = std::env::var("AIWF_PRODUCT_ROOT") {
         let trimmed = configured.trim();
         if !trimmed.is_empty() {
             return PathBuf::from(trimmed);
@@ -47,14 +47,14 @@ fn repo_root() -> PathBuf {
 }
 
 fn node_config_contract_path() -> PathBuf {
-    repo_root()
+    product_root()
         .join("contracts")
         .join("desktop")
         .join("node_config_contracts.v1.json")
 }
 
 fn rust_operator_manifest_path() -> PathBuf {
-    repo_root()
+    product_root()
         .join("contracts")
         .join("rust")
         .join("operators_manifest.v1.json")

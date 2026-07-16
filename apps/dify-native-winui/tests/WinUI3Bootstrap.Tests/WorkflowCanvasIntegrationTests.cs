@@ -176,7 +176,5 @@ public sealed class WorkflowCanvasIntegrationTests
         var source = profile.BuildRuntimeSource();
         Assert.Equal("db.corp:1433/Analytics?windows_auth=true", source);
 
-        var accelUrl = profile.ResolveAccelUrl(null);
-        Assert.Equal("http://127.0.0.1:18082", accelUrl);
     }
 }

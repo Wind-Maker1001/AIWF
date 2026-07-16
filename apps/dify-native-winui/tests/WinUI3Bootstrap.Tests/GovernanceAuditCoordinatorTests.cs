@@ -8,7 +8,6 @@ public sealed class GovernanceAuditCoordinatorTests
     [Fact]
     public async Task RefreshAsync_UsesExpectedLimitsAndBuildsSummary()
     {
-        string? seenBaseUrl = null;
         string? seenApiKey = null;
         int seenRunLimit = 0;
         int seenFailureLimit = 0;
@@ -17,9 +16,8 @@ public sealed class GovernanceAuditCoordinatorTests
         string? seenTimelineRunId = null;
 
         var coordinator = new GovernanceAuditCoordinator(
-            listRuns: (baseUrl, apiKey, limit, _) =>
+            listRuns: (apiKey, limit, _) =>
             {
-                seenBaseUrl = baseUrl;
                 seenApiKey = apiKey;
                 seenRunLimit = limit;
                 return Task.FromResult<IReadOnlyList<GovernanceWorkflowRunItem>>(
@@ -28,7 +26,7 @@ public sealed class GovernanceAuditCoordinatorTests
                     new GovernanceWorkflowRunItem("run_2", "wf_1", "failed", false, "2026-05-08T00:01:00Z"),
                 ]);
             },
-            getTimeline: (baseUrl, apiKey, runId, _) =>
+            getTimeline: (apiKey, runId, _) =>
             {
                 seenTimelineRunId = runId;
                 return Task.FromResult<IReadOnlyList<GovernanceTimelineEntry>>(
@@ -36,7 +34,7 @@ public sealed class GovernanceAuditCoordinatorTests
                     new GovernanceTimelineEntry("n1", "quality_check_v3", "failed", "s", "e", 1.5),
                 ]);
             },
-            getFailureSummary: (baseUrl, apiKey, limit, _) =>
+            getFailureSummary: (apiKey, limit, _) =>
             {
                 seenFailureLimit = limit;
                 return Task.FromResult<IReadOnlyList<GovernanceFailureSummaryEntry>>(
@@ -44,7 +42,7 @@ public sealed class GovernanceAuditCoordinatorTests
                     new GovernanceFailureSummaryEntry("quality_check_v3", 3, "boom"),
                 ]);
             },
-            listAuditEvents: (baseUrl, apiKey, limit, action, _) =>
+            listAuditEvents: (apiKey, limit, action, _) =>
             {
                 seenAuditLimit = limit;
                 seenAuditAction = action;
@@ -56,12 +54,10 @@ public sealed class GovernanceAuditCoordinatorTests
             });
 
         var result = await coordinator.RefreshAsync(
-            "http://127.0.0.1:18081",
             "token",
             "run_2",
             "run_workflow");
 
-        Assert.Equal("http://127.0.0.1:18081", seenBaseUrl);
         Assert.Equal("token", seenApiKey);
         Assert.Equal(40, seenRunLimit);
         Assert.Equal(80, seenFailureLimit);
@@ -80,17 +76,16 @@ public sealed class GovernanceAuditCoordinatorTests
     {
         var timelineCalls = 0;
         var coordinator = new GovernanceAuditCoordinator(
-            listRuns: (_, _, _, _) => Task.FromResult<IReadOnlyList<GovernanceWorkflowRunItem>>(Array.Empty<GovernanceWorkflowRunItem>()),
-            getTimeline: (_, _, _, _) =>
+            listRuns: (_, _, _) => Task.FromResult<IReadOnlyList<GovernanceWorkflowRunItem>>(Array.Empty<GovernanceWorkflowRunItem>()),
+            getTimeline: (_, _, _) =>
             {
                 timelineCalls += 1;
                 return Task.FromResult<IReadOnlyList<GovernanceTimelineEntry>>(Array.Empty<GovernanceTimelineEntry>());
             },
-            getFailureSummary: (_, _, _, _) => Task.FromResult<IReadOnlyList<GovernanceFailureSummaryEntry>>(Array.Empty<GovernanceFailureSummaryEntry>()),
-            listAuditEvents: (_, _, _, _, _) => Task.FromResult<IReadOnlyList<GovernanceAuditEventItem>>(Array.Empty<GovernanceAuditEventItem>()));
+            getFailureSummary: (_, _, _) => Task.FromResult<IReadOnlyList<GovernanceFailureSummaryEntry>>(Array.Empty<GovernanceFailureSummaryEntry>()),
+            listAuditEvents: (_, _, _, _) => Task.FromResult<IReadOnlyList<GovernanceAuditEventItem>>(Array.Empty<GovernanceAuditEventItem>()));
 
         var result = await coordinator.RefreshAsync(
-            "http://127.0.0.1:18081",
             "",
             "   ",
             "");

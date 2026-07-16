@@ -4,9 +4,7 @@ import time
 from typing import Any, Callable, Dict, Optional
 
 from aiwf.flows.cleaning_flow_helpers import (
-    materialize_accel_outputs,
     materialize_local_outputs,
-    prepare_accel_result,
     prepare_job_layout,
     prepare_local_clean_cache,
     resolve_base_url,
@@ -36,11 +34,8 @@ def run_cleaning_flow(
     prepare_cleaning_params = hooks["_prepare_cleaning_params"]
     load_raw_rows = hooks["_load_raw_rows"]
     clean_rows = hooks["_clean_rows"]
-    rules_dict = hooks["_rules_dict"]
     to_bool = hooks["_to_bool"]
     rule_param = hooks["_rule_param"]
-    is_generic_rules_enabled = hooks["_is_generic_rules_enabled"]
-    try_accel_cleaning = hooks["_try_accel_cleaning"]
     is_valid_parquet_file = hooks["_is_valid_parquet_file"]
     office_rows_subset = hooks["_office_rows_subset"]
     build_profile = hooks["_build_profile"]
@@ -73,11 +68,6 @@ def run_cleaning_flow(
     base_url = resolve_base_url(s, base)
     headers = headers_from_params(params)
     layout = prepare_job_layout(job_id, params, ensure_dirs=ensure_dirs)
-    local_standalone = bool(params.get("local_standalone"))
-
-    def _template_driven_run(params_obj: Dict[str, Any]) -> bool:
-        template_meta = params_obj.get("_resolved_cleaning_template") if isinstance(params_obj.get("_resolved_cleaning_template"), dict) else {}
-        return bool(template_meta) or str(params_obj.get("cleaning_template") or "").strip().lower() not in {"", "default"}
 
     def _manual_review_queue_payload(review_analysis: Dict[str, Any]) -> list[Dict[str, Any]]:
         payload: list[Dict[str, Any]] = []
@@ -99,18 +89,17 @@ def run_cleaning_flow(
 
     step_id = "cleaning"
     try:
-        if not local_standalone:
-            base_step_start(
-                base_url=base_url,
-                job_id=job_id,
-                step_id=step_id,
-                actor=actor,
-                ruleset_version=ruleset_version,
-                input_uri=layout["input_uri"],
-                output_uri=layout["output_uri"],
-                params=public_params,
-                headers=headers,
-            )
+        base_step_start(
+            base_url=base_url,
+            job_id=job_id,
+            step_id=step_id,
+            actor=actor,
+            ruleset_version=ruleset_version,
+            input_uri=layout["input_uri"],
+            output_uri=layout["output_uri"],
+            params=public_params,
+            headers=headers,
+        )
 
         params_effective, preprocess_result = maybe_preprocess_input(params, layout["job_root"], layout["stage_dir"])
         params_effective = prepare_cleaning_params(params_effective)
@@ -119,7 +108,6 @@ def run_cleaning_flow(
             layout["job_root"],
             load_raw_rows=load_raw_rows,
             clean_rows=clean_rows,
-            rules_dict=rules_dict,
         )
         review_analysis = (
             dict(local_cache["local_execution"].get("review_analysis") or {})
@@ -133,7 +121,7 @@ def run_cleaning_flow(
             "pending_total": 0,
             "items": [],
         }
-        if manual_review_queue["review_required"] and (local_standalone or _template_driven_run(params_effective)):
+        if manual_review_queue["review_required"]:
             queue_items = _manual_review_queue_payload(review_analysis)
             if queue_items:
                 queued = enqueue_manual_reviews(queue_items)
@@ -185,22 +173,6 @@ def run_cleaning_flow(
                 },
             )
 
-        accel_result = prepare_accel_result(
-            params_effective=params_effective,
-            params_for_accel=local_cache["params_for_accel"],
-            job_id=job_id,
-            step_id=step_id,
-            actor=actor,
-            ruleset_version=ruleset_version,
-            input_uri=layout["input_uri"],
-            output_uri=layout["output_uri"],
-            to_bool=to_bool,
-            rule_param=rule_param,
-            is_generic_rules_enabled=is_generic_rules_enabled,
-            try_accel_cleaning=try_accel_cleaning,
-            is_valid_parquet_file=is_valid_parquet_file,
-        )
-
         office_outputs_fn = build_office_outputs_fn(
             office_rows_subset=office_rows_subset,
             build_profile=build_profile,
@@ -211,94 +183,68 @@ def run_cleaning_flow(
             sha256_file=sha256_file,
         )
 
-        if accel_result["use_accel_outputs"]:
-            accel_quality_gate = apply_quality_gates(local_cache["local_quality"], params_effective)
-            local_profile = build_profile(
-                local_cache["local_rows"],
-                local_cache["local_quality"],
-                local_cache["source"],
-            )
-            local_profile["quality_gate"] = accel_quality_gate
-            local_profile["preprocess"] = preprocess_result
-            local_profile["execution"] = local_cache["local_execution"]
-            materialized = materialize_accel_outputs(
-                params_effective=params_effective,
-                accel_outputs=accel_result["accel_outputs"],
-                accel_profile=accel_result["accel_profile"],
-                sha256_file=sha256_file,
-                local_rows=local_cache["local_rows"],
-                local_profile=local_profile,
-                local_execution=local_cache["local_execution"],
-                preprocess_result=preprocess_result,
-                input_rows=local_cache["raw_rows"],
-            )
-        else:
-            materialized = materialize_local_outputs(
-                job_id=job_id,
-                stage_dir=layout["stage_dir"],
-                artifacts_dir=layout["artifacts_dir"],
-                evidence_dir=layout["evidence_dir"],
-                params_effective=params_effective,
-                input_rows=local_cache["raw_rows"],
-                rows=local_cache["local_rows"],
-                quality=local_cache["local_quality"],
-                execution_report=local_cache["local_execution"],
-                source=local_cache["source"],
-                preprocess_result=preprocess_result,
-                apply_quality_gates=apply_quality_gates,
-                to_bool=to_bool,
-                rule_param=rule_param,
-                require_local_parquet_dependencies=require_local_parquet_dependencies,
-                write_cleaned_csv=write_cleaned_csv,
-                write_cleaned_parquet=write_cleaned_parquet,
-                is_valid_parquet_file=is_valid_parquet_file,
-                local_parquet_strict_enabled=local_parquet_strict_enabled,
-                build_profile=build_profile,
-                write_profile_json=write_profile_json,
-                sha256_file=sha256_file,
-                materialize_office_outputs_fn=office_outputs_fn,
-            )
+        materialized = materialize_local_outputs(
+            job_id=job_id,
+            stage_dir=layout["stage_dir"],
+            artifacts_dir=layout["artifacts_dir"],
+            evidence_dir=layout["evidence_dir"],
+            params_effective=params_effective,
+            input_rows=local_cache["raw_rows"],
+            rows=local_cache["local_rows"],
+            quality=local_cache["local_quality"],
+            execution_report=local_cache["local_execution"],
+            source=local_cache["source"],
+            preprocess_result=preprocess_result,
+            apply_quality_gates=apply_quality_gates,
+            to_bool=to_bool,
+            rule_param=rule_param,
+            require_local_parquet_dependencies=require_local_parquet_dependencies,
+            write_cleaned_csv=write_cleaned_csv,
+            write_cleaned_parquet=write_cleaned_parquet,
+            is_valid_parquet_file=is_valid_parquet_file,
+            local_parquet_strict_enabled=local_parquet_strict_enabled,
+            build_profile=build_profile,
+            write_profile_json=write_profile_json,
+            sha256_file=sha256_file,
+            materialize_office_outputs_fn=office_outputs_fn,
+        )
 
         artifacts = collect_materialized_artifacts(materialized)
 
-        if not local_standalone:
-            register_artifacts(
-                base_artifact_upsert=base_artifact_upsert,
-                base_url=base_url,
-                job_id=job_id,
-                actor=actor,
-                artifacts=artifacts,
-                headers=headers,
-            )
+        register_artifacts(
+            base_artifact_upsert=base_artifact_upsert,
+            base_url=base_url,
+            job_id=job_id,
+            actor=actor,
+            artifacts=artifacts,
+            headers=headers,
+        )
 
-        if not local_standalone:
-            base_step_done(
-                base_url=base_url,
-                job_id=job_id,
-                step_id=step_id,
-                actor=actor,
-                output_hash=materialized["sha_parquet"],
-                headers=headers,
-            )
+        base_step_done(
+            base_url=base_url,
+            job_id=job_id,
+            step_id=step_id,
+            actor=actor,
+            output_hash=materialized["sha_parquet"],
+            headers=headers,
+        )
 
         return build_success_result(
             job_id=job_id,
             materialized=materialized,
             artifacts=artifacts,
-            accel_result=accel_result,
             started_at=t0,
         )
     except Exception as e:
-        if not local_standalone:
-            try:
-                base_step_fail(
-                    base_url=base_url,
-                    job_id=job_id,
-                    step_id=step_id,
-                    actor=actor,
-                    error=str(e),
-                    headers=headers,
-                )
-            except Exception:
-                pass
+        try:
+            base_step_fail(
+                base_url=base_url,
+                job_id=job_id,
+                step_id=step_id,
+                actor=actor,
+                error=str(e),
+                headers=headers,
+            )
+        except Exception:
+            pass
         raise
