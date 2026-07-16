@@ -98,11 +98,18 @@ def _read_store() -> Dict[str, Any]:
         }
     with open(file_path, "r", encoding="utf-8") as handle:
         payload = json.load(handle)
+    if str(payload.get("schema_version") or "") != WORKFLOW_VERSION_STORE_SCHEMA_VERSION:
+        raise ValueError(
+            "unsupported workflow version store schema_version: "
+            + str(payload.get("schema_version") or "")
+        )
     items = payload.get("items")
+    if not isinstance(items, list):
+        raise ValueError("workflow version store items must be an array")
     return {
-        "schema_version": str(payload.get("schema_version") or WORKFLOW_VERSION_STORE_SCHEMA_VERSION),
+        "schema_version": WORKFLOW_VERSION_STORE_SCHEMA_VERSION,
         "updated_at": payload.get("updated_at"),
-        "items": items if isinstance(items, list) else [],
+        "items": items,
     }
 
 
@@ -125,11 +132,8 @@ def list_workflow_versions(limit: int = 200, workflow_name: str = "") -> List[Di
     items: List[Dict[str, Any]] = []
     for raw in _read_store()["items"]:
         if not isinstance(raw, dict):
-            continue
-        try:
-            items.append(normalize_workflow_version_payload(raw, existing=raw))
-        except ValueError:
-            continue
+            raise ValueError("workflow version store item must be an object")
+        items.append(normalize_workflow_version_payload(raw, existing=raw))
     key = str(workflow_name or "").strip()
     if key:
         items = [item for item in items if str(item.get("workflow_name") or "") == key]

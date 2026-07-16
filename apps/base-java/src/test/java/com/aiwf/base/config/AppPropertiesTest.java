@@ -29,7 +29,6 @@ class AppPropertiesTest {
                         "aiwf.glue-read-timeout-ms=2500",
                         "aiwf.accel-connect-timeout-ms=1600",
                         "aiwf.accel-read-timeout-ms=2600",
-                        "aiwf.glue-run-max-attempts=2",
                         "aiwf.glue-health-max-attempts=4",
                         "aiwf.glue-retry-delay-ms=10"
                 )
@@ -45,7 +44,6 @@ class AppPropertiesTest {
                     assertThat(props.getGlueReadTimeoutMs()).isEqualTo(2500);
                     assertThat(props.getAccelConnectTimeoutMs()).isEqualTo(1600);
                     assertThat(props.getAccelReadTimeoutMs()).isEqualTo(2600);
-                    assertThat(props.getGlueRunMaxAttempts()).isEqualTo(2);
                     assertThat(props.getGlueHealthMaxAttempts()).isEqualTo(4);
                     assertThat(props.getGlueRetryDelayMs()).isEqualTo(10L);
                 });

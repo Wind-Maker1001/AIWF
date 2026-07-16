@@ -1,0 +1,2014 @@
+{
+  "components": {
+    "schemas": {
+      "CleaningPrecheckReq": {
+        "properties": {
+          "blank_output_expected": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Blank Output Expected"
+          },
+          "canonical_profile": {
+            "default": "",
+            "title": "Canonical Profile",
+            "type": "string"
+          },
+          "cleaning_spec_v2": {
+            "additionalProperties": true,
+            "title": "Cleaning Spec V2",
+            "type": "object"
+          },
+          "cleaning_template": {
+            "default": "",
+            "title": "Cleaning Template",
+            "type": "string"
+          },
+          "header_mapping_mode": {
+            "default": "strict",
+            "title": "Header Mapping Mode",
+            "type": "string"
+          },
+          "image_rules": {
+            "additionalProperties": true,
+            "title": "Image Rules",
+            "type": "object"
+          },
+          "include_hidden_sheets": {
+            "default": false,
+            "title": "Include Hidden Sheets",
+            "type": "boolean"
+          },
+          "input_files": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Input Files",
+            "type": "array"
+          },
+          "input_path": {
+            "default": "",
+            "title": "Input Path",
+            "type": "string"
+          },
+          "ocr_config": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ocr Config"
+          },
+          "ocr_enabled": {
+            "default": true,
+            "title": "Ocr Enabled",
+            "type": "boolean"
+          },
+          "ocr_lang": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ocr Lang"
+          },
+          "ocr_preprocess": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ocr Preprocess"
+          },
+          "on_file_error": {
+            "default": "raise",
+            "title": "On File Error",
+            "type": "string"
+          },
+          "profile_mismatch_action": {
+            "default": "",
+            "title": "Profile Mismatch Action",
+            "type": "string"
+          },
+          "quality_rules": {
+            "additionalProperties": true,
+            "title": "Quality Rules",
+            "type": "object"
+          },
+          "rules": {
+            "additionalProperties": true,
+            "title": "Rules",
+            "type": "object"
+          },
+          "sheet_allowlist": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Sheet Allowlist",
+            "type": "array"
+          },
+          "sheet_profiles": {
+            "additionalProperties": true,
+            "title": "Sheet Profiles",
+            "type": "object"
+          },
+          "template_expected_profile": {
+            "default": "",
+            "title": "Template Expected Profile",
+            "type": "string"
+          },
+          "text_split_by_line": {
+            "default": false,
+            "title": "Text Split By Line",
+            "type": "boolean"
+          },
+          "xlsx_all_sheets": {
+            "default": true,
+            "title": "Xlsx All Sheets",
+            "type": "boolean"
+          },
+          "xlsx_rules": {
+            "additionalProperties": true,
+            "title": "Xlsx Rules",
+            "type": "object"
+          }
+        },
+        "title": "CleaningPrecheckReq",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "IngestExtractReq": {
+        "properties": {
+          "canonical_profile": {
+            "default": "",
+            "title": "Canonical Profile",
+            "type": "string"
+          },
+          "header_mapping_mode": {
+            "default": "strict",
+            "title": "Header Mapping Mode",
+            "type": "string"
+          },
+          "image_rules": {
+            "additionalProperties": true,
+            "title": "Image Rules",
+            "type": "object"
+          },
+          "include_hidden_sheets": {
+            "default": false,
+            "title": "Include Hidden Sheets",
+            "type": "boolean"
+          },
+          "input_files": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Input Files",
+            "type": "array"
+          },
+          "input_path": {
+            "default": "",
+            "title": "Input Path",
+            "type": "string"
+          },
+          "ocr_config": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ocr Config"
+          },
+          "ocr_enabled": {
+            "default": true,
+            "title": "Ocr Enabled",
+            "type": "boolean"
+          },
+          "ocr_lang": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ocr Lang"
+          },
+          "ocr_preprocess": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ocr Preprocess"
+          },
+          "on_file_error": {
+            "default": "raise",
+            "title": "On File Error",
+            "type": "string"
+          },
+          "quality_rules": {
+            "additionalProperties": true,
+            "title": "Quality Rules",
+            "type": "object"
+          },
+          "sheet_allowlist": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Sheet Allowlist",
+            "type": "array"
+          },
+          "sheet_profiles": {
+            "additionalProperties": true,
+            "title": "Sheet Profiles",
+            "type": "object"
+          },
+          "text_split_by_line": {
+            "default": false,
+            "title": "Text Split By Line",
+            "type": "boolean"
+          },
+          "xlsx_all_sheets": {
+            "default": true,
+            "title": "Xlsx All Sheets",
+            "type": "boolean"
+          },
+          "xlsx_rules": {
+            "additionalProperties": true,
+            "title": "Xlsx Rules",
+            "type": "object"
+          }
+        },
+        "title": "IngestExtractReq",
+        "type": "object"
+      },
+      "ManualReviewEnqueueReq": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ManualReviewItemReq"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "title": "ManualReviewEnqueueReq",
+        "type": "object"
+      },
+      "ManualReviewItemReq": {
+        "properties": {
+          "approved": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved"
+          },
+          "comment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comment"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          },
+          "node_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Node Id"
+          },
+          "review_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review Key"
+          },
+          "reviewer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewer"
+          },
+          "run_id": {
+            "title": "Run Id",
+            "type": "string"
+          },
+          "status": {
+            "default": "pending",
+            "title": "Status",
+            "type": "string"
+          },
+          "workflow_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Workflow Id"
+          }
+        },
+        "required": [
+          "run_id"
+        ],
+        "title": "ManualReviewItemReq",
+        "type": "object"
+      },
+      "ManualReviewSubmitReq": {
+        "properties": {
+          "approved": {
+            "title": "Approved",
+            "type": "boolean"
+          },
+          "comment": {
+            "default": "",
+            "title": "Comment",
+            "type": "string"
+          },
+          "review_key": {
+            "title": "Review Key",
+            "type": "string"
+          },
+          "reviewer": {
+            "default": "reviewer",
+            "title": "Reviewer",
+            "type": "string"
+          },
+          "run_id": {
+            "title": "Run Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "run_id",
+          "review_key",
+          "approved"
+        ],
+        "title": "ManualReviewSubmitReq",
+        "type": "object"
+      },
+      "QualityRuleSetReq": {
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "rules": {
+            "additionalProperties": true,
+            "title": "Rules",
+            "type": "object"
+          },
+          "scope": {
+            "default": "workflow",
+            "title": "Scope",
+            "type": "string"
+          },
+          "version": {
+            "default": "v1",
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "title": "QualityRuleSetReq",
+        "type": "object"
+      },
+      "QualityRuleSetUpsertReq": {
+        "properties": {
+          "set": {
+            "$ref": "#/components/schemas/QualityRuleSetReq"
+          }
+        },
+        "required": [
+          "set"
+        ],
+        "title": "QualityRuleSetUpsertReq",
+        "type": "object"
+      },
+      "RunBaselineEnvelope": {
+        "properties": {
+          "baseline": {
+            "$ref": "#/components/schemas/RunBaselineReq"
+          }
+        },
+        "required": [
+          "baseline"
+        ],
+        "title": "RunBaselineEnvelope",
+        "type": "object"
+      },
+      "RunBaselineReq": {
+        "properties": {
+          "baseline_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Baseline Id"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "notes": {
+            "default": "",
+            "title": "Notes",
+            "type": "string"
+          },
+          "run_id": {
+            "title": "Run Id",
+            "type": "string"
+          },
+          "workflow_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Workflow Id"
+          }
+        },
+        "required": [
+          "run_id"
+        ],
+        "title": "RunBaselineReq",
+        "type": "object"
+      },
+      "RunReferenceReq": {
+        "additionalProperties": true,
+        "properties": {
+          "actor": {
+            "default": "glue",
+            "title": "Actor",
+            "type": "string"
+          },
+          "job_context": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Context"
+          },
+          "params": {
+            "additionalProperties": true,
+            "title": "Params",
+            "type": "object"
+          },
+          "published_version_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published Version Id"
+          },
+          "quality_rule_set_id": {
+            "default": "",
+            "title": "Quality Rule Set Id",
+            "type": "string"
+          },
+          "ruleset_version": {
+            "default": "v1",
+            "title": "Ruleset Version",
+            "type": "string"
+          },
+          "trace_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trace Id"
+          }
+        },
+        "title": "RunReferenceReq",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      },
+      "WorkflowAppReq": {
+        "additionalProperties": true,
+        "properties": {
+          "app_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "App Id"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "params_schema": {
+            "additionalProperties": true,
+            "title": "Params Schema",
+            "type": "object"
+          },
+          "published_version_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published Version Id"
+          },
+          "template_policy": {
+            "additionalProperties": true,
+            "title": "Template Policy",
+            "type": "object"
+          },
+          "workflow_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Workflow Id"
+          }
+        },
+        "title": "WorkflowAppReq",
+        "type": "object"
+      },
+      "WorkflowAppUpsertReq": {
+        "properties": {
+          "app": {
+            "$ref": "#/components/schemas/WorkflowAppReq"
+          }
+        },
+        "required": [
+          "app"
+        ],
+        "title": "WorkflowAppUpsertReq",
+        "type": "object"
+      },
+      "WorkflowSandboxAutoFixStateReq": {
+        "properties": {
+          "forced_isolation_mode": {
+            "default": "",
+            "title": "Forced Isolation Mode",
+            "type": "string"
+          },
+          "forced_until": {
+            "default": "",
+            "title": "Forced Until",
+            "type": "string"
+          },
+          "green_streak": {
+            "default": 0,
+            "title": "Green Streak",
+            "type": "integer"
+          },
+          "last_actions": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Last Actions",
+            "type": "array"
+          },
+          "violation_events": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Violation Events",
+            "type": "array"
+          }
+        },
+        "title": "WorkflowSandboxAutoFixStateReq",
+        "type": "object"
+      },
+      "WorkflowSandboxRuleUpdateReq": {
+        "properties": {
+          "meta": {
+            "additionalProperties": true,
+            "title": "Meta",
+            "type": "object"
+          },
+          "rules": {
+            "additionalProperties": true,
+            "title": "Rules",
+            "type": "object"
+          }
+        },
+        "title": "WorkflowSandboxRuleUpdateReq",
+        "type": "object"
+      },
+      "WorkflowVersionReq": {
+        "additionalProperties": true,
+        "properties": {
+          "path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Path"
+          },
+          "ts": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ts"
+          },
+          "version_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version Id"
+          },
+          "workflow_definition": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Workflow Definition"
+          },
+          "workflow_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Workflow Id"
+          },
+          "workflow_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Workflow Name"
+          }
+        },
+        "title": "WorkflowVersionReq",
+        "type": "object"
+      },
+      "WorkflowVersionUpsertReq": {
+        "properties": {
+          "version": {
+            "$ref": "#/components/schemas/WorkflowVersionReq"
+          }
+        },
+        "required": [
+          "version"
+        ],
+        "title": "WorkflowVersionUpsertReq",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "title": "AIWF Glue Python API",
+    "version": "0.1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/capabilities": {
+      "get": {
+        "operationId": "capabilities",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Capabilities"
+      }
+    },
+    "/cleaning/precheck": {
+      "post": {
+        "operationId": "cleaning_precheck",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CleaningPrecheckReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Cleaning Precheck"
+      }
+    },
+    "/governance/manual-reviews": {
+      "get": {
+        "operationId": "list_governance_manual_reviews",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 200,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Governance Manual Reviews"
+      }
+    },
+    "/governance/manual-reviews/enqueue": {
+      "post": {
+        "operationId": "post_governance_manual_reviews_enqueue",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ManualReviewEnqueueReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Post Governance Manual Reviews Enqueue"
+      }
+    },
+    "/governance/manual-reviews/history": {
+      "get": {
+        "operationId": "list_governance_manual_review_history",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 200,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "run_id",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "reviewer",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Reviewer",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Status",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "date_from",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Date From",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "date_to",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Date To",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Governance Manual Review History"
+      }
+    },
+    "/governance/manual-reviews/submit": {
+      "post": {
+        "operationId": "post_governance_manual_review_submit",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ManualReviewSubmitReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Post Governance Manual Review Submit"
+      }
+    },
+    "/governance/meta/control-plane": {
+      "get": {
+        "operationId": "governance_control_plane_meta",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Governance Control Plane Meta"
+      }
+    },
+    "/governance/quality-rule-sets": {
+      "get": {
+        "operationId": "list_governance_quality_rule_sets",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 500,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Governance Quality Rule Sets"
+      }
+    },
+    "/governance/quality-rule-sets/{set_id}": {
+      "delete": {
+        "operationId": "delete_governance_quality_rule_set",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "set_id",
+            "required": true,
+            "schema": {
+              "title": "Set Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Governance Quality Rule Set"
+      },
+      "get": {
+        "operationId": "get_governance_quality_rule_set",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "set_id",
+            "required": true,
+            "schema": {
+              "title": "Set Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Governance Quality Rule Set"
+      },
+      "put": {
+        "operationId": "put_governance_quality_rule_set",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "set_id",
+            "required": true,
+            "schema": {
+              "title": "Set Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QualityRuleSetUpsertReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Governance Quality Rule Set"
+      }
+    },
+    "/governance/run-baselines": {
+      "get": {
+        "operationId": "list_governance_run_baselines",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 200,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Governance Run Baselines"
+      }
+    },
+    "/governance/run-baselines/{baseline_id}": {
+      "get": {
+        "operationId": "get_governance_run_baseline",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "baseline_id",
+            "required": true,
+            "schema": {
+              "title": "Baseline Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Governance Run Baseline"
+      },
+      "put": {
+        "operationId": "put_governance_run_baseline",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "baseline_id",
+            "required": true,
+            "schema": {
+              "title": "Baseline Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunBaselineEnvelope"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Governance Run Baseline"
+      }
+    },
+    "/governance/workflow-apps": {
+      "get": {
+        "operationId": "list_governance_workflow_apps",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 200,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Governance Workflow Apps"
+      }
+    },
+    "/governance/workflow-apps/{app_id}": {
+      "get": {
+        "operationId": "get_governance_workflow_app",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "app_id",
+            "required": true,
+            "schema": {
+              "title": "App Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Governance Workflow App"
+      },
+      "put": {
+        "operationId": "put_governance_workflow_app",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "app_id",
+            "required": true,
+            "schema": {
+              "title": "App Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkflowAppUpsertReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Governance Workflow App"
+      }
+    },
+    "/governance/workflow-sandbox/autofix-actions": {
+      "get": {
+        "operationId": "list_governance_workflow_sandbox_autofix_actions",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 120,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Governance Workflow Sandbox Autofix Actions"
+      }
+    },
+    "/governance/workflow-sandbox/autofix-state": {
+      "get": {
+        "operationId": "get_governance_workflow_sandbox_autofix_state",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Governance Workflow Sandbox Autofix State"
+      },
+      "put": {
+        "operationId": "put_governance_workflow_sandbox_autofix_state",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkflowSandboxAutoFixStateReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Governance Workflow Sandbox Autofix State"
+      }
+    },
+    "/governance/workflow-sandbox/rule-versions": {
+      "get": {
+        "operationId": "list_governance_workflow_sandbox_rule_versions",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 200,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Governance Workflow Sandbox Rule Versions"
+      }
+    },
+    "/governance/workflow-sandbox/rule-versions/{version_id}/rollback": {
+      "post": {
+        "operationId": "rollback_governance_workflow_sandbox_rule_version",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "version_id",
+            "required": true,
+            "schema": {
+              "title": "Version Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rollback Governance Workflow Sandbox Rule Version"
+      }
+    },
+    "/governance/workflow-sandbox/rules": {
+      "get": {
+        "operationId": "get_governance_workflow_sandbox_rules",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Governance Workflow Sandbox Rules"
+      },
+      "put": {
+        "operationId": "put_governance_workflow_sandbox_rules",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkflowSandboxRuleUpdateReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Governance Workflow Sandbox Rules"
+      }
+    },
+    "/governance/workflow-versions": {
+      "get": {
+        "operationId": "list_governance_workflow_versions",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 200,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "workflow_name",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Workflow Name",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Governance Workflow Versions"
+      }
+    },
+    "/governance/workflow-versions/compare": {
+      "post": {
+        "operationId": "post_governance_workflow_version_compare",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": true,
+                "title": "Req",
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Post Governance Workflow Version Compare"
+      }
+    },
+    "/governance/workflow-versions/{version_id}": {
+      "get": {
+        "operationId": "get_governance_workflow_version",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "version_id",
+            "required": true,
+            "schema": {
+              "title": "Version Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Governance Workflow Version"
+      },
+      "put": {
+        "operationId": "put_governance_workflow_version",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "version_id",
+            "required": true,
+            "schema": {
+              "title": "Version Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkflowVersionUpsertReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Governance Workflow Version"
+      }
+    },
+    "/health": {
+      "get": {
+        "operationId": "health",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Health"
+      }
+    },
+    "/ingest/extract": {
+      "post": {
+        "operationId": "ingest_extract",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IngestExtractReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Ingest Extract"
+      }
+    },
+    "/jobs/{job_id}/run-reference": {
+      "post": {
+        "operationId": "run_reference",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunReferenceReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Run Reference"
+      }
+    }
+  }
+}

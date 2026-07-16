@@ -9,14 +9,12 @@ public sealed class GovernanceQualityRuleSetCoordinatorTests
     [Fact]
     public async Task RefreshAsync_PreservesMatchingSelectionAndUsesExpectedLimit()
     {
-        string? seenBaseUrl = null;
         string? seenApiKey = null;
         int seenLimit = 0;
 
         var coordinator = new GovernanceQualityRuleSetCoordinator(
-            listQualityRuleSets: (baseUrl, apiKey, limit, _) =>
+            listQualityRuleSets: (apiKey, limit, _) =>
             {
-                seenBaseUrl = baseUrl;
                 seenApiKey = apiKey;
                 seenLimit = limit;
                 return Task.FromResult<IReadOnlyList<GovernanceQualityRuleSetItem>>(
@@ -25,15 +23,13 @@ public sealed class GovernanceQualityRuleSetCoordinatorTests
                     new GovernanceQualityRuleSetItem("debate_default", "Debate Default", "v2", "workflow", "{}"),
                 ]);
             },
-            saveQualityRuleSet: (_, _, _, _, _, _, _, _) => throw new NotImplementedException(),
-            deleteQualityRuleSet: (_, _, _, _) => throw new NotImplementedException());
+            saveQualityRuleSet: (_, _, _, _, _, _, _) => throw new NotImplementedException(),
+            deleteQualityRuleSet: (_, _, _) => throw new NotImplementedException());
 
         var result = await coordinator.RefreshAsync(
-            "http://127.0.0.1:18081",
             "token",
             "debate_default");
 
-        Assert.Equal("http://127.0.0.1:18081", seenBaseUrl);
         Assert.Equal("token", seenApiKey);
         Assert.Equal(80, seenLimit);
         Assert.Equal(2, result.Items.Count);
@@ -44,16 +40,15 @@ public sealed class GovernanceQualityRuleSetCoordinatorTests
     public async Task RefreshAsync_SelectsFirstItemWhenSelectionMissing()
     {
         var coordinator = new GovernanceQualityRuleSetCoordinator(
-            listQualityRuleSets: (_, _, _, _) => Task.FromResult<IReadOnlyList<GovernanceQualityRuleSetItem>>(
+            listQualityRuleSets: (_, _, _) => Task.FromResult<IReadOnlyList<GovernanceQualityRuleSetItem>>(
             [
                 new GovernanceQualityRuleSetItem("finance_default", "Finance Default", "v1", "workflow", "{}"),
                 new GovernanceQualityRuleSetItem("debate_default", "Debate Default", "v2", "workflow", "{}"),
             ]),
-            saveQualityRuleSet: (_, _, _, _, _, _, _, _) => throw new NotImplementedException(),
-            deleteQualityRuleSet: (_, _, _, _) => throw new NotImplementedException());
+            saveQualityRuleSet: (_, _, _, _, _, _, _) => throw new NotImplementedException(),
+            deleteQualityRuleSet: (_, _, _) => throw new NotImplementedException());
 
         var result = await coordinator.RefreshAsync(
-            "http://127.0.0.1:18081",
             "",
             "missing_id");
 
@@ -70,8 +65,8 @@ public sealed class GovernanceQualityRuleSetCoordinatorTests
         JsonObject? seenRules = null;
 
         var coordinator = new GovernanceQualityRuleSetCoordinator(
-            listQualityRuleSets: (_, _, _, _) => throw new NotImplementedException(),
-            saveQualityRuleSet: (_, _, id, name, version, scope, rules, _) =>
+            listQualityRuleSets: (_, _, _) => throw new NotImplementedException(),
+            saveQualityRuleSet: (_, id, name, version, scope, rules, _) =>
             {
                 seenId = id;
                 seenName = name;
@@ -80,10 +75,9 @@ public sealed class GovernanceQualityRuleSetCoordinatorTests
                 seenRules = rules;
                 return Task.FromResult(new GovernanceQualityRuleSetItem(id, name, version, scope, rules.ToJsonString()));
             },
-            deleteQualityRuleSet: (_, _, _, _) => throw new NotImplementedException());
+            deleteQualityRuleSet: (_, _, _) => throw new NotImplementedException());
 
         var item = await coordinator.SaveAsync(
-            "http://127.0.0.1:18081",
             "",
             " finance_default ",
             "",
@@ -104,18 +98,18 @@ public sealed class GovernanceQualityRuleSetCoordinatorTests
     {
         string? seenId = null;
         var coordinator = new GovernanceQualityRuleSetCoordinator(
-            listQualityRuleSets: (_, _, _, _) => throw new NotImplementedException(),
-            saveQualityRuleSet: (_, _, _, _, _, _, _, _) => throw new NotImplementedException(),
-            deleteQualityRuleSet: (_, _, id, _) =>
+            listQualityRuleSets: (_, _, _) => throw new NotImplementedException(),
+            saveQualityRuleSet: (_, _, _, _, _, _, _) => throw new NotImplementedException(),
+            deleteQualityRuleSet: (_, id, _) =>
             {
                 seenId = id;
                 return Task.CompletedTask;
             });
 
-        await coordinator.DeleteAsync("http://127.0.0.1:18081", "", " finance_default ");
+        await coordinator.DeleteAsync("", " finance_default ");
 
         Assert.Equal("finance_default", seenId);
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            coordinator.DeleteAsync("http://127.0.0.1:18081", "", "   "));
+            coordinator.DeleteAsync("", "   "));
     }
 }

@@ -1,7 +1,6 @@
-using System.Net.Http.Headers;
-using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using AIWF.Native.Runtime.Generated;
 
 namespace AIWF.Native.Runtime;
 
@@ -298,12 +297,14 @@ public sealed record GovernanceControlPlaneBoundary(
 
 public sealed class GovernanceBridgeClient
 {
-    private readonly HttpClient _http;
+    private readonly GluePythonApiClient _glue;
+    private readonly BaseJavaApiClient _base;
     private readonly Dictionary<string, GovernanceControlPlaneBoundary> _boundaryCache = new(StringComparer.OrdinalIgnoreCase);
 
     public GovernanceBridgeClient(HttpClient http)
     {
-        _http = http;
+        _glue = new GluePythonApiClient(http);
+        _base = new BaseJavaApiClient(http);
     }
 
     public async Task<GovernanceControlPlaneBoundary> GetGovernanceControlPlaneBoundaryAsync(
@@ -317,9 +318,8 @@ public sealed class GovernanceBridgeClient
             return cached;
         }
 
-        using var request = BuildRequest(HttpMethod.Get, normalizedBase, "/governance/meta/control-plane", apiKey);
-        using var response = await _http.SendAsync(request, cancellationToken);
-        var body = await response.Content.ReadAsStringAsync(cancellationToken);
+        var response = await _glue.GovernanceControlPlaneMetaAsync(normalizedBase, apiKey, cancellationToken: cancellationToken);
+        var body = response.Body;
         var root = ParseRoot(body, response.IsSuccessStatusCode);
         if (root?["boundary"] is not JsonObject boundaryObject)
         {
@@ -337,11 +337,12 @@ public sealed class GovernanceBridgeClient
         int limit = 120,
         CancellationToken cancellationToken = default)
     {
-        var safeLimit = Math.Clamp(limit, 1, 5000);
-        var routePrefix = await ResolveGovernanceRoutePrefixAsync(baseUrl, apiKey, GovernanceCapabilitiesGenerated.MANUAL_REVIEWS, cancellationToken: cancellationToken);
-        using var request = BuildRequest(HttpMethod.Get, baseUrl, $"{routePrefix}?limit={safeLimit}", apiKey);
-        using var response = await _http.SendAsync(request, cancellationToken);
-        var body = await response.Content.ReadAsStringAsync(cancellationToken);
+        var response = await _glue.ListGovernanceManualReviewsAsync(
+            baseUrl,
+            apiKey,
+            queryParameters: new Dictionary<string, string> { ["limit"] = Math.Clamp(limit, 1, 5000).ToString() },
+            cancellationToken: cancellationToken);
+        var body = response.Body;
         return ParseManualReviewItems(body, response.IsSuccessStatusCode);
     }
 
@@ -356,16 +357,18 @@ public sealed class GovernanceBridgeClient
         string? dateTo = null,
         CancellationToken cancellationToken = default)
     {
-        var query = new List<string> { $"limit={Math.Clamp(limit, 1, 5000)}" };
-        if (!string.IsNullOrWhiteSpace(runId)) query.Add($"run_id={Uri.EscapeDataString(runId.Trim())}");
-        if (!string.IsNullOrWhiteSpace(reviewer)) query.Add($"reviewer={Uri.EscapeDataString(reviewer.Trim())}");
-        if (!string.IsNullOrWhiteSpace(status)) query.Add($"status={Uri.EscapeDataString(status.Trim())}");
-        if (!string.IsNullOrWhiteSpace(dateFrom)) query.Add($"date_from={Uri.EscapeDataString(dateFrom.Trim())}");
-        if (!string.IsNullOrWhiteSpace(dateTo)) query.Add($"date_to={Uri.EscapeDataString(dateTo.Trim())}");
-        var routePrefix = await ResolveGovernanceRoutePrefixAsync(baseUrl, apiKey, GovernanceCapabilitiesGenerated.MANUAL_REVIEWS, cancellationToken: cancellationToken);
-        using var request = BuildRequest(HttpMethod.Get, baseUrl, $"{routePrefix}/history?{string.Join("&", query)}", apiKey);
-        using var response = await _http.SendAsync(request, cancellationToken);
-        var body = await response.Content.ReadAsStringAsync(cancellationToken);
+        var query = new Dictionary<string, string> { ["limit"] = Math.Clamp(limit, 1, 5000).ToString() };
+        if (!string.IsNullOrWhiteSpace(runId)) query["run_id"] = runId.Trim();
+        if (!string.IsNullOrWhiteSpace(reviewer)) query["reviewer"] = reviewer.Trim();
+        if (!string.IsNullOrWhiteSpace(status)) query["status"] = status.Trim();
+        if (!string.IsNullOrWhiteSpace(dateFrom)) query["date_from"] = dateFrom.Trim();
+        if (!string.IsNullOrWhiteSpace(dateTo)) query["date_to"] = dateTo.Trim();
+        var response = await _glue.ListGovernanceManualReviewHistoryAsync(
+            baseUrl,
+            apiKey,
+            queryParameters: query,
+            cancellationToken: cancellationToken);
+        var body = response.Body;
         return ParseManualReviewItems(body, response.IsSuccessStatusCode);
     }
 
@@ -387,11 +390,12 @@ public sealed class GovernanceBridgeClient
             ["reviewer"] = reviewer,
             ["comment"] = comment,
         };
-        var routePrefix = await ResolveGovernanceRoutePrefixAsync(baseUrl, apiKey, GovernanceCapabilitiesGenerated.MANUAL_REVIEWS, cancellationToken: cancellationToken);
-        using var request = BuildRequest(HttpMethod.Post, baseUrl, $"{routePrefix}/submit", apiKey);
-        request.Content = new StringContent(payload.ToJsonString(), Encoding.UTF8, "application/json");
-        using var response = await _http.SendAsync(request, cancellationToken);
-        var body = await response.Content.ReadAsStringAsync(cancellationToken);
+        var response = await _glue.PostGovernanceManualReviewSubmitAsync(
+            baseUrl,
+            apiKey,
+            payload,
+            cancellationToken: cancellationToken);
+        var body = response.Body;
         return ParseManualReviewItem(body, response.IsSuccessStatusCode);
     }
 
@@ -401,10 +405,12 @@ public sealed class GovernanceBridgeClient
         int limit = 80,
         CancellationToken cancellationToken = default)
     {
-        var safeLimit = Math.Clamp(limit, 1, 5000);
-        using var request = BuildRequest(HttpMethod.Get, baseUrl, $"/api/v1/jobs/history?limit={safeLimit}", apiKey);
-        using var response = await _http.SendAsync(request, cancellationToken);
-        var body = await response.Content.ReadAsStringAsync(cancellationToken);
+        var response = await _base.ListLifecycleRunHistoryAsync(
+            baseUrl,
+            apiKey,
+            queryParameters: new Dictionary<string, string> { ["limit"] = Math.Clamp(limit, 1, 5000).ToString() },
+            cancellationToken: cancellationToken);
+        var body = response.Body;
         var root = ParseNode(body, response.IsSuccessStatusCode);
         var array = root as JsonArray;
         if (array is null) return Array.Empty<GovernanceWorkflowRunItem>();
@@ -417,10 +423,12 @@ public sealed class GovernanceBridgeClient
         int limit = 80,
         CancellationToken cancellationToken = default)
     {
-        var safeLimit = Math.Clamp(limit, 1, 5000);
-        using var request = BuildRequest(HttpMethod.Get, baseUrl, $"/api/v1/jobs/history?limit={safeLimit}", apiKey);
-        using var response = await _http.SendAsync(request, cancellationToken);
-        var body = await response.Content.ReadAsStringAsync(cancellationToken);
+        var response = await _base.ListLifecycleRunHistoryAsync(
+            baseUrl,
+            apiKey,
+            queryParameters: new Dictionary<string, string> { ["limit"] = Math.Clamp(limit, 1, 5000).ToString() },
+            cancellationToken: cancellationToken);
+        var body = response.Body;
         var root = ParseNode(body, response.IsSuccessStatusCode);
         var array = root as JsonArray;
         if (array is null) return Array.Empty<GovernanceWorkflowRunRecordItem>();
@@ -433,9 +441,12 @@ public sealed class GovernanceBridgeClient
         string runId,
         CancellationToken cancellationToken = default)
     {
-        using var request = BuildRequest(HttpMethod.Get, baseUrl, $"/api/v1/jobs/{Uri.EscapeDataString(runId.Trim())}/record", apiKey);
-        using var response = await _http.SendAsync(request, cancellationToken);
-        var body = await response.Content.ReadAsStringAsync(cancellationToken);
+        var response = await _base.GetLifecycleRunRecordAsync(
+            baseUrl,
+            apiKey,
+            pathParameters: new Dictionary<string, string> { ["jobId"] = runId.Trim() },
+            cancellationToken: cancellationToken);
+        var body = response.Body;
         var root = ParseRoot(body, response.IsSuccessStatusCode);
         if (root is null)
         {
@@ -451,9 +462,12 @@ public sealed class GovernanceBridgeClient
         string runId,
         CancellationToken cancellationToken = default)
     {
-        using var request = BuildRequest(HttpMethod.Get, baseUrl, $"/api/v1/jobs/{Uri.EscapeDataString(runId.Trim())}/timeline", apiKey);
-        using var response = await _http.SendAsync(request, cancellationToken);
-        var body = await response.Content.ReadAsStringAsync(cancellationToken);
+        var response = await _base.GetLifecycleRunTimelineAsync(
+            baseUrl,
+            apiKey,
+            pathParameters: new Dictionary<string, string> { ["jobId"] = runId.Trim() },
+            cancellationToken: cancellationToken);
+        var body = response.Body;
         var root = ParseRoot(body, response.IsSuccessStatusCode);
         var array = root?["timeline"] as JsonArray;
         if (array is null) return Array.Empty<GovernanceTimelineEntry>();
@@ -466,9 +480,12 @@ public sealed class GovernanceBridgeClient
         int limit = 120,
         CancellationToken cancellationToken = default)
     {
-        using var request = BuildRequest(HttpMethod.Get, baseUrl, $"/api/v1/jobs/failure-summary?limit={Math.Clamp(limit, 1, 5000)}", apiKey);
-        using var response = await _http.SendAsync(request, cancellationToken);
-        var body = await response.Content.ReadAsStringAsync(cancellationToken);
+        var response = await _base.GetLifecycleFailureSummaryAsync(
+            baseUrl,
+            apiKey,
+            queryParameters: new Dictionary<string, string> { ["limit"] = Math.Clamp(limit, 1, 5000).ToString() },
+            cancellationToken: cancellationToken);
+        var body = response.Body;
         var root = ParseRoot(body, response.IsSuccessStatusCode);
         var byNode = root?["by_node"] as JsonObject;
         if (byNode is null) return Array.Empty<GovernanceFailureSummaryEntry>();
@@ -494,11 +511,14 @@ public sealed class GovernanceBridgeClient
         string? action = null,
         CancellationToken cancellationToken = default)
     {
-        var query = new List<string> { $"limit={Math.Clamp(limit, 1, 5000)}" };
-        if (!string.IsNullOrWhiteSpace(action)) query.Add($"action={Uri.EscapeDataString(action.Trim())}");
-        using var request = BuildRequest(HttpMethod.Get, baseUrl, $"/api/v1/jobs/audit-events?{string.Join("&", query)}", apiKey);
-        using var response = await _http.SendAsync(request, cancellationToken);
-        var body = await response.Content.ReadAsStringAsync(cancellationToken);
+        var query = new Dictionary<string, string> { ["limit"] = Math.Clamp(limit, 1, 5000).ToString() };
+        if (!string.IsNullOrWhiteSpace(action)) query["action"] = action.Trim();
+        var response = await _base.ListLifecycleAuditEventsAsync(
+            baseUrl,
+            apiKey,
+            queryParameters: query,
+            cancellationToken: cancellationToken);
+        var body = response.Body;
         var root = ParseNode(body, response.IsSuccessStatusCode);
         var array = root as JsonArray;
         if (array is null) return Array.Empty<GovernanceAuditEventItem>();
@@ -511,10 +531,12 @@ public sealed class GovernanceBridgeClient
         int limit = 120,
         CancellationToken cancellationToken = default)
     {
-        var routePrefix = await ResolveGovernanceRoutePrefixAsync(baseUrl, apiKey, GovernanceCapabilitiesGenerated.QUALITY_RULE_SETS, cancellationToken: cancellationToken);
-        using var request = BuildRequest(HttpMethod.Get, baseUrl, $"{routePrefix}?limit={Math.Clamp(limit, 1, 5000)}", apiKey);
-        using var response = await _http.SendAsync(request, cancellationToken);
-        var body = await response.Content.ReadAsStringAsync(cancellationToken);
+        var response = await _glue.ListGovernanceQualityRuleSetsAsync(
+            baseUrl,
+            apiKey,
+            queryParameters: new Dictionary<string, string> { ["limit"] = Math.Clamp(limit, 1, 5000).ToString() },
+            cancellationToken: cancellationToken);
+        var body = response.Body;
         var root = ParseRoot(body, response.IsSuccessStatusCode);
         var array = root?["sets"] as JsonArray;
         if (array is null) return Array.Empty<GovernanceQualityRuleSetItem>();
@@ -527,11 +549,12 @@ public sealed class GovernanceBridgeClient
         int limit = 120,
         CancellationToken cancellationToken = default)
     {
-        var safeLimit = Math.Clamp(limit, 1, 5000);
-        var routePrefix = await ResolveGovernanceRoutePrefixAsync(baseUrl, apiKey, GovernanceCapabilitiesGenerated.RUN_BASELINES, cancellationToken: cancellationToken);
-        using var request = BuildRequest(HttpMethod.Get, baseUrl, $"{routePrefix}?limit={safeLimit}", apiKey);
-        using var response = await _http.SendAsync(request, cancellationToken);
-        var body = await response.Content.ReadAsStringAsync(cancellationToken);
+        var response = await _glue.ListGovernanceRunBaselinesAsync(
+            baseUrl,
+            apiKey,
+            queryParameters: new Dictionary<string, string> { ["limit"] = Math.Clamp(limit, 1, 5000).ToString() },
+            cancellationToken: cancellationToken);
+        var body = response.Body;
         var root = ParseRoot(body, response.IsSuccessStatusCode);
         var provider = root?["provider"]?.GetValue<string>() ?? string.Empty;
         var array = root?["items"] as JsonArray;
@@ -557,7 +580,6 @@ public sealed class GovernanceBridgeClient
         string notes,
         CancellationToken cancellationToken = default)
     {
-        var routePrefix = await ResolveGovernanceRoutePrefixAsync(baseUrl, apiKey, GovernanceCapabilitiesGenerated.RUN_BASELINES, cancellationToken: cancellationToken);
         var payload = new JsonObject
         {
             ["baseline"] = new JsonObject
@@ -570,10 +592,13 @@ public sealed class GovernanceBridgeClient
                 ["notes"] = (notes ?? string.Empty).Trim(),
             }
         };
-        using var request = BuildRequest(HttpMethod.Put, baseUrl, $"{routePrefix}/{Uri.EscapeDataString((baselineId ?? string.Empty).Trim())}", apiKey);
-        request.Content = new StringContent(payload.ToJsonString(), Encoding.UTF8, "application/json");
-        using var response = await _http.SendAsync(request, cancellationToken);
-        var body = await response.Content.ReadAsStringAsync(cancellationToken);
+        var response = await _glue.PutGovernanceRunBaselineAsync(
+            baseUrl,
+            apiKey,
+            payload,
+            pathParameters: new Dictionary<string, string> { ["baseline_id"] = (baselineId ?? string.Empty).Trim() },
+            cancellationToken: cancellationToken);
+        var body = response.Body;
         var root = ParseRoot(body, response.IsSuccessStatusCode);
         if (root?["item"] is not JsonObject item)
         {
@@ -589,11 +614,12 @@ public sealed class GovernanceBridgeClient
         int limit = 120,
         CancellationToken cancellationToken = default)
     {
-        var safeLimit = Math.Clamp(limit, 1, 5000);
-        var routePrefix = await ResolveGovernanceRoutePrefixAsync(baseUrl, apiKey, GovernanceCapabilitiesGenerated.WORKFLOW_VERSIONS, cancellationToken: cancellationToken);
-        using var request = BuildRequest(HttpMethod.Get, baseUrl, $"{routePrefix}?limit={safeLimit}", apiKey);
-        using var response = await _http.SendAsync(request, cancellationToken);
-        var body = await response.Content.ReadAsStringAsync(cancellationToken);
+        var response = await _glue.ListGovernanceWorkflowVersionsAsync(
+            baseUrl,
+            apiKey,
+            queryParameters: new Dictionary<string, string> { ["limit"] = Math.Clamp(limit, 1, 5000).ToString() },
+            cancellationToken: cancellationToken);
+        var body = response.Body;
         var root = ParseRoot(body, response.IsSuccessStatusCode);
         var array = root?["items"] as JsonArray;
         if (array is null)
@@ -611,16 +637,17 @@ public sealed class GovernanceBridgeClient
         string versionB,
         CancellationToken cancellationToken = default)
     {
-        var routePrefix = await ResolveGovernanceRoutePrefixAsync(baseUrl, apiKey, GovernanceCapabilitiesGenerated.WORKFLOW_VERSIONS, cancellationToken: cancellationToken);
         var payload = new JsonObject
         {
             ["version_a"] = (versionA ?? string.Empty).Trim(),
             ["version_b"] = (versionB ?? string.Empty).Trim(),
         };
-        using var request = BuildRequest(HttpMethod.Post, baseUrl, $"{routePrefix}/compare", apiKey);
-        request.Content = new StringContent(payload.ToJsonString(), Encoding.UTF8, "application/json");
-        using var response = await _http.SendAsync(request, cancellationToken);
-        var body = await response.Content.ReadAsStringAsync(cancellationToken);
+        var response = await _glue.PostGovernanceWorkflowVersionCompareAsync(
+            baseUrl,
+            apiKey,
+            payload,
+            cancellationToken: cancellationToken);
+        var body = response.Body;
         var root = ParseRoot(body, response.IsSuccessStatusCode);
         if (root is null)
         {
@@ -636,11 +663,12 @@ public sealed class GovernanceBridgeClient
         int limit = 120,
         CancellationToken cancellationToken = default)
     {
-        var safeLimit = Math.Clamp(limit, 1, 5000);
-        var routePrefix = await ResolveGovernanceRoutePrefixAsync(baseUrl, apiKey, GovernanceCapabilitiesGenerated.WORKFLOW_APPS, cancellationToken: cancellationToken);
-        using var request = BuildRequest(HttpMethod.Get, baseUrl, $"{routePrefix}?limit={safeLimit}", apiKey);
-        using var response = await _http.SendAsync(request, cancellationToken);
-        var body = await response.Content.ReadAsStringAsync(cancellationToken);
+        var response = await _glue.ListGovernanceWorkflowAppsAsync(
+            baseUrl,
+            apiKey,
+            queryParameters: new Dictionary<string, string> { ["limit"] = Math.Clamp(limit, 1, 5000).ToString() },
+            cancellationToken: cancellationToken);
+        var body = response.Body;
         var root = ParseRoot(body, response.IsSuccessStatusCode);
         var array = root?["items"] as JsonArray;
         if (array is null)
@@ -660,7 +688,6 @@ public sealed class GovernanceBridgeClient
         JsonObject workflowDefinition,
         CancellationToken cancellationToken = default)
     {
-        var routePrefix = await ResolveGovernanceRoutePrefixAsync(baseUrl, apiKey, GovernanceCapabilitiesGenerated.WORKFLOW_VERSIONS, cancellationToken: cancellationToken);
         var payload = new JsonObject
         {
             ["version"] = new JsonObject
@@ -671,10 +698,13 @@ public sealed class GovernanceBridgeClient
                 ["workflow_definition"] = workflowDefinition.DeepClone(),
             }
         };
-        using var request = BuildRequest(HttpMethod.Put, baseUrl, $"{routePrefix}/{Uri.EscapeDataString((versionId ?? string.Empty).Trim())}", apiKey);
-        request.Content = new StringContent(payload.ToJsonString(), Encoding.UTF8, "application/json");
-        using var response = await _http.SendAsync(request, cancellationToken);
-        var body = await response.Content.ReadAsStringAsync(cancellationToken);
+        var response = await _glue.PutGovernanceWorkflowVersionAsync(
+            baseUrl,
+            apiKey,
+            payload,
+            pathParameters: new Dictionary<string, string> { ["version_id"] = (versionId ?? string.Empty).Trim() },
+            cancellationToken: cancellationToken);
+        var body = response.Body;
         var root = ParseRoot(body, response.IsSuccessStatusCode);
         if (root?["item"] is not JsonObject item)
         {
@@ -699,7 +729,6 @@ public sealed class GovernanceBridgeClient
         JsonObject templatePolicy,
         CancellationToken cancellationToken = default)
     {
-        var routePrefix = await ResolveGovernanceRoutePrefixAsync(baseUrl, apiKey, GovernanceCapabilitiesGenerated.WORKFLOW_APPS, cancellationToken: cancellationToken);
         var payload = new JsonObject
         {
             ["app"] = new JsonObject
@@ -712,10 +741,13 @@ public sealed class GovernanceBridgeClient
                 ["template_policy"] = templatePolicy.DeepClone(),
             }
         };
-        using var request = BuildRequest(HttpMethod.Put, baseUrl, $"{routePrefix}/{Uri.EscapeDataString((appId ?? string.Empty).Trim())}", apiKey);
-        request.Content = new StringContent(payload.ToJsonString(), Encoding.UTF8, "application/json");
-        using var response = await _http.SendAsync(request, cancellationToken);
-        var body = await response.Content.ReadAsStringAsync(cancellationToken);
+        var response = await _glue.PutGovernanceWorkflowAppAsync(
+            baseUrl,
+            apiKey,
+            payload,
+            pathParameters: new Dictionary<string, string> { ["app_id"] = (appId ?? string.Empty).Trim() },
+            cancellationToken: cancellationToken);
+        var body = response.Body;
         var root = ParseRoot(body, response.IsSuccessStatusCode);
         if (root?["item"] is not JsonObject item)
         {
@@ -746,11 +778,13 @@ public sealed class GovernanceBridgeClient
                 ["rules"] = rules
             }
         };
-        var routePrefix = await ResolveGovernanceRoutePrefixAsync(baseUrl, apiKey, GovernanceCapabilitiesGenerated.QUALITY_RULE_SETS, cancellationToken: cancellationToken);
-        using var request = BuildRequest(HttpMethod.Put, baseUrl, $"{routePrefix}/{Uri.EscapeDataString(id)}", apiKey);
-        request.Content = new StringContent(payload.ToJsonString(), Encoding.UTF8, "application/json");
-        using var response = await _http.SendAsync(request, cancellationToken);
-        var body = await response.Content.ReadAsStringAsync(cancellationToken);
+        var response = await _glue.PutGovernanceQualityRuleSetAsync(
+            baseUrl,
+            apiKey,
+            payload,
+            pathParameters: new Dictionary<string, string> { ["set_id"] = id },
+            cancellationToken: cancellationToken);
+        var body = response.Body;
         var root = ParseRoot(body, response.IsSuccessStatusCode);
         if (root?["set"] is JsonObject item)
         {
@@ -766,10 +800,12 @@ public sealed class GovernanceBridgeClient
         string id,
         CancellationToken cancellationToken = default)
     {
-        var routePrefix = await ResolveGovernanceRoutePrefixAsync(baseUrl, apiKey, GovernanceCapabilitiesGenerated.QUALITY_RULE_SETS, cancellationToken: cancellationToken);
-        using var request = BuildRequest(HttpMethod.Delete, baseUrl, $"{routePrefix}/{Uri.EscapeDataString(id)}", apiKey);
-        using var response = await _http.SendAsync(request, cancellationToken);
-        var body = await response.Content.ReadAsStringAsync(cancellationToken);
+        var response = await _glue.DeleteGovernanceQualityRuleSetAsync(
+            baseUrl,
+            apiKey,
+            pathParameters: new Dictionary<string, string> { ["set_id"] = id },
+            cancellationToken: cancellationToken);
+        var body = response.Body;
         _ = ParseRoot(body, response.IsSuccessStatusCode);
     }
 
@@ -778,10 +814,11 @@ public sealed class GovernanceBridgeClient
         string? apiKey,
         CancellationToken cancellationToken = default)
     {
-        var routePrefix = await ResolveGovernanceRoutePrefixAsync(baseUrl, apiKey, GovernanceCapabilitiesGenerated.WORKFLOW_SANDBOX_RULES, cancellationToken: cancellationToken);
-        using var request = BuildRequest(HttpMethod.Get, baseUrl, routePrefix, apiKey);
-        using var response = await _http.SendAsync(request, cancellationToken);
-        var body = await response.Content.ReadAsStringAsync(cancellationToken);
+        var response = await _glue.GetGovernanceWorkflowSandboxRulesAsync(
+            baseUrl,
+            apiKey,
+            cancellationToken: cancellationToken);
+        var body = response.Body;
         var root = ParseRoot(body, response.IsSuccessStatusCode);
         return (root?["rules"] as JsonObject)?.DeepClone() as JsonObject ?? new JsonObject();
     }
@@ -801,11 +838,12 @@ public sealed class GovernanceBridgeClient
                 ["reason"] = reason
             }
         };
-        var routePrefix = await ResolveGovernanceRoutePrefixAsync(baseUrl, apiKey, GovernanceCapabilitiesGenerated.WORKFLOW_SANDBOX_RULES, cancellationToken: cancellationToken);
-        using var request = BuildRequest(HttpMethod.Put, baseUrl, routePrefix, apiKey);
-        request.Content = new StringContent(payload.ToJsonString(), Encoding.UTF8, "application/json");
-        using var response = await _http.SendAsync(request, cancellationToken);
-        var body = await response.Content.ReadAsStringAsync(cancellationToken);
+        var response = await _glue.PutGovernanceWorkflowSandboxRulesAsync(
+            baseUrl,
+            apiKey,
+            payload,
+            cancellationToken: cancellationToken);
+        var body = response.Body;
         var root = ParseRoot(body, response.IsSuccessStatusCode);
         return root?["version_id"]?.GetValue<string>() ?? string.Empty;
     }
@@ -816,15 +854,12 @@ public sealed class GovernanceBridgeClient
         int limit = 120,
         CancellationToken cancellationToken = default)
     {
-        var routePrefix = await ResolveGovernanceRoutePrefixAsync(
+        var response = await _glue.ListGovernanceWorkflowSandboxRuleVersionsAsync(
             baseUrl,
             apiKey,
-            GovernanceCapabilitiesGenerated.WORKFLOW_SANDBOX_RULES,
-            preferredOwnedPrefix: GovernanceCapabilitiesGenerated.WORKFLOW_SANDBOX_RULES_RULE_VERSIONS_ROUTE_PREFIX,
+            queryParameters: new Dictionary<string, string> { ["limit"] = Math.Clamp(limit, 1, 5000).ToString() },
             cancellationToken: cancellationToken);
-        using var request = BuildRequest(HttpMethod.Get, baseUrl, $"{routePrefix}?limit={Math.Clamp(limit, 1, 5000)}", apiKey);
-        using var response = await _http.SendAsync(request, cancellationToken);
-        var body = await response.Content.ReadAsStringAsync(cancellationToken);
+        var body = response.Body;
         var root = ParseRoot(body, response.IsSuccessStatusCode);
         var array = root?["items"] as JsonArray;
         if (array is null) return Array.Empty<GovernanceSandboxRuleVersionItem>();
@@ -837,16 +872,13 @@ public sealed class GovernanceBridgeClient
         string versionId,
         CancellationToken cancellationToken = default)
     {
-        var routePrefix = await ResolveGovernanceRoutePrefixAsync(
+        var response = await _glue.RollbackGovernanceWorkflowSandboxRuleVersionAsync(
             baseUrl,
             apiKey,
-            GovernanceCapabilitiesGenerated.WORKFLOW_SANDBOX_RULES,
-            preferredOwnedPrefix: GovernanceCapabilitiesGenerated.WORKFLOW_SANDBOX_RULES_RULE_VERSIONS_ROUTE_PREFIX,
+            new JsonObject(),
+            pathParameters: new Dictionary<string, string> { ["version_id"] = versionId },
             cancellationToken: cancellationToken);
-        using var request = BuildRequest(HttpMethod.Post, baseUrl, $"{routePrefix}/{Uri.EscapeDataString(versionId)}/rollback", apiKey);
-        request.Content = new StringContent("{}", Encoding.UTF8, "application/json");
-        using var response = await _http.SendAsync(request, cancellationToken);
-        var body = await response.Content.ReadAsStringAsync(cancellationToken);
+        var body = response.Body;
         var root = ParseRoot(body, response.IsSuccessStatusCode);
         return root?["version_id"]?.GetValue<string>() ?? string.Empty;
     }
@@ -856,10 +888,11 @@ public sealed class GovernanceBridgeClient
         string? apiKey,
         CancellationToken cancellationToken = default)
     {
-        var routePrefix = await ResolveGovernanceRoutePrefixAsync(baseUrl, apiKey, GovernanceCapabilitiesGenerated.WORKFLOW_SANDBOX_AUTOFIX, cancellationToken: cancellationToken);
-        using var request = BuildRequest(HttpMethod.Get, baseUrl, routePrefix, apiKey);
-        using var response = await _http.SendAsync(request, cancellationToken);
-        var body = await response.Content.ReadAsStringAsync(cancellationToken);
+        var response = await _glue.GetGovernanceWorkflowSandboxAutofixStateAsync(
+            baseUrl,
+            apiKey,
+            cancellationToken: cancellationToken);
+        var body = response.Body;
         var root = ParseRoot(body, response.IsSuccessStatusCode);
         return ParseSandboxAutoFixState(root?["state"] as JsonObject);
     }
@@ -878,11 +911,12 @@ public sealed class GovernanceBridgeClient
             ["last_actions"] = state.LastActions.DeepClone(),
             ["green_streak"] = Math.Max(0, state.GreenStreak),
         };
-        var routePrefix = await ResolveGovernanceRoutePrefixAsync(baseUrl, apiKey, GovernanceCapabilitiesGenerated.WORKFLOW_SANDBOX_AUTOFIX, cancellationToken: cancellationToken);
-        using var request = BuildRequest(HttpMethod.Put, baseUrl, routePrefix, apiKey);
-        request.Content = new StringContent(payload.ToJsonString(), Encoding.UTF8, "application/json");
-        using var response = await _http.SendAsync(request, cancellationToken);
-        var body = await response.Content.ReadAsStringAsync(cancellationToken);
+        var response = await _glue.PutGovernanceWorkflowSandboxAutofixStateAsync(
+            baseUrl,
+            apiKey,
+            payload,
+            cancellationToken: cancellationToken);
+        var body = response.Body;
         var root = ParseRoot(body, response.IsSuccessStatusCode);
         return ParseSandboxAutoFixState(root?["state"] as JsonObject);
     }
@@ -893,15 +927,12 @@ public sealed class GovernanceBridgeClient
         int limit = 80,
         CancellationToken cancellationToken = default)
     {
-        var routePrefix = await ResolveGovernanceRoutePrefixAsync(
+        var response = await _glue.ListGovernanceWorkflowSandboxAutofixActionsAsync(
             baseUrl,
             apiKey,
-            GovernanceCapabilitiesGenerated.WORKFLOW_SANDBOX_AUTOFIX,
-            preferredOwnedPrefix: GovernanceCapabilitiesGenerated.WORKFLOW_SANDBOX_AUTOFIX_AUTOFIX_ACTIONS_ROUTE_PREFIX,
+            queryParameters: new Dictionary<string, string> { ["limit"] = Math.Clamp(limit, 1, 5000).ToString() },
             cancellationToken: cancellationToken);
-        using var request = BuildRequest(HttpMethod.Get, baseUrl, $"{routePrefix}?limit={Math.Clamp(limit, 1, 5000)}", apiKey);
-        using var response = await _http.SendAsync(request, cancellationToken);
-        var body = await response.Content.ReadAsStringAsync(cancellationToken);
+        var body = response.Body;
         var root = ParseRoot(body, response.IsSuccessStatusCode);
         var array = root?["items"] as JsonArray;
         if (array is null) return Array.Empty<GovernanceSandboxAutoFixActionItem>();
@@ -1244,62 +1275,6 @@ public sealed class GovernanceBridgeClient
             : new GovernanceRequestFailureException(normalizedMessage, errorCode, errorItems);
     }
 
-    private static HttpRequestMessage BuildRequest(HttpMethod method, string baseUrl, string endpointPath, string? apiKey)
-    {
-        var normalizedBase = NormalizeBaseUrl(baseUrl);
-        var request = new HttpRequestMessage(method, $"{normalizedBase}{endpointPath}");
-        request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
-        var token = (apiKey ?? string.Empty).Trim();
-        if (!string.IsNullOrWhiteSpace(token))
-        {
-            request.Headers.Add("X-API-Key", token);
-        }
-
-        return request;
-    }
-
     private static string NormalizeBaseUrl(string baseUrl) => (baseUrl ?? string.Empty).Trim().TrimEnd('/');
 
-    private async Task<string> ResolveGovernanceRoutePrefixAsync(
-        string baseUrl,
-        string? apiKey,
-        string capability,
-        string? preferredOwnedPrefix = null,
-        CancellationToken cancellationToken = default)
-    {
-        var boundary = await GetGovernanceControlPlaneBoundaryAsync(baseUrl, apiKey, cancellationToken);
-        var expectedRoutePrefix = GovernanceCapabilitiesGenerated.ResolveRoutePrefix(capability, preferredOwnedPrefix);
-        if (string.IsNullOrWhiteSpace(expectedRoutePrefix))
-        {
-            throw new InvalidOperationException($"governance generated route prefix missing for capability: {capability}");
-        }
-        var surface = boundary.FindSurface(capability);
-        if (surface is null)
-        {
-            throw new InvalidOperationException($"governance boundary missing capability: {capability}");
-        }
-        if (!GovernanceCapabilitiesGenerated.CapabilityOwnsRoutePrefix(capability, expectedRoutePrefix))
-        {
-            throw new InvalidOperationException($"governance generated route prefix unsupported for capability: {capability}");
-        }
-        if (!SurfaceOwnsRoutePrefix(surface, expectedRoutePrefix))
-        {
-            throw new InvalidOperationException($"governance boundary route prefix drift for capability: {capability}; expected {expectedRoutePrefix}");
-        }
-        return expectedRoutePrefix;
-    }
-
-    private static bool SurfaceOwnsRoutePrefix(GovernanceSurfaceItem surface, string routePrefix)
-    {
-        var normalizedRoutePrefix = (routePrefix ?? string.Empty).Trim();
-        if (string.IsNullOrWhiteSpace(normalizedRoutePrefix))
-        {
-            return false;
-        }
-        if (string.Equals(surface.RoutePrefix, normalizedRoutePrefix, StringComparison.Ordinal))
-        {
-            return true;
-        }
-        return surface.OwnedRoutePrefixes.Any(prefix => string.Equals(prefix, normalizedRoutePrefix, StringComparison.Ordinal));
-    }
 }

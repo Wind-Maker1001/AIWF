@@ -106,49 +106,13 @@ public sealed partial class MainWindow
         WorkspaceCanvas.Children.Clear();
         _artifactNodes.Clear();
         _connections.Clear();
-        _inputNode = null;
-        _cleanNode = null;
-        _outputNode = null;
         _selectedNode = null;
         _multiSelectedNodes.Clear();
         _selectedConnection = null;
-        EnsureCoreCanvasWorkflowScaffold();
         UpdateAllConnections();
         ApplyNodeSelectionVisuals();
         UpdateConnectionVisuals();
         UpdateNodePropertyPanel();
-    }
-
-    private void EnsureCoreCanvasWorkflowScaffold()
-    {
-        foreach (var node in CanvasWorkflowScaffold.CreateDefaultNodes())
-        {
-            if (FindCanvasNodeByKey(node.NodeKey) is not null)
-            {
-                continue;
-            }
-
-            AddCanvasNode(
-                node.NodeKey,
-                node.Title,
-                node.Subtitle,
-                node.X,
-                node.Y,
-                isUserNode: node.IsUserNode,
-                isArtifactNode: node.IsArtifactNode);
-        }
-
-        foreach (var edge in CanvasWorkflowScaffold.CreateDefaultEdges())
-        {
-            var source = FindCanvasNodeByKey(edge.SourceKey);
-            var target = FindCanvasNodeByKey(edge.TargetKey);
-            if (source is null || target is null)
-            {
-                continue;
-            }
-
-            AddConnection(source, target, select: false, requestAutosave: false);
-        }
     }
 
     private Border? FindCanvasNodeByKey(string nodeKey)

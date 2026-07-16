@@ -13,15 +13,14 @@ public sealed record WorkflowDraftRunExecutionResult(
 
 public sealed class WorkflowDraftRunCoordinator
 {
-    private readonly WorkflowRunnerAdapter _runner;
+    private readonly IDesktopRuntimeFacade _runtime;
 
-    public WorkflowDraftRunCoordinator(WorkflowRunnerAdapter runner)
+    public WorkflowDraftRunCoordinator(IDesktopRuntimeFacade runtime)
     {
-        _runner = runner;
+        _runtime = runtime;
     }
 
     public async Task<WorkflowDraftRunExecutionResult> ExecuteAsync(
-        string accelUrl,
         string apiKey,
         string jobId,
         WorkflowGraphDocument document,
@@ -29,12 +28,7 @@ public sealed class WorkflowDraftRunCoordinator
     {
         var payload = BuildRequestPayload(jobId, document);
 
-        var httpResult = await _runner.PostJsonRawAsync(
-            accelUrl,
-            apiKey,
-            "/operators/workflow_draft_run_v1",
-            payload,
-            cancellationToken);
+        var httpResult = await _runtime.RunDraftAsync(payload, apiKey, cancellationToken);
 
         JsonNode? parsed = null;
         try

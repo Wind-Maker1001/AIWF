@@ -42,12 +42,12 @@ public sealed class WorkflowVersionAdminCoordinatorTests
                     }
                     """);
             }));
-            var coordinator = new WorkflowVersionAdminCoordinator(new GovernanceBridgeClient(http), cache);
+            var coordinator = new WorkflowVersionAdminCoordinator(RuntimeTestFacade.Create(http), cache);
 
-            var first = await coordinator.RefreshVersionsAsync("http://127.0.0.1:18081", "");
-            var second = await coordinator.RefreshVersionsAsync("http://127.0.0.1:18081", "");
+            var first = await coordinator.RefreshVersionsAsync("");
+            var second = await coordinator.RefreshVersionsAsync("");
 
-            Assert.Equal(3, calls);
+            Assert.Equal(2, calls);
             Assert.Single(first.Items);
             Assert.Single(second.Items);
             Assert.True(second.Stats.Sets >= 2);
@@ -106,10 +106,10 @@ public sealed class WorkflowVersionAdminCoordinatorTests
                     }
                     """);
             }));
-            var coordinator = new WorkflowVersionAdminCoordinator(new GovernanceBridgeClient(http), cache);
+            var coordinator = new WorkflowVersionAdminCoordinator(RuntimeTestFacade.Create(http), cache);
 
-            var first = await coordinator.CompareVersionsAsync("http://127.0.0.1:18081", "", "ver_a", "ver_b");
-            var second = await coordinator.CompareVersionsAsync("http://127.0.0.1:18081", "", "ver_a", "ver_b");
+            var first = await coordinator.CompareVersionsAsync("", "ver_a", "ver_b");
+            var second = await coordinator.CompareVersionsAsync("", "ver_a", "ver_b");
 
             Assert.Equal(1, compareCalls);
             Assert.NotNull(first.Result);
@@ -157,10 +157,10 @@ public sealed class WorkflowVersionAdminCoordinatorTests
                     }
                     """);
             }));
-            var coordinator = new WorkflowVersionAdminCoordinator(new GovernanceBridgeClient(http), cache);
+            var coordinator = new WorkflowVersionAdminCoordinator(RuntimeTestFacade.Create(http), cache);
 
-            var out1 = await coordinator.CompareVersionsAsync("http://127.0.0.1:18081", "", "ver_a", "ver_b");
-            var out2 = await coordinator.CompareVersionsAsync("http://127.0.0.1:18081", "", "ver_a", "ver_b");
+            var out1 = await coordinator.CompareVersionsAsync("", "ver_a", "ver_b");
+            var out2 = await coordinator.CompareVersionsAsync("", "ver_a", "ver_b");
 
             Assert.Null(out1.Result);
             Assert.Equal("workflow_graph_invalid", out1.ErrorCode);
@@ -196,7 +196,7 @@ public sealed class WorkflowVersionAdminCoordinatorTests
                 "governance_state_control_plane_owner": "glue-python",
                 "job_lifecycle_control_plane_owner": "base-java",
                 "operator_semantics_authority_owner": "accel-rust",
-                "workflow_authoring_surface_owner": "dify-desktop",
+                "workflow_authoring_surface_owner": "dify-native-winui",
                 "meta_route": "/governance/meta/control-plane",
                 "governance_surfaces": [
                   {

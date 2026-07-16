@@ -31,6 +31,9 @@ public sealed partial class MainWindow
     private void OnWindowClosed(object sender, WindowEventArgs args)
     {
         NativePerfRecorder.Mark("window_closed");
+        // The desktop process owns every sidecar. Shutdown is therefore part of
+        // the window-close transaction and must finish before the process exits.
+        _runtime.DisposeAsync().AsTask().GetAwaiter().GetResult();
         _isSpaceHeld = false;
         _isPointerPanningMode = false;
         if (_windowHandle == IntPtr.Zero || _previousWndProc == IntPtr.Zero)

@@ -22,33 +22,31 @@ public sealed record WorkflowAppPublishFormState(
 
 public sealed class WorkflowAppPublishCoordinator
 {
-    private readonly GovernanceBridgeClient _governanceClient;
+    private readonly IDesktopRuntimeFacade _runtime;
     private readonly WorkflowAppPublishPreflightCoordinator _preflightCoordinator;
     private readonly Func<DateTimeOffset> _now;
     private readonly Func<string> _randomHex;
 
     public WorkflowAppPublishCoordinator(
-        GovernanceBridgeClient governanceClient,
+        IDesktopRuntimeFacade runtime,
         WorkflowAppPublishPreflightCoordinator preflightCoordinator,
         Func<DateTimeOffset>? now = null,
         Func<string>? randomHex = null)
     {
-        _governanceClient = governanceClient;
+        _runtime = runtime;
         _preflightCoordinator = preflightCoordinator;
         _now = now ?? (() => DateTimeOffset.UtcNow);
         _randomHex = randomHex ?? (() => Guid.NewGuid().ToString("N")[..8]);
     }
 
     public async Task<IReadOnlyList<GovernanceWorkflowAppItem>> RefreshAppsAsync(
-        string baseUrl,
         string apiKey,
         CancellationToken cancellationToken = default)
     {
-        return await _governanceClient.ListWorkflowAppsAsync(baseUrl, apiKey, 120, cancellationToken);
+        return await _runtime.ListWorkflowAppsAsync(apiKey, 120, cancellationToken);
     }
 
     public async Task<WorkflowAppPublishResult> PublishAsync(
-        string baseUrl,
         string apiKey,
         WorkflowAppPublishSourceContext sourceContext,
         WorkflowAppPublishFormState formState,
@@ -88,16 +86,14 @@ public sealed class WorkflowAppPublishCoordinator
 
         try
         {
-            var savedVersion = await _governanceClient.SaveWorkflowVersionAsync(
-                baseUrl,
+            var savedVersion = await _runtime.SaveWorkflowVersionAsync(
                 apiKey,
                 versionId,
                 workflowId,
                 workflowName,
                 workflowDefinition,
                 cancellationToken);
-            var savedApp = await _governanceClient.SaveWorkflowAppAsync(
-                baseUrl,
+            var savedApp = await _runtime.SaveWorkflowAppAsync(
                 apiKey,
                 appId,
                 workflowName,
@@ -106,7 +102,7 @@ public sealed class WorkflowAppPublishCoordinator
                 formState.ParamsSchema,
                 formState.TemplatePolicyPreview,
                 cancellationToken);
-            var items = await RefreshAppsAsync(baseUrl, apiKey, cancellationToken);
+            var items = await RefreshAppsAsync(apiKey, cancellationToken);
             return new WorkflowAppPublishResult(
                 true,
                 savedApp,

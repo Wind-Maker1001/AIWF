@@ -68,14 +68,10 @@ from aiwf.flows.cleaning_runtime_support import (
     ensure_dirs as _ensure_dirs_impl_runtime,
     headers_from_params as _headers_from_params_impl_runtime,
     is_valid_parquet_file as _is_valid_parquet_file_impl_runtime,
-    post_json as _post_json_impl_runtime,
     sha256_file as _sha256_file_impl_runtime,
-    try_accel_cleaning as _try_accel_cleaning_impl_runtime,
     try_rust_transform_rows_v3 as _try_rust_transform_rows_v3_impl_runtime,
     utc_now_str as _utc_now_str_impl_runtime,
 )
-from aiwf.flows.cleaning_simple_rules import clean_rows_simple as _clean_rows_simple
-from aiwf.flows.cleaning_generic_rules import clean_rows_generic as _clean_rows_generic_external
 from aiwf.flows.cleaning_errors import (
     CleaningGuardrailError,
     guardrail_template_expected_profile,
@@ -108,30 +104,6 @@ def _headers_from_params(params: Dict[str, Any]) -> Dict[str, str]:
     return _headers_from_params_impl_runtime(params, env_api_key=os.getenv("AIWF_API_KEY"))
 
 
-def _post_json(url: str, body: Dict[str, Any], headers: Dict[str, str]) -> None:
-    return _post_json_impl_runtime(url, body, headers)
-
-
-def _try_accel_cleaning(
-    params: Dict[str, Any],
-    job_id: str,
-    step_id: str,
-    actor: str,
-    ruleset_version: str,
-    input_uri: Optional[str],
-    output_uri: Optional[str],
-) -> Dict[str, Any]:
-    return _try_accel_cleaning_impl_runtime(
-        params=params,
-        job_id=job_id,
-        step_id=step_id,
-        actor=actor,
-        ruleset_version=ruleset_version,
-        input_uri=input_uri,
-        output_uri=output_uri,
-    )
-
-
 def _try_rust_transform_rows_v3(raw_rows: List[Dict[str, Any]], params: Dict[str, Any]) -> Dict[str, Any]:
     return _try_rust_transform_rows_v3_impl_runtime(
         raw_rows,
@@ -162,7 +134,6 @@ def _base_step_start(
         output_uri=output_uri,
         params=params,
         headers=headers,
-        post_json_fn=_post_json,
     )
 
 
@@ -181,7 +152,6 @@ def _base_step_done(
         actor=actor,
         output_hash=output_hash,
         headers=headers,
-        post_json_fn=_post_json,
     )
 
 
@@ -200,7 +170,6 @@ def _base_step_fail(
         actor=actor,
         error=error,
         headers=headers,
-        post_json_fn=_post_json,
     )
 
 
@@ -347,9 +316,9 @@ def _prepare_cleaning_params(params: Dict[str, Any]) -> Dict[str, Any]:
         if canonical_profile:
             resolved["template_expected_profile"] = canonical_profile
     if "blank_output_expected" not in resolved:
-        resolved["blank_output_expected"] = False if (template_driven or bool(resolved.get("local_standalone"))) else True
+        resolved["blank_output_expected"] = False if template_driven else True
     if "profile_mismatch_action" not in resolved:
-        resolved["profile_mismatch_action"] = "block" if (template_driven or bool(resolved.get("local_standalone"))) else "warn"
+        resolved["profile_mismatch_action"] = "block" if template_driven else "warn"
     return resolved
 
 
@@ -493,176 +462,9 @@ def _runtime_header_mapping(
     )
 
 
-def _cleaning_rust_v2_strategy(params: Dict[str, Any]) -> Dict[str, str]:
-    env_mode = str(os.getenv("AIWF_CLEANING_RUST_V2_MODE", "off") or "off").strip().lower()
-    if env_mode not in {"off", "shadow", "default"}:
-        env_mode = "off"
-    if bool(params.get("local_standalone")):
-        env_mode = "default"
-    rules = _rules_dict(params)
-    if "use_rust_v2" in rules:
-        enabled = _to_bool(rules.get("use_rust_v2"), default=False)
-        decision = "force_rust" if enabled else "force_python"
-        return {
-            "decision": decision,
-            "mode": "explicit",
-            "requested_mode": env_mode,
-            "effective_mode": decision,
-        }
-    if "use_rust_v2" in params:
-        enabled = _to_bool(params.get("use_rust_v2"), default=False)
-        decision = "force_rust" if enabled else "force_python"
-        return {
-            "decision": decision,
-            "mode": "explicit",
-            "requested_mode": env_mode,
-            "effective_mode": decision,
-        }
-    return {
-        "decision": env_mode,
-        "mode": env_mode,
-        "requested_mode": env_mode,
-        "effective_mode": env_mode,
-    }
-
-
-def _allow_python_legacy_fallback(params: Dict[str, Any]) -> bool:
-    rules = _rules_dict(params)
-    if "allow_python_legacy_fallback" in rules:
-        return _to_bool(rules.get("allow_python_legacy_fallback"), default=False)
-    if "allow_python_legacy_fallback" in params:
-        return _to_bool(params.get("allow_python_legacy_fallback"), default=False)
-    return _to_bool(os.getenv("AIWF_CLEANING_RUST_V2_ALLOW_PYTHON_LEGACY_FALLBACK", "false"), default=False)
-
-
-def _shadow_compare_result(
-    *,
-    status: str,
-    matched: bool,
-    mismatches: List[str],
-    skipped_reason: str = "",
-) -> Dict[str, Any]:
-    return {
-        "status": status,
-        "matched": matched,
-        "mismatch_count": len(mismatches),
-        "mismatches": list(mismatches),
-        "skipped_reason": skipped_reason,
-        "compare_fields": ["rows", "quality", "reason_counts"],
-    }
-
-
-def _stable_rows_for_compare(rows: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-    def normalize(value: Any) -> Any:
-        if isinstance(value, dict):
-            out: Dict[str, Any] = {}
-            for key, inner in value.items():
-                normalized_inner = normalize(inner)
-                if normalized_inner is None:
-                    continue
-                out[str(key)] = normalized_inner
-            return out
-        if isinstance(value, list):
-            return [normalize(item) for item in value]
-        return value
-
-    return sorted(
-        [normalize(dict(item or {})) for item in rows],
-        key=lambda item: json.dumps(item, ensure_ascii=False, sort_keys=True),
-    )
-
-
-def _quality_compare_view(quality: Dict[str, Any]) -> Dict[str, Any]:
-    out: Dict[str, Any] = {}
-    for key in [
-        "input_rows",
-        "output_rows",
-        "invalid_rows",
-        "filtered_rows",
-        "duplicate_rows_removed",
-        "required_missing_ratio",
-    ]:
-        if key in quality:
-            out[key] = quality.get(key)
-    return out
-
-
-def _python_reason_counts(quality: Dict[str, Any]) -> Dict[str, int]:
-    rule_hits = quality.get("rule_hits") if isinstance(quality.get("rule_hits"), dict) else {}
-    return {
-        "invalid_object": 0,
-        "cast_failed": int(rule_hits.get("cast_failed", 0)),
-        "required_missing": int(rule_hits.get("required_failed", 0)) + int(rule_hits.get("invalid_id", 0)) + int(rule_hits.get("invalid_amount", 0)),
-        "filter_rejected": int(rule_hits.get("filtered_rules", 0)) + int(rule_hits.get("filtered_negative", 0)) + int(rule_hits.get("filtered_min_amount", 0)) + int(rule_hits.get("filtered_max_amount", 0)),
-        "duplicate_removed": int(rule_hits.get("deduplicate_removed", quality.get("duplicate_rows_removed", 0) or 0)),
-    }
-
-
-def _reason_counts_from_audit(execution_audit: Dict[str, Any], fallback_quality: Dict[str, Any]) -> Dict[str, int]:
-    counts = execution_audit.get("reason_counts") if isinstance(execution_audit.get("reason_counts"), dict) else None
-    if isinstance(counts, dict):
-        return {str(key): int(value or 0) for key, value in counts.items()}
-    return _python_reason_counts(fallback_quality)
-
-
-def _reason_samples_structurally_valid(execution_audit: Dict[str, Any]) -> Tuple[bool, List[str]]:
-    errors: List[str] = []
-    reason_counts = _reason_counts_from_audit(execution_audit, {})
-    samples = execution_audit.get("reason_samples") if isinstance(execution_audit.get("reason_samples"), dict) else {}
-    sample_limit = (
-        execution_audit.get("limits", {}).get("sample_limit")
-        if isinstance(execution_audit.get("limits"), dict)
-        else None
-    )
-    for key in sorted(reason_counts.keys()):
-        if key not in samples:
-            errors.append(f"reason_samples missing key {key}")
-            continue
-        items = samples.get(key)
-        if not isinstance(items, list):
-            errors.append(f"reason_samples[{key}] must be array")
-            continue
-        if sample_limit is not None and len(items) > int(sample_limit):
-            errors.append(f"reason_samples[{key}] exceeds sample_limit")
-        if reason_counts.get(key, 0) < len(items):
-            errors.append(f"reason_samples[{key}] larger than reason_counts[{key}]")
-    return len(errors) == 0, errors
-
-
-def _compare_python_and_rust_cleaning(
-    *,
-    python_rows: List[Dict[str, Any]],
-    python_quality: Dict[str, Any],
-    python_execution_audit: Dict[str, Any],
-    rust_rows: List[Dict[str, Any]],
-    rust_quality: Dict[str, Any],
-    rust_execution_audit: Dict[str, Any],
-) -> Dict[str, Any]:
-    mismatches: List[str] = []
-    if _stable_rows_for_compare(python_rows) != _stable_rows_for_compare(rust_rows):
-        mismatches.append("rows mismatch")
-    python_quality_view = _quality_compare_view(python_quality)
-    rust_quality_view = _quality_compare_view(rust_quality)
-    if python_quality_view != rust_quality_view:
-        mismatches.append(f"quality mismatch: python={python_quality_view} rust={rust_quality_view}")
-    python_reason_counts = _reason_counts_from_audit(python_execution_audit, python_quality)
-    rust_reason_counts = _reason_counts_from_audit(rust_execution_audit, rust_quality)
-    if python_reason_counts != rust_reason_counts:
-        mismatches.append(f"reason_counts mismatch: python={python_reason_counts} rust={rust_reason_counts}")
-    valid_samples, sample_errors = _reason_samples_structurally_valid(rust_execution_audit)
-    if not valid_samples:
-        mismatches.extend(sample_errors)
-    if mismatches:
-        return _shadow_compare_result(status="mismatched", matched=False, mismatches=mismatches)
-    return _shadow_compare_result(status="matched", matched=True, mismatches=[])
-
-
 def _clean_rows(raw_rows: List[Dict[str, Any]], params: Dict[str, Any]) -> Dict[str, Any]:
     params = _prepare_cleaning_params(params)
     compiled_spec = compile_cleaning_params_to_spec(params)
-    strategy = _cleaning_rust_v2_strategy(params)
-    allow_python_legacy_fallback = _allow_python_legacy_fallback(params)
-    verify_on_default = bool(params.get("local_standalone")) or _to_bool(os.getenv("AIWF_CLEANING_RUST_V2_VERIFY_ON_DEFAULT", "false"), default=False)
     quality_rule_set_provenance = params.get("_quality_rule_set_provenance") if isinstance(params.get("_quality_rule_set_provenance"), dict) else {}
     profile_analysis = _profile_analysis(raw_rows, params)
     runtime_header_mapping = _runtime_header_mapping(raw_rows, params, profile_analysis)
@@ -693,9 +495,7 @@ def _clean_rows(raw_rows: List[Dict[str, Any]], params: Dict[str, Any]) -> Dict[
         )
 
     def apply_execution_metadata(out: Dict[str, Any]) -> Dict[str, Any]:
-        out["requested_rust_v2_mode"] = str(strategy.get("requested_mode") or "")
-        out["effective_rust_v2_mode"] = str(strategy.get("effective_mode") or "")
-        out["verify_on_default"] = bool(verify_on_default)
+        out["execution_authority"] = "rust"
         out["profile_analysis"] = dict(profile_analysis)
         return out
 
@@ -744,87 +544,7 @@ def _clean_rows(raw_rows: List[Dict[str, Any]], params: Dict[str, Any]) -> Dict[
         out["review_analysis"] = review_analysis
         return out
 
-    def build_python_result(
-        *,
-        rust_error: str = "",
-        shadow_compare: Optional[Dict[str, Any]] = None,
-        skipped_reason: str = "mode_off",
-    ) -> Dict[str, Any]:
-        out = _clean_rows_simple(
-            raw_rows,
-            params,
-            hooks={
-                "is_generic_rules_enabled": _is_generic_rules_enabled,
-                "clean_rows_generic": _clean_rows_generic,
-                "to_int": _to_int,
-                "to_bool": _to_bool,
-                "rule_param": _rule_param,
-                "rules_dict": _rules_dict,
-                "to_decimal": _to_decimal,
-                "normalize_key": _normalize_key,
-                "quantize_decimal": _quantize_decimal,
-            },
-        )
-        q = dict(out.get("quality") or {})
-        q["cleaning_spec_version"] = CLEANING_SPEC_V2_VERSION
-        q["rust_v2_used"] = False
-        if quality_rule_set_provenance:
-            q["quality_rule_set_id"] = str(quality_rule_set_provenance.get("resolved_id") or params.get("quality_rule_set_id") or "")
-        if rust_error:
-            q["rust_v2_error"] = rust_error
-        out["quality"] = q
-        reason_samples = out.get("reason_samples") if isinstance(out.get("reason_samples"), dict) else {}
-        out["cleaning_spec"] = compiled_spec
-        out["execution_mode"] = "python_legacy"
-        out["execution_audit"] = {
-            "schema": "python_cleaning.audit.v1",
-            "operator": "python_clean_rows",
-            "rule_hits": dict(q.get("rule_hits") or {}),
-            "reason_counts": _python_reason_counts(q),
-            "reason_samples": reason_samples or {
-                "invalid_object": [],
-                "cast_failed": [],
-                "required_missing": [],
-                "filter_rejected": [],
-                "duplicate_removed": [],
-            },
-            "rust_v2_error": rust_error,
-        }
-        out["row_transform_engine"] = "python"
-        out["postprocess_engine"] = "none"
-        out["quality_gate_engine"] = "python"
-        out["materialization_engine"] = "python"
-        out["legacy_cleaning_operator_used"] = False
-        out["stage_provenance"] = [
-            {"stage": "row_transform", "engine": "python"},
-            {"stage": "quality_gate", "engine": "python"},
-            {"stage": "materialize", "engine": "python"},
-        ]
-        if quality_rule_set_provenance:
-            out["execution_audit"]["quality_rule_set_provenance"] = dict(quality_rule_set_provenance)
-        if strategy["decision"] == "force_python":
-            out["eligibility_reason"] = "forced_python"
-        elif rust_error:
-            out["eligibility_reason"] = "rust_v2_error"
-        elif strategy["decision"] == "off":
-            out["eligibility_reason"] = "mode_off"
-        else:
-            out["eligibility_reason"] = "eligible"
-        out["shadow_compare"] = shadow_compare or _shadow_compare_result(
-            status="skipped",
-            matched=False,
-            mismatches=[],
-            skipped_reason=skipped_reason,
-        )
-        return attach_review_analysis(apply_execution_metadata(out))
-
-    def build_rust_result(
-        rust_v2: Dict[str, Any],
-        *,
-        shadow_compare: Optional[Dict[str, Any]] = None,
-        skipped_reason: str = "default_without_verify",
-        eligibility_reason: str = "eligible",
-    ) -> Dict[str, Any]:
+    def build_rust_result(rust_v2: Dict[str, Any]) -> Dict[str, Any]:
         quality = dict(rust_v2["quality"])
         quality["cleaning_spec_version"] = CLEANING_SPEC_V2_VERSION
         if quality_rule_set_provenance:
@@ -843,146 +563,26 @@ def _clean_rows(raw_rows: List[Dict[str, Any]], params: Dict[str, Any]) -> Dict[
             "cleaning_spec": compiled_spec,
             "execution_mode": "rust_v2",
             "execution_audit": execution_audit,
-            "eligibility_reason": eligibility_reason,
+            "eligibility_reason": "rust_authoritative",
             "row_transform_engine": str((rust_v2.get("response") or {}).get("operator") or "transform_rows_v3"),
             "postprocess_engine": "none",
             "quality_gate_engine": str((rust_v2.get("response") or {}).get("operator") or "transform_rows_v3"),
             "materialization_engine": "python",
-            "legacy_cleaning_operator_used": False,
             "stage_provenance": [
                 {"stage": "row_transform", "engine": str((rust_v2.get("response") or {}).get("operator") or "transform_rows_v3")},
                 {"stage": "quality_gate", "engine": str((rust_v2.get("response") or {}).get("operator") or "transform_rows_v3")},
                 {"stage": "materialize", "engine": "python"},
             ],
-            "shadow_compare": shadow_compare or _shadow_compare_result(
-                status="skipped",
-                matched=False,
-                mismatches=[],
-                skipped_reason=skipped_reason,
-            ),
         }))
 
-    def raise_rust_default_failure(*, rust_error: str, shadow_compare: Optional[Dict[str, Any]] = None) -> None:
-        compare_status = ""
-        compare_details = ""
-        if isinstance(shadow_compare, dict):
-            compare_status = str(shadow_compare.get("status") or "")
-            mismatches = shadow_compare.get("mismatches") if isinstance(shadow_compare.get("mismatches"), list) else []
-            compare_details = ", ".join(str(item) for item in mismatches if str(item).strip())
+    def raise_rust_default_failure(*, rust_error: str) -> None:
         reason = str(rust_error or "rust_v2_error").strip() or "rust_v2_error"
-        message = (
-            "rust_v2 default execution failed without python legacy fallback: "
-            f"requested_mode={strategy.get('requested_mode') or ''}, "
-            f"effective_mode={strategy.get('effective_mode') or ''}, "
-            f"verify_on_default={verify_on_default}, "
-            f"reason={reason}"
-        )
-        if compare_status:
-            message += f", shadow_compare_status={compare_status}"
-        if compare_details:
-            message += f", shadow_compare_mismatches={compare_details}"
-        raise RuntimeError(message)
-
-    if strategy["decision"] == "force_python":
-        return build_python_result(skipped_reason="forced_python")
-
-    if strategy["decision"] == "off":
-        return build_python_result(skipped_reason="mode_off")
+        raise RuntimeError(f"Rust executable semantics unavailable: {reason}")
 
     rust_v2 = _try_rust_transform_rows_v3(raw_rows, params)
-
-    if strategy["decision"] == "force_rust":
-        if rust_v2.get("ok"):
-            return build_rust_result(rust_v2, skipped_reason="explicit_force_rust")
-        force_rust_shadow_compare = _shadow_compare_result(
-            status="rust_error",
-            matched=False,
-            mismatches=[str(rust_v2.get("error") or "rust_v2_error")],
-        )
-        if allow_python_legacy_fallback:
-            return build_python_result(
-                rust_error=str(rust_v2.get("error") or ""),
-                shadow_compare=force_rust_shadow_compare,
-            )
-        raise_rust_default_failure(
-            rust_error=str(rust_v2.get("error") or ""),
-            shadow_compare=force_rust_shadow_compare,
-        )
-
-    if strategy["decision"] == "shadow":
-        python_result = build_python_result(skipped_reason="shadow_not_attempted")
-        if rust_v2.get("ok"):
-            python_result["shadow_compare"] = _compare_python_and_rust_cleaning(
-                python_rows=python_result["rows"],
-                python_quality=python_result["quality"],
-                python_execution_audit=python_result["execution_audit"],
-                rust_rows=rust_v2["rows"],
-                rust_quality=dict(rust_v2.get("quality") or {}),
-                rust_execution_audit=rust_v2.get("audit") if isinstance(rust_v2.get("audit"), dict) else {},
-            )
-            return python_result
-        python_result["shadow_compare"] = _shadow_compare_result(
-            status="rust_error",
-            matched=False,
-            mismatches=[str(rust_v2.get("error") or "rust_v2_error")],
-        )
-        python_result["eligibility_reason"] = "rust_v2_error"
-        return python_result
-
-    if strategy["decision"] == "default":
-        if rust_v2.get("ok"):
-            if verify_on_default:
-                python_result = build_python_result(skipped_reason="default_verify_baseline")
-                shadow_compare = _compare_python_and_rust_cleaning(
-                    python_rows=python_result["rows"],
-                    python_quality=python_result["quality"],
-                    python_execution_audit=python_result["execution_audit"],
-                    rust_rows=rust_v2["rows"],
-                    rust_quality=dict(rust_v2.get("quality") or {}),
-                    rust_execution_audit=rust_v2.get("audit") if isinstance(rust_v2.get("audit"), dict) else {},
-                )
-                if shadow_compare.get("status") == "matched":
-                    return build_rust_result(rust_v2, shadow_compare=shadow_compare, skipped_reason="")
-                if allow_python_legacy_fallback:
-                    python_result["shadow_compare"] = shadow_compare
-                    python_result["eligibility_reason"] = "shadow_compare_mismatch"
-                    return python_result
-                return build_rust_result(
-                    rust_v2,
-                    shadow_compare=shadow_compare,
-                    skipped_reason="",
-                    eligibility_reason="shadow_compare_mismatch_observed",
-                )
-            return build_rust_result(rust_v2, skipped_reason="default_without_verify")
-        default_shadow_compare = _shadow_compare_result(
-            status="rust_error",
-            matched=False,
-            mismatches=[str(rust_v2.get("error") or "rust_v2_error")],
-        )
-        if allow_python_legacy_fallback:
-            return build_python_result(
-                rust_error=str(rust_v2.get("error") or ""),
-                shadow_compare=default_shadow_compare,
-            )
-        raise_rust_default_failure(
-            rust_error=str(rust_v2.get("error") or ""),
-            shadow_compare=default_shadow_compare,
-        )
-
-    return build_python_result(skipped_reason="mode_off")
-
-
-def _clean_rows_generic(raw_rows: List[Dict[str, Any]], params: Dict[str, Any]) -> Dict[str, Any]:
-    return _clean_rows_generic_external(
-        raw_rows,
-        params,
-        hooks={
-            "rules_dict": _rules_dict,
-            "to_bool": _to_bool,
-            "to_int": _to_int,
-            "to_float": _to_float,
-        },
-    )
+    if rust_v2.get("ok"):
+        return build_rust_result(rust_v2)
+    raise_rust_default_failure(rust_error=str(rust_v2.get("error") or "rust runtime unavailable"))
 
 
 def _build_profile(rows: List[Dict[str, Any]], quality: Dict[str, Any], source: str) -> Dict[str, Any]:
@@ -1101,11 +701,8 @@ def run_cleaning(
             "_prepare_cleaning_params": _prepare_cleaning_params,
             "_load_raw_rows": _load_raw_rows,
             "_clean_rows": _clean_rows,
-            "_rules_dict": _rules_dict,
             "_to_bool": _to_bool,
             "_rule_param": _rule_param,
-            "_is_generic_rules_enabled": _is_generic_rules_enabled,
-            "_try_accel_cleaning": _try_accel_cleaning,
             "_is_valid_parquet_file": _is_valid_parquet_file,
             "_office_rows_subset": _office_rows_subset,
             "_build_profile": _build_profile,

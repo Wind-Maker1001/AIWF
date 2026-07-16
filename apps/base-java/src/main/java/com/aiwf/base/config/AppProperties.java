@@ -11,6 +11,10 @@ import org.springframework.validation.annotation.Validated;
 @ConfigurationProperties(prefix = "aiwf")
 public class AppProperties {
     @NotBlank
+    private String releaseVersion = "0.1.0";
+    @NotBlank
+    private String contractVersion = "workflow.v1";
+    @NotBlank
     private String root;
     @NotBlank
     private String bus;
@@ -26,8 +30,6 @@ public class AppProperties {
     @Min(1)
     private int glueReadTimeoutMs = 30000;
     @Min(1)
-    private int glueRunMaxAttempts = 1;
-    @Min(1)
     private int glueHealthMaxAttempts = 3;
     @PositiveOrZero
     private long glueRetryDelayMs = 250L;
@@ -35,6 +37,12 @@ public class AppProperties {
     private int accelConnectTimeoutMs = 3000;
     @Min(1)
     private int accelReadTimeoutMs = 30000;
+
+    public String getReleaseVersion() { return releaseVersion; }
+    public void setReleaseVersion(String releaseVersion) { this.releaseVersion = releaseVersion; }
+
+    public String getContractVersion() { return contractVersion; }
+    public void setContractVersion(String contractVersion) { this.contractVersion = contractVersion; }
 
     public String getRoot() { return root; }
     public void setRoot(String root) { this.root = root; }
@@ -59,9 +67,6 @@ public class AppProperties {
 
     public int getGlueReadTimeoutMs() { return glueReadTimeoutMs; }
     public void setGlueReadTimeoutMs(int glueReadTimeoutMs) { this.glueReadTimeoutMs = glueReadTimeoutMs; }
-
-    public int getGlueRunMaxAttempts() { return glueRunMaxAttempts; }
-    public void setGlueRunMaxAttempts(int glueRunMaxAttempts) { this.glueRunMaxAttempts = glueRunMaxAttempts; }
 
     public int getGlueHealthMaxAttempts() { return glueHealthMaxAttempts; }
     public void setGlueHealthMaxAttempts(int glueHealthMaxAttempts) { this.glueHealthMaxAttempts = glueHealthMaxAttempts; }

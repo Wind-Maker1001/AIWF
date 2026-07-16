@@ -1,8 +1,7 @@
 using System.Net;
-using System.Net.Http.Headers;
-using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using AIWF.Native.Runtime.Generated;
 
 namespace AIWF.Native.Runtime;
 
@@ -13,11 +12,15 @@ public sealed record WorkflowHttpResult(
 
 public sealed class WorkflowRunnerAdapter
 {
-    private readonly HttpClient _http;
+    private readonly AccelRustApiClient _accel;
+    private readonly GluePythonApiClient _glue;
+    private readonly BaseJavaApiClient _base;
 
     public WorkflowRunnerAdapter(HttpClient http)
     {
-        _http = http;
+        _accel = new AccelRustApiClient(http);
+        _glue = new GluePythonApiClient(http);
+        _base = new BaseJavaApiClient(http);
     }
 
     public async Task<WorkflowHttpResult> CheckHealthAsync(
@@ -25,27 +28,7 @@ public sealed class WorkflowRunnerAdapter
         string? apiKey,
         CancellationToken cancellationToken = default)
     {
-        using var request = BuildRequest(HttpMethod.Get, baseUrl, "/health", apiKey);
-        using var response = await _http.SendAsync(request, cancellationToken);
-        var body = await response.Content.ReadAsStringAsync(cancellationToken);
-        return new WorkflowHttpResult(response.StatusCode, response.IsSuccessStatusCode, body);
-    }
-
-    public async Task<WorkflowHttpResult> RunFlowAsync(
-        string baseUrl,
-        string? apiKey,
-        string jobId,
-        string flow,
-        JsonObject payload,
-        CancellationToken cancellationToken = default)
-    {
-        var encodedJobId = Uri.EscapeDataString(jobId.Trim());
-        var encodedFlow = Uri.EscapeDataString(flow.Trim());
-        using var request = BuildRequest(HttpMethod.Post, baseUrl, $"/jobs/{encodedJobId}/run/{encodedFlow}", apiKey);
-        request.Content = new StringContent(payload.ToJsonString(), Encoding.UTF8, "application/json");
-        using var response = await _http.SendAsync(request, cancellationToken);
-        var body = await response.Content.ReadAsStringAsync(cancellationToken);
-        return new WorkflowHttpResult(response.StatusCode, response.IsSuccessStatusCode, body);
+        return From(await _glue.HealthAsync(baseUrl, apiKey, cancellationToken: cancellationToken));
     }
 
     public async Task<WorkflowHttpResult> RunWorkflowReferenceAsync(
@@ -55,12 +38,12 @@ public sealed class WorkflowRunnerAdapter
         JsonObject payload,
         CancellationToken cancellationToken = default)
     {
-        var encodedJobId = Uri.EscapeDataString(jobId.Trim());
-        using var request = BuildRequest(HttpMethod.Post, baseUrl, $"/api/v1/jobs/{encodedJobId}/run-reference", apiKey);
-        request.Content = new StringContent(payload.ToJsonString(), Encoding.UTF8, "application/json");
-        using var response = await _http.SendAsync(request, cancellationToken);
-        var body = await response.Content.ReadAsStringAsync(cancellationToken);
-        return new WorkflowHttpResult(response.StatusCode, response.IsSuccessStatusCode, body);
+        return From(await _base.RunLifecycleWorkflowReferenceAsync(
+            baseUrl,
+            apiKey,
+            payload,
+            pathParameters: new Dictionary<string, string> { ["jobId"] = jobId.Trim() },
+            cancellationToken: cancellationToken));
     }
 
     public async Task<JsonObject> PrecheckCleaningAsync(
@@ -69,34 +52,85 @@ public sealed class WorkflowRunnerAdapter
         JsonObject payload,
         CancellationToken cancellationToken = default)
     {
-        return await PostJsonAsync(baseUrl, apiKey, "/cleaning/precheck", payload, cancellationToken);
+        return ParseRequiredJsonObject(From(await _glue.CleaningPrecheckAsync(
+            baseUrl,
+            apiKey,
+            payload,
+            cancellationToken: cancellationToken)));
     }
 
-    public async Task<WorkflowHttpResult> PostJsonRawAsync(
+    public Task<WorkflowHttpResult> ValidateWorkflowContractV1RawAsync(
         string baseUrl,
         string? apiKey,
-        string endpointPath,
+        JsonNode payload,
+        CancellationToken cancellationToken = default) =>
+        _accel.ValidateWorkflowContractV1Async(baseUrl, apiKey, payload, cancellationToken: cancellationToken);
+
+    public Task<WorkflowHttpResult> RunWorkflowDraftV1Async(
+        string baseUrl,
+        string? apiKey,
+        JsonNode payload,
+        CancellationToken cancellationToken = default) =>
+        _accel.RunWorkflowDraftV1Async(baseUrl, apiKey, payload, cancellationToken: cancellationToken);
+
+    public Task<WorkflowHttpResult> RunWorkflowReferenceV1Async(
+        string baseUrl,
+        string? apiKey,
+        JsonNode payload,
+        CancellationToken cancellationToken = default) =>
+        _accel.RunWorkflowReferenceV1Async(baseUrl, apiKey, payload, cancellationToken: cancellationToken);
+
+    public async Task<JsonObject> ValidateWorkflowContractV1Async(
+        string baseUrl,
+        string? apiKey,
         JsonNode payload,
         CancellationToken cancellationToken = default)
     {
-        using var request = BuildRequest(HttpMethod.Post, baseUrl, endpointPath, apiKey);
-        request.Content = new StringContent(
-            payload.ToJsonString(),
-            Encoding.UTF8,
-            "application/json");
-        using var response = await _http.SendAsync(request, cancellationToken);
-        var body = await response.Content.ReadAsStringAsync(cancellationToken);
-        return new WorkflowHttpResult(response.StatusCode, response.IsSuccessStatusCode, body);
+        var result = await ValidateWorkflowContractV1RawAsync(baseUrl, apiKey, payload, cancellationToken);
+        return ParseRequiredJsonObject(result);
     }
 
-    public async Task<JsonObject> PostJsonAsync(
+    public async Task<JsonObject> DataSourceBrowserV1Async(
         string baseUrl,
         string? apiKey,
-        string endpointPath,
         JsonNode payload,
         CancellationToken cancellationToken = default)
     {
-        var result = await PostJsonRawAsync(baseUrl, apiKey, endpointPath, payload, cancellationToken);
+        return ParseRequiredJsonObject(await _accel.DataSourceBrowserV1Async(
+            baseUrl,
+            apiKey,
+            payload,
+            cancellationToken: cancellationToken));
+    }
+
+    public async Task<JsonObject> LoadRowsV3Async(
+        string baseUrl,
+        string? apiKey,
+        JsonNode payload,
+        CancellationToken cancellationToken = default)
+    {
+        return ParseRequiredJsonObject(await _accel.LoadRowsV3Async(
+            baseUrl,
+            apiKey,
+            payload,
+            cancellationToken: cancellationToken));
+    }
+
+    public async Task<JsonObject> RuntimeStatsV1Async(
+        string baseUrl,
+        string? apiKey,
+        JsonNode payload,
+        CancellationToken cancellationToken = default)
+    {
+        return ParseRequiredJsonObject(await _accel.RuntimeStatsV1Async(
+            baseUrl,
+            apiKey,
+            payload,
+            cancellationToken: cancellationToken));
+    }
+
+    private static JsonObject ParseRequiredJsonObject(WorkflowHttpResult result)
+    {
         JsonNode? parsed = null;
         try
         {
@@ -121,17 +155,9 @@ public sealed class WorkflowRunnerAdapter
         return root;
     }
 
-    private static HttpRequestMessage BuildRequest(HttpMethod method, string baseUrl, string endpointPath, string? apiKey)
-    {
-        var normalizedBase = (baseUrl ?? string.Empty).Trim().TrimEnd('/');
-        var request = new HttpRequestMessage(method, $"{normalizedBase}{endpointPath}");
-        request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
-        var token = (apiKey ?? string.Empty).Trim();
-        if (!string.IsNullOrWhiteSpace(token))
-        {
-            request.Headers.Add("X-API-Key", token);
-        }
+    private static WorkflowHttpResult From(GluePythonApiResponse response) =>
+        new(response.StatusCode, response.IsSuccessStatusCode, response.Body);
 
-        return request;
-    }
+    private static WorkflowHttpResult From(BaseJavaApiResponse response) =>
+        new(response.StatusCode, response.IsSuccessStatusCode, response.Body);
 }

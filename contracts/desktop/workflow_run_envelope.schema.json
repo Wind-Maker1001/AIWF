@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aiwf/desktop/workflow_run_envelope.schema.json",
+  "title": "AIWF Desktop Workflow Run Envelope",
+  "description": "Private JSONL persistence envelope for canonical draft and reference runs.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "run_id",
+    "workflow_id",
+    "status",
+    "ok",
+    "ts",
+    "run_request_kind",
+    "version_id",
+    "published_version_id",
+    "workflow_definition_source",
+    "payload",
+    "result"
+  ],
+  "properties": {
+    "schema_version": { "const": "desktop.workflow_run_envelope.v1" },
+    "run_id": { "type": "string", "minLength": 1 },
+    "workflow_id": { "type": "string" },
+    "status": { "type": "string" },
+    "ok": { "type": "boolean" },
+    "ts": { "type": "string", "minLength": 1 },
+    "run_request_kind": { "enum": ["draft", "reference"] },
+    "version_id": { "type": "string" },
+    "published_version_id": { "type": "string" },
+    "workflow_definition_source": { "type": "string" },
+    "payload": { "type": "object" },
+    "result": { "type": "object" },
+    "migration_source": { "const": "electron_to_winui.v1" }
+  },
+  "additionalProperties": false
+}

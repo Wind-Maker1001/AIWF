@@ -45,10 +45,6 @@ public sealed partial class MainWindow
                 MarkCanvasSnapshotRestoreSatisfied();
                 RequestCanvasAutosave();
             }
-
-            SetCanvasNodeSubtitle(_inputNode, state.InputNodeSubtitle);
-            SetCanvasNodeSubtitle(_cleanNode, state.CleanNodeSubtitle);
-            SetCanvasNodeSubtitle(_outputNode, state.OutputNodeSubtitle);
         }
 
         ApplyResultPanelState(state.PanelState);

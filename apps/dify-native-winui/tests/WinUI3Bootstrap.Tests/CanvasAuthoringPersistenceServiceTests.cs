@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using AIWF.Native.CanvasRuntime;
 using AIWF.Native.Runtime;
 using Xunit;
@@ -21,7 +22,7 @@ public sealed class CanvasAuthoringPersistenceServiceTests
         {
             var service = new CanvasAuthoringPersistenceService(
                 Path.Combine(root, "canvas-workflow.json"),
-                Path.Combine(root, "canvas-workflow.graph.json"));
+                Path.Combine(root, "canvas-workflow.workflow.json"));
             var snapshot = new CanvasSnapshot
             {
                 CanvasWidth = 3200,
@@ -80,7 +81,7 @@ public sealed class CanvasAuthoringPersistenceServiceTests
         {
             var service = new CanvasAuthoringPersistenceService(
                 Path.Combine(root, "canvas-workflow.json"),
-                Path.Combine(root, "canvas-workflow.graph.json"));
+                Path.Combine(root, "canvas-workflow.workflow.json"));
             var snapshot = new CanvasSnapshot
             {
                 CanvasWidth = 100,
@@ -102,16 +103,16 @@ public sealed class CanvasAuthoringPersistenceServiceTests
     }
 
     [Fact]
-    public void SaveWorkflowGraph_RoundTripsAndDeletesSidecar()
+    public void SaveWorkflowDefinition_RoundTripsCanonicalEnvelopeAndDeletesSidecar()
     {
         var root = Path.Combine(Path.GetTempPath(), $"aiwf-canvas-persist-{Guid.NewGuid():N}");
         Directory.CreateDirectory(root);
         try
         {
-            var graphPath = Path.Combine(root, "canvas-workflow.graph.json");
+            var workflowPath = Path.Combine(root, "canvas-workflow.workflow.json");
             var service = new CanvasAuthoringPersistenceService(
                 Path.Combine(root, "canvas-workflow.json"),
-                graphPath);
+                workflowPath);
             var document = new WorkflowGraphDocument(
                 "wf_sidecar",
                 "1.0.0",
@@ -134,15 +135,53 @@ public sealed class CanvasAuthoringPersistenceServiceTests
                 WorkflowGraphViewportDocument.Default,
                 WorkflowGraphSelectionDocument.Empty);
 
-            service.SaveWorkflowGraph(document, JsonOptions);
-            var loaded = service.LoadWorkflowGraph(JsonOptions);
+            service.SaveWorkflowDefinition(document, JsonOptions);
+            var persisted = JsonNode.Parse(File.ReadAllText(workflowPath))!.AsObject();
+            Assert.Equal(
+                CanvasAuthoringPersistenceService.WorkflowAuthoringSchemaVersion,
+                persisted["schema_version"]!.GetValue<string>());
+            Assert.NotNull(persisted["workflow_definition"]);
+            Assert.False(persisted.ContainsKey("graph"));
+            Assert.False(persisted.ContainsKey("workflow"));
+
+            var loaded = service.LoadWorkflowDefinition(JsonOptions);
             Assert.NotNull(loaded);
             Assert.Equal("wf_sidecar", loaded!.WorkflowId);
-            Assert.True(File.Exists(graphPath));
+            Assert.Equal("load_rows_v3", loaded.Nodes[0].Type);
+            Assert.Equal("D:/demo.db", loaded.Nodes[0].Config!["source"]!.GetValue<string>());
+            Assert.True(File.Exists(workflowPath));
 
-            service.SaveWorkflowGraph(null, JsonOptions);
-            Assert.False(File.Exists(graphPath));
-            Assert.Null(service.LoadWorkflowGraph(JsonOptions));
+            service.SaveWorkflowDefinition(null, JsonOptions);
+            Assert.False(File.Exists(workflowPath));
+            Assert.Null(service.LoadWorkflowDefinition(JsonOptions));
+        }
+        finally
+        {
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
+    public void LoadWorkflowDefinition_RejectsLegacyGraphEnvelope()
+    {
+        var root = Path.Combine(Path.GetTempPath(), $"aiwf-canvas-persist-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(root);
+        try
+        {
+            var workflowPath = Path.Combine(root, "canvas-workflow.workflow.json");
+            File.WriteAllText(
+                workflowPath,
+                """{"schema_version":"desktop.workflow_authoring.v1","graph":{"nodes":[],"edges":[]}}""");
+            var service = new CanvasAuthoringPersistenceService(
+                Path.Combine(root, "canvas-workflow.json"),
+                workflowPath);
+
+            var error = Assert.Throws<InvalidDataException>(
+                () => service.LoadWorkflowDefinition(JsonOptions));
+            Assert.Contains("legacy graph/workflow aliases are not accepted", error.Message);
         }
         finally
         {

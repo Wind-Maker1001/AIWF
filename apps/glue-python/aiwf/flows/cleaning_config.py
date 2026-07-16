@@ -181,7 +181,6 @@ def validate_cleaning_rules_impl(
         "blank_output_expected",
         "profile_mismatch_action",
         "force_local_cleaning",
-        "use_rust_v2",
         "rust_v2_timeout_seconds",
         "artifact_selection",
         "office_outputs_enabled",

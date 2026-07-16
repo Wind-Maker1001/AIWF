@@ -1,0 +1,29 @@
+{
+  "schema_version": "desktop.workflow_palette.v1",
+  "nodes": [
+    { "type": "ingest_files", "key_prefix": "ingest-files", "title": "导入文件", "subtitle": "读取产品支持的本地文件", "group": "数据准备", "icon": "Upload" },
+    { "type": "clean_md", "key_prefix": "clean-md", "title": "清洗文本", "subtitle": "清洗并规范化 Markdown 文本", "group": "数据准备", "icon": "Edit" },
+    { "type": "load_rows_v3", "key_prefix": "sql-load", "title": "SQL 读取", "subtitle": "连接 SQLite 或 SQL Server 并读取数据", "group": "SQL", "icon": "OpenLocal" },
+    { "type": "columnar_eval_v1", "key_prefix": "sql-project", "title": "列过滤与投影", "subtitle": "选择字段并执行等值过滤", "group": "SQL", "icon": "Filter" },
+    { "type": "join_rows_v2", "key_prefix": "sql-join", "title": "多键 Join", "subtitle": "按键关联两路表数据", "group": "SQL", "icon": "Switch" },
+    { "type": "aggregate_rows_v2", "key_prefix": "sql-aggregate", "title": "聚合", "subtitle": "分组并计算汇总指标", "group": "SQL", "icon": "AllApps" },
+    { "type": "query_lang_v1", "key_prefix": "sql-query", "title": "查询 DSL", "subtitle": "执行受支持的查询表达式", "group": "SQL", "icon": "Find" },
+    { "type": "sql_chart_v1", "key_prefix": "sql-chart", "title": "SQL 图表", "subtitle": "将表数据转换为图表结构", "group": "SQL", "icon": "World" },
+    { "type": "compute_rust", "key_prefix": "compute-rust", "title": "数据计算", "subtitle": "执行 Rust 支持的确定性计算", "group": "处理", "icon": "Page" },
+    { "type": "manual_review", "key_prefix": "manual-review", "title": "人工审核", "subtitle": "要求明确审核决定后才继续", "group": "治理", "icon": "Contact" },
+    { "type": "md_output", "key_prefix": "md-output", "title": "Markdown 输出", "subtitle": "生成产品支持的 Markdown 工件", "group": "输出", "icon": "Document" }
+  ],
+  "product_evidence": {
+    "ingest_files": { "product_scenario": "Import supported local files into a desktop workflow", "acceptance_case": "desktop-e2e/import-clean-review-output" },
+    "clean_md": { "product_scenario": "Normalize imported Markdown content", "acceptance_case": "desktop-e2e/import-clean-review-output" },
+    "load_rows_v3": { "product_scenario": "Read governed rows from SQLite or SQL Server", "acceptance_case": "desktop-e2e/sql-authoring" },
+    "columnar_eval_v1": { "product_scenario": "Project and filter tabular workflow data", "acceptance_case": "desktop-e2e/sql-authoring" },
+    "join_rows_v2": { "product_scenario": "Join two governed table inputs", "acceptance_case": "desktop-e2e/sql-authoring" },
+    "aggregate_rows_v2": { "product_scenario": "Aggregate workflow table results", "acceptance_case": "desktop-e2e/sql-authoring" },
+    "query_lang_v1": { "product_scenario": "Run the supported query expression language", "acceptance_case": "desktop-e2e/sql-authoring" },
+    "sql_chart_v1": { "product_scenario": "Turn SQL workflow results into chart data", "acceptance_case": "desktop-e2e/sql-chart" },
+    "compute_rust": { "product_scenario": "Execute deterministic Rust-backed calculations", "acceptance_case": "desktop-e2e/import-clean-review-output" },
+    "manual_review": { "product_scenario": "Require an explicit human decision before output", "acceptance_case": "desktop-e2e/import-clean-review-output" },
+    "md_output": { "product_scenario": "Write the supported Markdown product artifact", "acceptance_case": "desktop-e2e/import-clean-review-output" }
+  }
+}

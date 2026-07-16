@@ -162,10 +162,6 @@ public abstract class IntegrationTestSupport {
                 jobId = parts[2];
                 flow = "";
                 route = "/run-reference";
-            } else if (parts.length >= 6 && "run".equals(parts[4])) {
-                jobId = parts[2];
-                flow = parts[5];
-                route = "/run/{flow}";
             } else {
                 writeJson(exchange, 404, Map.of("ok", false, "error", "not_found"));
                 return;

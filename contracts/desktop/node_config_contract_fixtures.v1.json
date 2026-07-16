@@ -1139,7 +1139,7 @@
             "limit": 10
           },
           "expected_error_contains": [
-            "workflow.nodes[0].config.source_type must be one of: jsonl, csv, sqlite, sqlserver, parquet, txt, pdf, docx, xlsx, image"
+            "workflow.nodes[0].config.source_type must be one of: jsonl, csv, sqlite, sqlserver, parquet, txt, pdf, docx, xlsx"
           ],
           "expected_error_items": [
             {

@@ -1,8 +1,8 @@
 package com.aiwf.base.service;
 
 import com.aiwf.base.config.AppProperties;
+import com.aiwf.base.generated.AccelRustApiClient;
 import com.aiwf.base.glue.GlueGateway;
-import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
@@ -13,7 +13,7 @@ import java.util.Map;
 public class BackendCapabilitiesService {
 
     private final GlueGateway glue;
-    private final RestClient accelClient;
+    private final AccelRustApiClient accelClient;
     private final AppProperties props;
 
     public BackendCapabilitiesService(
@@ -24,14 +24,14 @@ public class BackendCapabilitiesService {
         this.glue = glue;
         this.props = props;
 
-        this.accelClient = restClientBuilder
+        RestClient transport = restClientBuilder
                 .requestFactory(BackendCapabilitiesSupport.createRequestFactory(
                         props.getAccelConnectTimeoutMs(),
                         props.getAccelReadTimeoutMs()
                 ))
                 .baseUrl(props.getAccelUrl())
-                .defaultHeader("Content-Type", MediaType.APPLICATION_JSON_VALUE)
                 .build();
+        this.accelClient = new AccelRustApiClient(transport);
     }
 
     @SuppressWarnings("unchecked")
@@ -48,10 +48,7 @@ public class BackendCapabilitiesService {
 
         Map<String, Object> accelCaps;
         try {
-            accelCaps = accelClient.get()
-                    .uri("/capabilities")
-                    .retrieve()
-                    .body(Map.class);
+            accelCaps = accelClient.getCapabilities(null, Map.of());
             if (accelCaps == null) {
                 accelCaps = BackendCapabilitiesSupport.unavailableSnapshot(
                         "accel capabilities empty response",

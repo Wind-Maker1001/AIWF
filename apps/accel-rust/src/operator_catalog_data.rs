@@ -212,6 +212,10 @@ fn published_entry(
 ) -> OperatorMetadata {
     let (domain, catalog) =
         infer_domain_catalog(operator).unwrap_or_else(|| panic!("missing metadata for {operator}"));
-    OperatorMetadata::new(operator, domain, catalog)
-        .with_capabilities(streaming, cache, checkpoint, io_contract)
+    OperatorMetadata::new(operator, domain, catalog).with_capabilities(
+        streaming,
+        cache,
+        checkpoint,
+        io_contract,
+    )
 }

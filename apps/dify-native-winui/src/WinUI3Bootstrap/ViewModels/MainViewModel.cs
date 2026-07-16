@@ -5,19 +5,12 @@ namespace AIWF.Native.ViewModels;
 
 public sealed class MainViewModel : INotifyPropertyChanged
 {
-    private string _bridgeUrl = "http://127.0.0.1:18081";
     private string _actor = "native";
     private string _owner = "native";
     private string _jobId = "smoke";
     private string _flow = "cleaning";
 
     public event PropertyChangedEventHandler? PropertyChanged;
-
-    public string BridgeUrl
-    {
-        get => _bridgeUrl;
-        set => SetField(ref _bridgeUrl, value);
-    }
 
     public string Actor
     {

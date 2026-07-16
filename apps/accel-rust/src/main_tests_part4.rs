@@ -58,19 +58,26 @@ async fn workflow_contract_validation_endpoint_returns_invalid_with_error_items(
     let payload: Value = serde_json::from_slice(&body).expect("workflow contract validation json");
     assert_eq!(payload.get("ok").and_then(|v| v.as_bool()), Some(true));
     assert_eq!(payload.get("valid").and_then(|v| v.as_bool()), Some(false));
-    assert_eq!(payload.get("status").and_then(|v| v.as_str()), Some("invalid"));
     assert_eq!(
-        payload.pointer("/error_items/0/path").and_then(|v| v.as_str()),
+        payload.get("status").and_then(|v| v.as_str()),
+        Some("invalid")
+    );
+    assert_eq!(
+        payload
+            .pointer("/error_items/0/path")
+            .and_then(|v| v.as_str()),
         Some("workflow.nodes"),
     );
     assert_eq!(
-        payload.pointer("/error_items/0/code").and_then(|v| v.as_str()),
+        payload
+            .pointer("/error_items/0/code")
+            .and_then(|v| v.as_str()),
         Some("unknown_node_type"),
     );
 }
 
 #[tokio::test]
-async fn workflow_reference_run_endpoint_executes_cleaning_reference() {
+async fn workflow_reference_run_endpoint_executes_published_cleaning_reference_and_rejects_legacy_alias() {
     let state = AppState {
         service: "accel-rust".to_string(),
         tasks: Arc::new(Mutex::new(HashMap::<String, TaskState>::new())),
@@ -107,8 +114,7 @@ async fn workflow_reference_run_endpoint_executes_cleaning_reference() {
     let _env = TestEnvGuard::set(&[("AIWF_BUS", bus_root.to_string_lossy().to_string())]);
     let request = json!({
         "job_id": "job_ref_1",
-        "version_id": "ver_cleaning_compat_001",
-        "published_version_id": "ver_cleaning_compat_001",
+        "published_version_id": "ver_cleaning_001",
         "trace_id": "trace-ref",
         "job_context": {
             "job_root": bus_root.join("jobs").join("job_ref_1").to_string_lossy().to_string()
@@ -125,7 +131,7 @@ async fn workflow_reference_run_endpoint_executes_cleaning_reference() {
         }
     });
 
-    let response = app
+    let response = app.clone()
         .oneshot(
             Request::builder()
                 .method("POST")
@@ -143,20 +149,55 @@ async fn workflow_reference_run_endpoint_executes_cleaning_reference() {
     assert_eq!(status, StatusCode::OK, "{}", String::from_utf8_lossy(&body));
     let payload: Value = serde_json::from_slice(&body).expect("workflow reference run json");
     assert_eq!(payload.get("ok").and_then(|v| v.as_bool()), Some(true));
-    assert_eq!(payload.get("workflow_id").and_then(|v| v.as_str()), Some("cleaning"));
-    assert_eq!(payload.get("version_id").and_then(|v| v.as_str()), Some("ver_cleaning_compat_001"));
     assert_eq!(
-        payload.pointer("/execution/operator").and_then(|v| v.as_str()),
+        payload.get("workflow_id").and_then(|v| v.as_str()),
+        Some("cleaning")
+    );
+    assert_eq!(
+        payload.get("published_version_id").and_then(|v| v.as_str()),
+        Some("ver_cleaning_001")
+    );
+    assert_eq!(
+        payload
+            .pointer("/execution/operator")
+            .and_then(|v| v.as_str()),
         Some("workflow_run"),
     );
     assert_eq!(
-        payload.pointer("/final_output/operator").and_then(|v| v.as_str()),
+        payload
+            .pointer("/final_output/operator")
+            .and_then(|v| v.as_str()),
         Some("cleaning"),
     );
     assert_eq!(
-        payload.pointer("/final_output/outputs/cleaned_parquet/path").and_then(|v| v.as_str()).is_some(),
+        payload
+            .pointer("/final_output/outputs/cleaned_parquet/path")
+            .and_then(|v| v.as_str())
+            .is_some(),
         true,
     );
+
+    let legacy_response = app
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/operators/workflow_reference_run_v1")
+                .header("content-type", "application/json")
+                .body(Body::from(json!({
+                    "version_id": "ver_legacy_001",
+                    "published_version_id": "ver_cleaning_001",
+                    "workflow_definition": {
+                        "workflow_id": "wf_legacy",
+                        "version": "1.0.0",
+                        "nodes": [{ "id": "caps", "type": "capabilities_v1", "config": {} }],
+                        "edges": []
+                    }
+                }).to_string()))
+                .expect("legacy workflow reference request"),
+        )
+        .await
+        .expect("legacy workflow reference response");
+    assert_eq!(legacy_response.status(), StatusCode::UNPROCESSABLE_ENTITY);
 }
 
 #[tokio::test]
@@ -189,7 +230,7 @@ async fn workflow_reference_run_endpoint_returns_structured_invalid_contract() {
     let app = build_router(state);
     let request = json!({
         "job_id": "job_ref",
-        "version_id": "ver_invalid",
+        "published_version_id": "ver_invalid",
         "workflow_definition": {
             "workflow_id": "wf_invalid",
             "version": "1.0.0",
@@ -215,9 +256,14 @@ async fn workflow_reference_run_endpoint_returns_structured_invalid_contract() {
         .expect("workflow reference invalid body");
     let payload: Value = serde_json::from_slice(&body).expect("workflow reference invalid json");
     assert_eq!(payload.get("ok").and_then(|v| v.as_bool()), Some(false));
-    assert_eq!(payload.get("status").and_then(|v| v.as_str()), Some("invalid"));
     assert_eq!(
-        payload.pointer("/error_items/0/code").and_then(|v| v.as_str()),
+        payload.get("status").and_then(|v| v.as_str()),
+        Some("invalid")
+    );
+    assert_eq!(
+        payload
+            .pointer("/error_items/0/code")
+            .and_then(|v| v.as_str()),
         Some("unknown_node_type"),
     );
 }
@@ -252,7 +298,7 @@ async fn workflow_reference_run_endpoint_executes_generic_workflow_step_plan() {
     let app = build_router(state);
     let request = json!({
         "job_id": "job_caps_1",
-        "version_id": "ver_caps_001",
+        "published_version_id": "ver_caps_001",
         "workflow_definition": {
             "workflow_id": "wf_caps",
             "version": "1.0.0",
@@ -279,7 +325,9 @@ async fn workflow_reference_run_endpoint_executes_generic_workflow_step_plan() {
     let payload: Value = serde_json::from_slice(&body).expect("workflow reference generic json");
     assert_eq!(payload.get("ok").and_then(|v| v.as_bool()), Some(true));
     assert_eq!(
-        payload.pointer("/compiled_plan/steps/0/operator").and_then(|v| v.as_str()),
+        payload
+            .pointer("/compiled_plan/steps/0/operator")
+            .and_then(|v| v.as_str()),
         Some("capabilities_v1"),
     );
 }
@@ -311,12 +359,30 @@ async fn workflow_draft_run_endpoint_executes_desktop_linear_graph() {
         transform_cache: Arc::new(Mutex::new(HashMap::new())),
         schema_registry: Arc::new(Mutex::new(HashMap::new())),
     };
+    let stamp = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .expect("clock")
+        .as_nanos();
+    let job_root =
+        std::env::temp_dir().join(format!("aiwf_desktop_e2e_{}_{}", std::process::id(), stamp));
+    std::fs::create_dir_all(&job_root).expect("create workflow job root");
+    let input_path = job_root.join("input.md");
+    std::fs::write(&input_path, "\r\n# Title  \r\n\r\n\r\n\r\n- value 42  \r\n")
+        .expect("write workflow input");
     let app = build_router(state);
     let request = json!({
         "job_id": "draft_run_1",
         "run_id": "draft_run_1",
-        "job_context": { "job_root": "" },
-        "params": { "input_files": "D:/docs/a.pdf" },
+        "job_context": { "job_root": job_root.to_string_lossy() },
+        "params": {
+            "input_files": [input_path.to_string_lossy()],
+            "manual_review": {
+                "content_release": {
+                    "approved": true,
+                    "reviewer": "desktop-acceptance"
+                }
+            }
+        },
         "workflow_definition": {
             "workflow_id": "wf_draft",
             "version": "1.0.0",
@@ -324,16 +390,14 @@ async fn workflow_draft_run_endpoint_executes_desktop_linear_graph() {
                 { "id": "n1", "type": "ingest_files", "config": {} },
                 { "id": "n2", "type": "clean_md", "config": {} },
                 { "id": "n3", "type": "compute_rust", "config": {} },
-                { "id": "n4", "type": "ai_refine", "config": {} },
-                { "id": "n5", "type": "ai_audit", "config": {} },
-                { "id": "n6", "type": "md_output", "config": {} }
+                { "id": "n4", "type": "manual_review", "config": { "review_key": "content_release" } },
+                { "id": "n5", "type": "md_output", "config": {} }
             ],
             "edges": [
                 { "from": "n1", "to": "n2" },
                 { "from": "n2", "to": "n3" },
                 { "from": "n3", "to": "n4" },
-                { "from": "n4", "to": "n5" },
-                { "from": "n5", "to": "n6" }
+                { "from": "n4", "to": "n5" }
             ]
         }
     });
@@ -354,15 +418,54 @@ async fn workflow_draft_run_endpoint_executes_desktop_linear_graph() {
         .expect("workflow draft run body");
     let payload: Value = serde_json::from_slice(&body).expect("workflow draft run json");
     assert_eq!(payload.get("ok").and_then(|v| v.as_bool()), Some(true));
-    assert_eq!(payload.get("workflow_definition_source").and_then(|v| v.as_str()), Some("draft_inline"));
     assert_eq!(
-        payload.pointer("/compiled_plan/ordered_node_ids/0").and_then(|v| v.as_str()),
+        payload
+            .get("workflow_definition_source")
+            .and_then(|v| v.as_str()),
+        Some("draft_inline")
+    );
+    assert_eq!(
+        payload
+            .pointer("/compiled_plan/ordered_node_ids/0")
+            .and_then(|v| v.as_str()),
         Some("n1"),
     );
     assert_eq!(
-        payload.pointer("/final_output/operator").and_then(|v| v.as_str()),
+        payload
+            .pointer("/final_output/operator")
+            .and_then(|v| v.as_str()),
         Some("md_output"),
     );
+    assert_eq!(
+        payload
+            .pointer("/execution/context/n4/approved")
+            .and_then(Value::as_bool),
+        Some(true),
+    );
+    assert!(
+        payload
+            .pointer("/execution/context/n3/metrics/chars")
+            .and_then(Value::as_u64)
+            .unwrap_or_default()
+            > 0
+    );
+    let artifact_path = payload
+        .pointer("/final_output/path")
+        .and_then(Value::as_str)
+        .expect("artifact path");
+    assert!(std::path::Path::new(artifact_path).is_file());
+    assert_eq!(
+        std::fs::read_to_string(artifact_path).expect("read artifact"),
+        "# Title\n\n\n- value 42\n"
+    );
+    assert_eq!(
+        payload
+            .pointer("/final_output/sha256")
+            .and_then(Value::as_str)
+            .map(str::len),
+        Some(64),
+    );
+    std::fs::remove_dir_all(&job_root).expect("remove workflow job root");
 }
 
 #[tokio::test]
@@ -452,15 +555,21 @@ async fn workflow_draft_run_endpoint_executes_sql_chart_node() {
     let payload: Value = serde_json::from_slice(&body).expect("workflow draft chart json");
     assert_eq!(payload.get("ok").and_then(|v| v.as_bool()), Some(true));
     assert_eq!(
-        payload.pointer("/final_output/operator").and_then(|v| v.as_str()),
+        payload
+            .pointer("/final_output/operator")
+            .and_then(|v| v.as_str()),
         Some("sql_chart_v1"),
     );
     assert_eq!(
-        payload.pointer("/final_output/categories/0").and_then(|v| v.as_str()),
+        payload
+            .pointer("/final_output/categories/0")
+            .and_then(|v| v.as_str()),
         Some("books"),
     );
     assert_eq!(
-        payload.pointer("/final_output/series/0/name").and_then(|v| v.as_str()),
+        payload
+            .pointer("/final_output/series/0/name")
+            .and_then(|v| v.as_str()),
         Some("north"),
     );
 }
@@ -495,7 +604,7 @@ async fn workflow_reference_run_endpoint_rejects_edge_missing_node() {
     let app = build_router(state);
     let request = json!({
         "job_id": "job_edge_1",
-        "version_id": "ver_edge_001",
+        "published_version_id": "ver_edge_001",
         "workflow_definition": {
             "workflow_id": "wf_edge",
             "version": "1.0.0",
@@ -519,8 +628,12 @@ async fn workflow_reference_run_endpoint_rejects_edge_missing_node() {
     let body = to_bytes(response.into_body(), 1024 * 1024)
         .await
         .expect("workflow reference edge invalid body");
-    let payload: Value = serde_json::from_slice(&body).expect("workflow reference edge invalid json");
-    assert_eq!(payload.get("error").and_then(|v| v.as_str()), Some("edge to does not exist: missing"));
+    let payload: Value =
+        serde_json::from_slice(&body).expect("workflow reference edge invalid json");
+    assert_eq!(
+        payload.get("error").and_then(|v| v.as_str()),
+        Some("edge to does not exist: missing")
+    );
 }
 
 #[tokio::test]
@@ -553,7 +666,7 @@ async fn workflow_reference_run_endpoint_rejects_unsupported_when_semantics() {
     let app = build_router(state);
     let request = json!({
         "job_id": "job_when_1",
-        "version_id": "ver_when_001",
+        "published_version_id": "ver_when_001",
         "workflow_definition": {
             "workflow_id": "wf_when",
             "version": "1.0.0",
@@ -580,7 +693,8 @@ async fn workflow_reference_run_endpoint_rejects_unsupported_when_semantics() {
     let body = to_bytes(response.into_body(), 1024 * 1024)
         .await
         .expect("workflow reference when invalid body");
-    let payload: Value = serde_json::from_slice(&body).expect("workflow reference when invalid json");
+    let payload: Value =
+        serde_json::from_slice(&body).expect("workflow reference when invalid json");
     assert_eq!(
         payload.get("error").and_then(|v| v.as_str()),
         Some("edge.when type unsupported: caps->next"),

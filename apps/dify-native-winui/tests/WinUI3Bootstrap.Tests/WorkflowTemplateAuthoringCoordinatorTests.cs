@@ -59,7 +59,6 @@ public sealed class WorkflowTemplateAuthoringCoordinatorTests
                 var result = await coordinator.ApplySelectedTemplateAsync(
                     template,
                     new JsonObject { ["region"] = "cn" },
-                    "http://127.0.0.1:18082",
                     "");
 
                 Assert.True(result.Ok);
@@ -100,7 +99,6 @@ public sealed class WorkflowTemplateAuthoringCoordinatorTests
             var result = await coordinator.ApplySelectedTemplateAsync(
                 CreateTemplate("builtin_tpl", "Builtin Template", "builtin"),
                 new JsonObject { ["region"] = "cn" },
-                "http://127.0.0.1:18082",
                 "");
 
             Assert.False(result.Ok);
@@ -174,7 +172,7 @@ public sealed class WorkflowTemplateAuthoringCoordinatorTests
         var packService = new WorkflowTemplatePackService(Path.Combine(tempDir, "template_marketplace.json"));
         var catalog = new WorkflowTemplateCatalogService(localStore, packService, Path.Combine(tempDir, "workflow_builtin_templates.v1.json"));
         return new WorkflowTemplateAuthoringCoordinator(
-            new WorkflowRunnerAdapter(http),
+            RuntimeTestFacade.Create(http),
             catalog,
             localStore,
             packService,

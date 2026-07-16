@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text;
+using System.Text.Json.Nodes;
 using AIWF.Native.Runtime;
 using Xunit;
 
@@ -26,7 +27,7 @@ public sealed class WorkflowDiagnosticsCoordinatorTests
                 """))));
 
         var coordinator = new WorkflowDiagnosticsCoordinator(
-            (_, _, _, _) => Task.FromResult<IReadOnlyList<GovernanceWorkflowRunRecordItem>>(
+            (_, _, _) => Task.FromResult<IReadOnlyList<GovernanceWorkflowRunRecordItem>>(
             [
                 new GovernanceWorkflowRunRecordItem(
                     "run_1",
@@ -57,16 +58,14 @@ public sealed class WorkflowDiagnosticsCoordinatorTests
                         new GovernanceWorkflowRunStepItem("clean_md", "DONE", "2026-05-28T00:10:00Z", "2026-05-28T00:10:02Z", 2, "")
                     ])
             ]),
-            (_, _, _, _) => Task.FromResult<IReadOnlyList<GovernanceTimelineEntry>>(
+            (_, _, _) => Task.FromResult<IReadOnlyList<GovernanceTimelineEntry>>(
             [
                 new GovernanceTimelineEntry("clean_md", "clean_md", "DONE", "2026-05-28T00:00:00Z", "2026-05-28T00:00:01Z", 1)
             ]),
-            new WorkflowRunnerAdapter(http));
+            (_, _) => Task.FromResult(JsonNode.Parse("""{"items":[{"operator":"sql_chart_v1","calls":10,"err":2,"p95_ms":1200,"avg_ms":600}]}""")!.AsObject()));
 
         var result = await coordinator.RefreshAsync(
-            "http://127.0.0.1:18081",
             "",
-            "http://127.0.0.1:18082",
             "run_1");
 
         Assert.Equal("runs=2 | current_run_steps=1 | diagnostics=3", result.SummaryText);
@@ -91,7 +90,7 @@ public sealed class WorkflowDiagnosticsCoordinatorTests
     }
 
     [Fact]
-    public async Task RefreshAsync_SwallowsRustStatsFailures()
+    public async Task RefreshAsync_FailsWhenRuntimeStatsAreUnavailable()
     {
         using var http = new HttpClient(new StubHttpMessageHandler(_ =>
             Task.FromResult(new HttpResponseMessage(HttpStatusCode.InternalServerError)
@@ -100,7 +99,7 @@ public sealed class WorkflowDiagnosticsCoordinatorTests
             })));
 
         var coordinator = new WorkflowDiagnosticsCoordinator(
-            (_, _, _, _) => Task.FromResult<IReadOnlyList<GovernanceWorkflowRunRecordItem>>(
+            (_, _, _) => Task.FromResult<IReadOnlyList<GovernanceWorkflowRunRecordItem>>(
             [
                 new GovernanceWorkflowRunRecordItem(
                     "run_1",
@@ -116,17 +115,10 @@ public sealed class WorkflowDiagnosticsCoordinatorTests
                         new GovernanceWorkflowRunStepItem("clean_md", "DONE", "2026-05-28T00:00:00Z", "2026-05-28T00:00:01Z", 1, "")
                     ])
             ]),
-            (_, _, _, _) => Task.FromResult<IReadOnlyList<GovernanceTimelineEntry>>(Array.Empty<GovernanceTimelineEntry>()),
-            new WorkflowRunnerAdapter(http));
+            (_, _, _) => Task.FromResult<IReadOnlyList<GovernanceTimelineEntry>>(Array.Empty<GovernanceTimelineEntry>()),
+            (_, _) => throw new InvalidOperationException("runtime unavailable"));
 
-        var result = await coordinator.RefreshAsync(
-            "http://127.0.0.1:18081",
-            "",
-            "http://127.0.0.1:18082",
-            "");
-
-        Assert.Single(result.AggregateItems);
-        Assert.Equal("clean_md", result.AggregateItems[0].Chiplet);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => coordinator.RefreshAsync("", ""));
     }
 
     private static HttpResponseMessage Json(HttpStatusCode statusCode, string json)

@@ -43,12 +43,13 @@ def normalize_job_context(
             + ",".join(f"params.{key}" for key in legacy_param_keys)
         )
 
+    if "local_standalone" in params_obj:
+        raise LegacyFlowPathParamsError(
+            "params.local_standalone is retired; desktop offline mode requires the complete managed runtime"
+        )
+
     job_root_override = context_obj.get("job_root")
-    local_standalone = bool(params_obj.get("local_standalone"))
-    if local_standalone and job_root_override and os.path.isabs(str(job_root_override)):
-        job_root = os.path.normpath(os.path.abspath(str(job_root_override)))
-    else:
-        job_root = resolve_job_root(job_id, override=str(job_root_override) if job_root_override else None)
+    job_root = resolve_job_root(job_id, override=str(job_root_override) if job_root_override else None)
 
     def _child_dir(key: str, default_leaf: str) -> str:
         raw = context_obj.get(key)

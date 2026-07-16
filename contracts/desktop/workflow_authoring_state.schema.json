@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aiwf/desktop/workflow_authoring_state.schema.json",
+  "title": "AIWF Desktop Workflow Authoring State",
+  "description": "Private desktop persistence envelope. Executable content is carried only by workflow_definition.",
+  "type": "object",
+  "required": ["schema_version", "workflow_definition"],
+  "properties": {
+    "schema_version": {
+      "const": "desktop.workflow_authoring.v1"
+    },
+    "workflow_definition": {
+      "$ref": "../workflow/workflow.schema.json"
+    }
+  },
+  "additionalProperties": false
+}

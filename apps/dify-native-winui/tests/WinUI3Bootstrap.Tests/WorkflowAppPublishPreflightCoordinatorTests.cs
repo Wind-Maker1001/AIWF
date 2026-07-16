@@ -24,11 +24,10 @@ public sealed class WorkflowAppPublishPreflightCoordinatorTests
             return Json(HttpStatusCode.NotFound, """{"error":"unexpected"}""");
         }));
 
-        var coordinator = new WorkflowAppPublishPreflightCoordinator(new WorkflowRunnerAdapter(http), () => "2026-05-23T13:40:00Z");
+        var coordinator = new WorkflowAppPublishPreflightCoordinator(RuntimeTestFacade.Create(http), () => "2026-05-23T13:40:00Z");
         var report = await coordinator.RunPublishPreflightAsync(
             new WorkflowAppPublishSourceContext(
                 WorkflowAppPublishSourceKind.Canvas,
-                "http://127.0.0.1:18082",
                 BuildDocument("wf_canvas")),
             apiKey: "");
 
@@ -63,11 +62,10 @@ public sealed class WorkflowAppPublishPreflightCoordinatorTests
             return Json(HttpStatusCode.OK, """{"ok":true}""");
         }));
 
-        var coordinator = new WorkflowAppPublishPreflightCoordinator(new WorkflowRunnerAdapter(http));
+        var coordinator = new WorkflowAppPublishPreflightCoordinator(RuntimeTestFacade.Create(http));
         var report = await coordinator.RunPublishPreflightAsync(
             new WorkflowAppPublishSourceContext(
                 WorkflowAppPublishSourceKind.SqlStudio,
-                "http://127.0.0.1:18082",
                 BuildDocument("wf_sql")),
             apiKey: "");
 
@@ -89,11 +87,10 @@ public sealed class WorkflowAppPublishPreflightCoordinatorTests
             return Json(HttpStatusCode.BadRequest, """{"error":"connection denied"}""");
         }));
 
-        var coordinator = new WorkflowAppPublishPreflightCoordinator(new WorkflowRunnerAdapter(http));
+        var coordinator = new WorkflowAppPublishPreflightCoordinator(RuntimeTestFacade.Create(http));
         var report = await coordinator.RunPublishPreflightAsync(
             new WorkflowAppPublishSourceContext(
                 WorkflowAppPublishSourceKind.Canvas,
-                "http://127.0.0.1:18082",
                 BuildDocument("wf_canvas")),
             apiKey: "");
 

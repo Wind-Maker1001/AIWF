@@ -46,75 +46,13 @@ class JobControllerContractTest {
     private AppProperties appProperties;
 
     @Test
-    void runFlowPassesNestedParamsAndRulesetVersion() throws Exception {
-        when(jobs.runFlow(eq("job1"), eq("cleaning"), eq("local"), eq("v2"), anyMap()))
-                .thenReturn(GlueRunResult.fromMap(Map.of("ok", true, "job_id", "job1"), "job1", "cleaning"));
-
-        String body = """
-                {
-                  "actor": "local",
-                  "ruleset_version": "v2",
-                  "params": {
-                    "office_theme": "debate",
-                    "office_lang": "zh",
-                    "report_title": "作业报告"
-                  }
-                }
-                """;
-
-        mockMvc.perform(post("/api/v1/jobs/job1/run/cleaning")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(body))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.ok").value(true))
-                .andExpect(jsonPath("$.job_id").value("job1"));
-
-        @SuppressWarnings("unchecked")
-        ArgumentCaptor<Map<String, Object>> paramsCap = ArgumentCaptor.forClass(Map.class);
-        verify(jobs).runFlow(eq("job1"), eq("cleaning"), eq("local"), eq("v2"), paramsCap.capture());
-
-        Map<String, Object> sent = paramsCap.getValue();
-        assertThat(sent).containsEntry("office_theme", "debate");
-        assertThat(sent).containsEntry("office_lang", "zh");
-        assertThat(sent).containsEntry("report_title", "作业报告");
-    }
-
-    @Test
-    void runFlowSupportsLegacyTopLevelParams() throws Exception {
-        when(jobs.runFlow(eq("job2"), eq("cleaning"), eq("local"), eq("v1"), anyMap()))
-                .thenReturn(GlueRunResult.fromMap(Map.of("ok", true, "job_id", "job2"), "job2", "cleaning"));
-
-        String body = """
-                {
-                  "actor": "local",
-                  "ruleset_version": "v1",
-                  "office_theme": "academic",
-                  "office_lang": "en"
-                }
-                """;
-
-        mockMvc.perform(post("/api/v1/jobs/job2/run/cleaning")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(body))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.ok").value(true))
-                .andExpect(jsonPath("$.job_id").value("job2"));
-
-        @SuppressWarnings("unchecked")
-        ArgumentCaptor<Map<String, Object>> paramsCap = ArgumentCaptor.forClass(Map.class);
-        verify(jobs).runFlow(eq("job2"), eq("cleaning"), eq("local"), eq("v1"), paramsCap.capture());
-        assertThat(paramsCap.getValue()).containsEntry("office_theme", "academic");
-        assertThat(paramsCap.getValue()).containsEntry("office_lang", "en");
-    }
-
-    @Test
     void runReferencePassesReferenceFirstParams() throws Exception {
         when(jobs.runWorkflowReference(eq("job3"), eq("ver_finance_001"), eq("local"), eq("v3"), anyMap()))
                 .thenReturn(GlueRunResult.fromMap(Map.of("ok", true, "job_id", "job3", "version_id", "ver_finance_001"), "job3", ""));
 
         String body = """
                 {
-                  "version_id": "ver_finance_001",
+                  "published_version_id": "ver_finance_001",
                   "actor": "local",
                   "ruleset_version": "v3",
                   "params": {
@@ -140,10 +78,9 @@ class JobControllerContractTest {
     void runReferenceRejectsWorkflowPayloadFields() throws Exception {
         String body = """
                 {
+                  "published_version_id": "ver_finance_001",
                   "version_id": "ver_finance_001",
-                  "workflow_definition": {
-                    "workflow_id": "wf_finance"
-                  }
+                  "actor": "local"
                 }
                 """;
 
@@ -153,32 +90,6 @@ class JobControllerContractTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.ok").value(false))
                 .andExpect(jsonPath("$.error").value("workflow_reference_request_invalid"));
-    }
-
-    @Test
-    void legacyRunRejectsReferenceFirstFields() throws Exception {
-        String body = """
-                {
-                  "version_id": "ver_finance_001"
-                }
-                """;
-
-        mockMvc.perform(post("/api/v1/jobs/job5/run/cleaning")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(body))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.ok").value(false))
-                .andExpect(jsonPath("$.error").value("legacy_flow_not_allowed"));
-    }
-
-    @Test
-    void legacyRunRejectsNonWhitelistedFlow() throws Exception {
-        mockMvc.perform(post("/api/v1/jobs/job6/run/transforming")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"actor\":\"local\"}"))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.ok").value(false))
-                .andExpect(jsonPath("$.error").value("legacy_flow_not_allowed"));
     }
 
     @Test

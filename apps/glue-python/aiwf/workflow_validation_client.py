@@ -3,7 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Dict, List
 
-from aiwf.accel_transport import DEFAULT_ACCEL_BASE_URL, operator_url
+from aiwf.generated.accel_rust_api_client import DEFAULT_BASE_URL, validate_workflow_contract_v1
 
 
 WORKFLOW_GRAPH_ERROR_CODE = "workflow_graph_invalid"
@@ -52,21 +52,18 @@ def validate_workflow_definition_authoritatively(
     require_non_empty_nodes: bool = False,
     validation_scope: str = "governance_write",
 ) -> Dict[str, Any]:
-    import requests
-
     payload = workflow_definition if isinstance(workflow_definition, dict) else {}
-    base_url = str(accel_url or DEFAULT_ACCEL_BASE_URL).rstrip("/")
-    url = operator_url(base_url, "/operators/workflow_contract_v1/validate")
+    base_url = str(accel_url or DEFAULT_BASE_URL).rstrip("/")
 
     try:
-        response = requests.post(
-            url,
-            json={
+        body = validate_workflow_contract_v1(
+            {
                 "workflow_definition": payload,
                 "allow_version_migration": bool(allow_version_migration),
                 "require_non_empty_nodes": bool(require_non_empty_nodes),
                 "validation_scope": str(validation_scope or "governance_write"),
             },
+            base_url=base_url,
             timeout=timeout,
         )
     except Exception as exc:
@@ -74,16 +71,9 @@ def validate_workflow_definition_authoritatively(
             f"workflow validation unavailable: {str(exc)}"
         ) from exc
 
-    try:
-        body = response.json()
-    except Exception as exc:
+    if body.get("ok") is False:
         raise WorkflowValidationUnavailable(
-            f"workflow validation unavailable: invalid JSON response from {url}"
-        ) from exc
-
-    if response.status_code >= 400 or body.get("ok") is False:
-        raise WorkflowValidationUnavailable(
-            str(body.get("error") or f"workflow validation unavailable: http {response.status_code}")
+            str(body.get("error") or "workflow validation unavailable")
         )
 
     if body.get("valid") is False or str(body.get("status") or "").strip().lower() == "invalid":

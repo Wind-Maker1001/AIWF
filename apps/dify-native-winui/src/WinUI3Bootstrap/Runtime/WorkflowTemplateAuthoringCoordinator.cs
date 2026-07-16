@@ -17,7 +17,7 @@ public sealed record WorkflowTemplateMutationResult(
 
 public sealed class WorkflowTemplateAuthoringCoordinator
 {
-    private readonly WorkflowRunnerAdapter _runnerAdapter;
+    private readonly IDesktopRuntimeFacade _runtime;
     private readonly WorkflowTemplateCatalogService _catalogService;
     private readonly WorkflowTemplateLocalStoreService _localStoreService;
     private readonly WorkflowTemplatePackService _packService;
@@ -25,14 +25,14 @@ public sealed class WorkflowTemplateAuthoringCoordinator
     private readonly Func<string> _randomHex;
 
     public WorkflowTemplateAuthoringCoordinator(
-        WorkflowRunnerAdapter runnerAdapter,
+        IDesktopRuntimeFacade runtime,
         WorkflowTemplateCatalogService catalogService,
         WorkflowTemplateLocalStoreService localStoreService,
         WorkflowTemplatePackService packService,
         Func<DateTimeOffset>? now = null,
         Func<string>? randomHex = null)
     {
-        _runnerAdapter = runnerAdapter;
+        _runtime = runtime;
         _catalogService = catalogService;
         _localStoreService = localStoreService;
         _packService = packService;
@@ -49,7 +49,6 @@ public sealed class WorkflowTemplateAuthoringCoordinator
     public async Task<WorkflowTemplateApplyResult> ApplySelectedTemplateAsync(
         WorkflowTemplateCatalogItem template,
         JsonObject templateParams,
-        string accelUrl,
         string apiKey,
         CancellationToken cancellationToken = default)
     {
@@ -60,10 +59,7 @@ public sealed class WorkflowTemplateAuthoringCoordinator
         var applied = WorkflowTemplateContractSupport.ApplyTemplateVars(template.WorkflowDefinition, templateParams) as JsonObject
             ?? throw new InvalidOperationException("template workflow_definition is required");
 
-        var validation = await _runnerAdapter.PostJsonAsync(
-            accelUrl,
-            apiKey,
-            "/operators/workflow_contract_v1/validate",
+        var validation = await _runtime.ValidateWorkflowPayloadAsync(
             new JsonObject
             {
                 ["workflow_definition"] = applied,
@@ -71,6 +67,7 @@ public sealed class WorkflowTemplateAuthoringCoordinator
                 ["require_non_empty_nodes"] = true,
                 ["validation_scope"] = "authoring",
             },
+            apiKey,
             cancellationToken);
 
         var valid = validation["valid"]?.GetValue<bool?>() != false

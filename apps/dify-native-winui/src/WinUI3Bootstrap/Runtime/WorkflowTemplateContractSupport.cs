@@ -25,16 +25,11 @@ internal static class WorkflowTemplateContractSupport
         return source?.DeepClone();
     }
 
-    public static JsonObject ResolveWorkflowDefinition(JsonObject source, bool allowLegacyGraphAlias = true)
+    public static JsonObject ResolveWorkflowDefinition(JsonObject source)
     {
         if (source["workflow_definition"] is JsonObject workflowDefinition)
         {
             return CloneObject(workflowDefinition);
-        }
-
-        if (allowLegacyGraphAlias && source["graph"] is JsonObject legacyGraph)
-        {
-            return CloneObject(legacyGraph);
         }
 
         throw new InvalidOperationException("template workflow_definition is required");
@@ -66,7 +61,7 @@ internal static class WorkflowTemplateContractSupport
         string packId = "",
         string packName = "")
     {
-        var workflowDefinition = ResolveWorkflowDefinition(source, allowLegacyGraphAlias: true);
+        var workflowDefinition = ResolveWorkflowDefinition(source);
         if (string.IsNullOrWhiteSpace(workflowDefinition["version"]?.GetValue<string>() ?? string.Empty))
         {
             throw new InvalidOperationException("template workflow_definition.version is required");

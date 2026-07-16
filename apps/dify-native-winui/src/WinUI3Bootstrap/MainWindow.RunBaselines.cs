@@ -15,8 +15,8 @@ public sealed partial class MainWindow
     {
         try
         {
-            var baseUrl = await EnsureGovernanceBoundaryLoadedAsync();
-            var baselines = await _workflowRunBaselineCoordinator.RefreshBaselinesAsync(baseUrl, ApiKeyTextBox.Text.Trim());
+            await EnsureGovernanceBoundaryLoadedAsync();
+            var baselines = await _workflowRunBaselineCoordinator.RefreshBaselinesAsync(ApiKeyTextBox.Text.Trim());
             BindRunBaselines(baselines, _selectedRunBaseline?.BaselineId);
         }
         catch (Exception ex)
@@ -124,9 +124,8 @@ public sealed partial class MainWindow
 
         try
         {
-            var baseUrl = await EnsureGovernanceBoundaryLoadedAsync();
+            await EnsureGovernanceBoundaryLoadedAsync();
             var saved = await _workflowRunBaselineCoordinator.SaveCurrentRunAsBaselineAsync(
-                baseUrl,
                 ApiKeyTextBox.Text.Trim(),
                 runId,
                 RunBaselineNameTextBox.Text.Trim());
@@ -155,9 +154,8 @@ public sealed partial class MainWindow
 
         try
         {
-            var baseUrl = await EnsureGovernanceBoundaryLoadedAsync();
+            await EnsureGovernanceBoundaryLoadedAsync();
             var result = await _workflowRunBaselineCoordinator.CompareRunsAsync(
-                baseUrl,
                 ApiKeyTextBox.Text.Trim(),
                 runA,
                 runB);
@@ -184,9 +182,8 @@ public sealed partial class MainWindow
 
         try
         {
-            var baseUrl = await EnsureGovernanceBoundaryLoadedAsync();
+            await EnsureGovernanceBoundaryLoadedAsync();
             var result = await _workflowRunBaselineCoordinator.CompareRunWithBaselineAsync(
-                baseUrl,
                 ApiKeyTextBox.Text.Trim(),
                 runId,
                 _selectedRunBaseline?.BaselineId);
@@ -213,9 +210,8 @@ public sealed partial class MainWindow
 
         try
         {
-            var baseUrl = await EnsureGovernanceBoundaryLoadedAsync();
+            await EnsureGovernanceBoundaryLoadedAsync();
             var result = await _workflowRunBaselineCoordinator.LoadLineageAsync(
-                baseUrl,
                 ApiKeyTextBox.Text.Trim(),
                 runId,
                 RawResponseTextBox.Text,

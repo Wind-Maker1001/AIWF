@@ -40,10 +40,9 @@ public sealed class WorkflowDraftRunCoordinatorTests
                 }
                 """);
         }));
-        var coordinator = new WorkflowDraftRunCoordinator(new WorkflowRunnerAdapter(http));
+        var coordinator = new WorkflowDraftRunCoordinator(RuntimeTestFacade.Create(http));
 
         var result = await coordinator.ExecuteAsync(
-            "http://127.0.0.1:18082",
             apiKey: "",
             jobId: "job_canvas",
             document: BuildDocument());
@@ -69,10 +68,9 @@ public sealed class WorkflowDraftRunCoordinatorTests
     {
         using var http = new HttpClient(new StubHttpMessageHandler(_ =>
             Task.FromResult(Json(HttpStatusCode.OK, """{"message":"not-a-run-shape"}"""))));
-        var coordinator = new WorkflowDraftRunCoordinator(new WorkflowRunnerAdapter(http));
+        var coordinator = new WorkflowDraftRunCoordinator(RuntimeTestFacade.Create(http));
 
         var result = await coordinator.ExecuteAsync(
-            "http://127.0.0.1:18082",
             apiKey: "",
             jobId: "job_canvas",
             document: BuildDocument());
@@ -102,10 +100,9 @@ public sealed class WorkflowDraftRunCoordinatorTests
                   }
                 }
                 """))));
-        var coordinator = new WorkflowDraftRunCoordinator(new WorkflowRunnerAdapter(http));
+        var coordinator = new WorkflowDraftRunCoordinator(RuntimeTestFacade.Create(http));
 
         var result = await coordinator.ExecuteAsync(
-            "http://127.0.0.1:18082",
             apiKey: "",
             jobId: "job_canvas",
             document: BuildDocument());

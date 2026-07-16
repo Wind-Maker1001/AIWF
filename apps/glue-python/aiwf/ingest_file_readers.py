@@ -3,10 +3,8 @@ from __future__ import annotations
 import os
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
-from aiwf.ingest_docling_pipeline import coerce_extraction_result, extract_with_docling
 from aiwf.ingest_image_pipeline import extract_image_rows
 from aiwf.ingest_xlsx_pipeline import extract_xlsx_rows
-from aiwf.quality_contract import build_image_quality_report
 
 
 def split_text_to_rows(text: str, path: str, source_type: str, by_line: bool = False) -> List[Dict[str, Any]]:
@@ -75,42 +73,6 @@ def read_pdf(path: str, *, by_line: bool = False) -> List[Dict[str, Any]]:
     return rows
 
 
-def _docling_blocks_to_pdf_rows(blocks: List[Dict[str, Any]], path: str) -> List[Dict[str, Any]]:
-    rows: List[Dict[str, Any]] = []
-    for index, block in enumerate(blocks):
-        if not isinstance(block, dict):
-            continue
-        text = str(block.get("text") or "").strip()
-        if not text:
-            continue
-        rows.append(
-            {
-                "text": text,
-                "source_file": os.path.basename(path),
-                "source_path": path,
-                "source_type": "pdf",
-                "page": int(block.get("page_no") or block.get("page") or 1),
-                "chunk_index": index,
-                "line_no": int(block.get("line_no") or index + 1),
-                "bbox": list(block.get("bbox") or []),
-            }
-        )
-    return rows
-
-
-def _debate_pdf_text_fast_path_enabled(options: Dict[str, Any]) -> bool:
-    if options.get("pdf_text_fast_path") is False:
-        return False
-    return str(options.get("canonical_profile") or "").strip().lower() == "debate_evidence"
-
-
-def _pdf_text_rows_are_sufficient(rows: List[Dict[str, Any]], options: Dict[str, Any]) -> bool:
-    min_rows = int(options.get("pdf_text_fast_path_min_rows", 1) or 1)
-    min_chars = int(options.get("pdf_text_fast_path_min_chars", 40) or 40)
-    text_chars = sum(len(str(row.get("text") or "").strip()) for row in rows)
-    return len(rows) >= min_rows and text_chars >= min_chars
-
-
 def _pypdf_meta(rows: List[Dict[str, Any]], *, fast_path: bool, reason: str = "") -> Dict[str, Any]:
     text_chars = sum(len(str(row.get("text") or "").strip()) for row in rows)
     trace = {
@@ -172,35 +134,12 @@ def load_docx_input(path: str, options: Dict[str, Any]) -> Tuple[List[Dict[str, 
 
 
 def load_pdf_input(path: str, options: Dict[str, Any]) -> Tuple[List[Dict[str, Any]], Dict[str, Any]]:
-    pypdf_rows: Optional[List[Dict[str, Any]]] = None
-    if _debate_pdf_text_fast_path_enabled(options):
-        try:
-            pypdf_rows = read_pdf(path, by_line=bool(options.get("text_by_line", False)))
-            if _pdf_text_rows_are_sufficient(pypdf_rows, options):
-                return pypdf_rows, _pypdf_meta(pypdf_rows, fast_path=True)
-        except Exception:
-            pypdf_rows = None
-
-    docling = coerce_extraction_result(extract_with_docling(path))
-    if docling is not None:
-        rows = _docling_blocks_to_pdf_rows(list(docling.image_blocks or []), path)
-        if not rows:
-            rows = read_pdf(path, by_line=bool(options.get("text_by_line", False)))
-        quality_report = build_image_quality_report(rows, list(docling.image_blocks or []), options)
-        return rows, {
-            "input_format": "pdf",
-            "image_blocks": list(docling.image_blocks or []),
-            "table_cells": list(docling.table_cells or []),
-            "sheet_frames": list(docling.sheet_frames or []),
-            "engine_trace": list(docling.engine_trace or []),
-            "quality_blocked": bool(quality_report.get("blocked")),
-            "quality_report": quality_report,
-            "quality_metrics": quality_report.get("metrics") if isinstance(quality_report.get("metrics"), dict) else {},
-            "quality_error": "; ".join(quality_report.get("errors") or []),
-        }
-    if pypdf_rows is not None:
-        return pypdf_rows, _pypdf_meta(pypdf_rows, fast_path=False, reason="insufficient_text_for_fast_path")
-    return read_pdf(path, by_line=bool(options.get("text_by_line", False))), {"input_format": "pdf"}
+    rows = read_pdf(path, by_line=bool(options.get("text_by_line", False)))
+    if not any(str(row.get("text") or "").strip() for row in rows):
+        raise RuntimeError(
+            "PDF contains no extractable text; scanned PDF and OCR are not supported by the desktop product"
+        )
+    return rows, _pypdf_meta(rows, fast_path=False, reason="desktop_product_backend")
 
 
 def load_image_input(

@@ -81,10 +81,10 @@ pub(crate) struct WorkflowContractV1Resp {
 }
 
 #[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
 pub(crate) struct WorkflowReferenceRunV1Req {
     pub(crate) workflow_definition: Value,
-    pub(crate) version_id: Option<String>,
-    pub(crate) published_version_id: Option<String>,
+    pub(crate) published_version_id: String,
     pub(crate) job_id: Option<String>,
     #[allow(dead_code)]
     pub(crate) actor: Option<String>,

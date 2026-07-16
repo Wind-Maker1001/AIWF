@@ -34,13 +34,6 @@ def register_builtin_input_domains(register_input_reader) -> None:
         domain_metadata=INPUT_DOMAIN,
     )
     register_input_reader(
-        "image",
-        [".png", ".jpg", ".jpeg", ".bmp", ".tif", ".tiff"],
-        ingest_registry._load_image_input,
-        domain="ingest",
-        domain_metadata=INPUT_DOMAIN,
-    )
-    register_input_reader(
         "xlsx",
         [".xlsx", ".xlsm"],
         ingest_registry._load_xlsx_input,

@@ -8,22 +8,22 @@ public sealed record GovernanceSandboxMuteResult(
 
 public sealed class GovernanceSandboxMutationCoordinator
 {
-    private readonly Func<string, string?, JsonObject, string, CancellationToken, Task<string>> _saveRules;
-    private readonly Func<string, string?, string, CancellationToken, Task<string>> _rollbackRules;
-    private readonly Func<string, string?, GovernanceSandboxAutoFixState, CancellationToken, Task<GovernanceSandboxAutoFixState>> _saveAutoFixState;
+    private readonly Func<string?, JsonObject, string, CancellationToken, Task<string>> _saveRules;
+    private readonly Func<string?, string, CancellationToken, Task<string>> _rollbackRules;
+    private readonly Func<string?, GovernanceSandboxAutoFixState, CancellationToken, Task<GovernanceSandboxAutoFixState>> _saveAutoFixState;
 
-    public GovernanceSandboxMutationCoordinator(GovernanceBridgeClient client)
+    public GovernanceSandboxMutationCoordinator(IDesktopRuntimeFacade runtime)
         : this(
-            client.SaveWorkflowSandboxRulesAsync,
-            client.RollbackWorkflowSandboxRuleVersionAsync,
-            client.SaveWorkflowSandboxAutoFixStateAsync)
+            runtime.SaveWorkflowSandboxRulesAsync,
+            runtime.RollbackWorkflowSandboxRuleVersionAsync,
+            runtime.SaveWorkflowSandboxAutoFixStateAsync)
     {
     }
 
     public GovernanceSandboxMutationCoordinator(
-        Func<string, string?, JsonObject, string, CancellationToken, Task<string>> saveRules,
-        Func<string, string?, string, CancellationToken, Task<string>> rollbackRules,
-        Func<string, string?, GovernanceSandboxAutoFixState, CancellationToken, Task<GovernanceSandboxAutoFixState>> saveAutoFixState)
+        Func<string?, JsonObject, string, CancellationToken, Task<string>> saveRules,
+        Func<string?, string, CancellationToken, Task<string>> rollbackRules,
+        Func<string?, GovernanceSandboxAutoFixState, CancellationToken, Task<GovernanceSandboxAutoFixState>> saveAutoFixState)
     {
         _saveRules = saveRules;
         _rollbackRules = rollbackRules;
@@ -31,17 +31,15 @@ public sealed class GovernanceSandboxMutationCoordinator
     }
 
     public Task<string> SaveRulesAsync(
-        string baseUrl,
         string? apiKey,
         JsonObject rules,
         string reason = "winui_governance_edit",
         CancellationToken cancellationToken = default)
     {
-        return _saveRules(baseUrl, apiKey, rules, reason, cancellationToken);
+        return _saveRules(apiKey, rules, reason, cancellationToken);
     }
 
     public Task<string> RollbackRulesAsync(
-        string baseUrl,
         string? apiKey,
         string versionId,
         CancellationToken cancellationToken = default)
@@ -52,11 +50,10 @@ public sealed class GovernanceSandboxMutationCoordinator
             throw new InvalidOperationException("sandbox rule version id is required");
         }
 
-        return _rollbackRules(baseUrl, apiKey, normalizedVersionId, cancellationToken);
+        return _rollbackRules(apiKey, normalizedVersionId, cancellationToken);
     }
 
     public async Task<GovernanceSandboxMuteResult> ApplyMuteAsync(
-        string baseUrl,
         string? apiKey,
         JsonObject currentRules,
         string? nodeType,
@@ -77,7 +74,6 @@ public sealed class GovernanceSandboxMutationCoordinator
             minutes,
             nowUtc);
         var versionId = await _saveRules(
-            baseUrl,
             apiKey,
             nextRules,
             "winui_governance_mute",
@@ -86,7 +82,6 @@ public sealed class GovernanceSandboxMutationCoordinator
     }
 
     public Task<GovernanceSandboxAutoFixState> SaveAutoFixStateAsync(
-        string baseUrl,
         string? apiKey,
         GovernanceSandboxAutoFixState currentState,
         string? forcedIsolationMode,
@@ -103,6 +98,6 @@ public sealed class GovernanceSandboxMutationCoordinator
             ForcedUntil = (forcedUntil ?? string.Empty).Trim(),
             GreenStreak = greenStreak,
         };
-        return _saveAutoFixState(baseUrl, apiKey, nextState, cancellationToken);
+        return _saveAutoFixState(apiKey, nextState, cancellationToken);
     }
 }

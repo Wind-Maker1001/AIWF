@@ -1,4 +1,4 @@
-use super::outputs::{find_python_command, office_mode, write_placeholder_office_documents};
+use super::outputs::find_python_command;
 use super::*;
 
 pub(crate) fn write_office_documents_with_mode(
@@ -7,40 +7,11 @@ pub(crate) fn write_office_documents_with_mode(
     pptx: &Path,
     job_id: &str,
 ) -> Result<OfficeGenInfo, String> {
-    let force_placeholder = env::var("AIWF_ACCEL_OFFICE_FORCE_PLACEHOLDER")
-        .unwrap_or_else(|_| "false".to_string())
-        .trim()
-        .eq_ignore_ascii_case("true");
-
-    if force_placeholder {
-        write_placeholder_office_documents(xlsx, docx, pptx)?;
-        return Ok(OfficeGenInfo {
-            mode: "placeholder".to_string(),
-            warning: Some(
-                "forced placeholder mode by AIWF_ACCEL_OFFICE_FORCE_PLACEHOLDER=true".to_string(),
-            ),
-        });
-    }
-
-    match write_office_documents_python(xlsx, docx, pptx, job_id) {
-        Ok(()) => Ok(OfficeGenInfo {
-            mode: "python".to_string(),
-            warning: None,
-        }),
-        Err(e) => {
-            if office_mode() == "strict" {
-                Err(e)
-            } else {
-                write_placeholder_office_documents(xlsx, docx, pptx)?;
-                Ok(OfficeGenInfo {
-                    mode: "placeholder".to_string(),
-                    warning: Some(format!(
-                        "python office generation failed, used placeholders: {e}"
-                    )),
-                })
-            }
-        }
-    }
+    write_office_documents_python(xlsx, docx, pptx, job_id)?;
+    Ok(OfficeGenInfo {
+        mode: "python".to_string(),
+        warning: None,
+    })
 }
 
 pub(crate) fn write_office_documents_python(

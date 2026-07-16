@@ -101,7 +101,7 @@ def materialize_office_outputs(
     return out
 
 
-def materialize_accel_outputs(
+def materialize_rust_outputs(
     *,
     params_effective: Dict[str, Any],
     accel_outputs: Dict[str, Any],
@@ -119,27 +119,16 @@ def materialize_accel_outputs(
         else {}
     )
     execution = {
-        "execution_mode": "accel_operator",
+        "execution_mode": "rust_workflow",
         "execution_audit": {},
-        "eligibility_reason": "accel_outputs",
-        "execution_plan": "legacy_cleaning_operator",
-        "requested_rust_v2_mode": "",
-        "effective_rust_v2_mode": "",
-        "verify_on_default": False,
+        "eligibility_reason": "rust_authoritative",
+        "execution_plan": "rust_workflow",
+        "execution_authority": "rust",
         "row_transform_engine": str(transform_execution.get("row_transform_engine") or "unknown"),
         "postprocess_engine": str(transform_execution.get("postprocess_engine") or "none"),
         "quality_gate_engine": str(transform_execution.get("quality_gate_engine") or "unknown"),
-        "materialization_engine": "legacy_accel_cleaning",
-        "legacy_cleaning_operator_used": True,
+        "materialization_engine": "glue_artifact_materializer",
         "stage_provenance": list(transform_execution.get("stage_provenance") or []),
-        "shadow_compare": {
-            "status": "skipped",
-            "matched": False,
-            "mismatch_count": 0,
-            "mismatches": [],
-            "skipped_reason": "accel_outputs",
-            "compare_fields": ["rows", "quality", "reason_counts"],
-        },
     }
     profile = (
         dict(local_profile)
@@ -180,7 +169,6 @@ def materialize_accel_outputs(
         **transform_execution,
         **execution,
         "execution_audit": dict(transform_execution.get("execution_audit") or {}),
-        "shadow_compare": dict(transform_execution.get("shadow_compare") or execution.get("shadow_compare") or {}),
         "stage_provenance": list(transform_execution.get("stage_provenance") or execution.get("stage_provenance") or []),
         "advanced_quality": advanced_quality,
         "semantic_checks": semantic_checks,
@@ -316,7 +304,6 @@ def materialize_local_outputs(
     elif not str(execution_effective.get("quality_gate_engine") or "").strip():
         execution_effective["quality_gate_engine"] = "python"
     execution_effective["materialization_engine"] = "python"
-    execution_effective["legacy_cleaning_operator_used"] = False
     execution_effective["advanced_quality"] = advanced_quality
     execution_effective["semantic_checks"] = semantic_checks
     execution_effective["row_samples"] = {

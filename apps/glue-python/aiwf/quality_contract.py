@@ -442,22 +442,21 @@ def header_mapping_runtime_info(spec: Optional[Mapping[str, Any]] = None) -> dic
             "effective_mode": "strict",
             "fuzzy_available": fuzzy_available,
             "value_affinity_available": date_affinity_available,
-            "fallback_reason": "",
         }
+    missing = []
     if not fuzzy_available:
-        return {
-            "requested_mode": "auto",
-            "effective_mode": "strict",
-            "fuzzy_available": False,
-            "value_affinity_available": False,
-            "fallback_reason": "rapidfuzz_unavailable",
-        }
+        missing.append("rapidfuzz")
+    if not date_affinity_available:
+        missing.append("dateparser")
+    if missing:
+        raise RuntimeError(
+            "header_mapping_mode=auto requires runtime dependencies: " + ", ".join(missing)
+        )
     return {
         "requested_mode": "auto",
         "effective_mode": "auto",
         "fuzzy_available": True,
-        "value_affinity_available": date_affinity_available,
-        "fallback_reason": "" if date_affinity_available else "dateparser_unavailable",
+        "value_affinity_available": True,
     }
 
 

@@ -10,8 +10,11 @@ management:
     health:
       probes:
         enabled: true
+      show-details: always
 
 aiwf:
+  releaseVersion: ${AIWF_RELEASE_VERSION:0.1.0}
+  contractVersion: ${AIWF_CONTRACT_VERSION:workflow.v1}
   root: ${AIWF_ROOT:.}
   bus: ${AIWF_BUS:.\bus}
   lake: ${AIWF_LAKE:.\lake}
@@ -20,7 +23,6 @@ aiwf:
   apiKey: ${AIWF_API_KEY:} # optional; when configured requests must carry X-API-Key
   glueConnectTimeoutMs: ${AIWF_GLUE_CONNECT_TIMEOUT_MS:3000}
   glueReadTimeoutMs: ${AIWF_GLUE_READ_TIMEOUT_MS:30000}
-  glueRunMaxAttempts: ${AIWF_GLUE_RUN_MAX_ATTEMPTS:1}
   glueHealthMaxAttempts: ${AIWF_GLUE_HEALTH_MAX_ATTEMPTS:3}
   glueRetryDelayMs: ${AIWF_GLUE_RETRY_DELAY_MS:250}
   accelConnectTimeoutMs: ${AIWF_ACCEL_CONNECT_TIMEOUT_MS:3000}
@@ -28,10 +30,18 @@ aiwf:
 
 spring:
   datasource:
-    url: jdbc:sqlserver://${AIWF_SQL_HOST:127.0.0.1}:${AIWF_SQL_PORT:1433};databaseName=${AIWF_SQL_DB:AIWF};encrypt=false;trustServerCertificate=true${AIWF_SQL_AUTH_SUFFIX:}
-    username: ${AIWF_SQL_USER:aiwf_app}
-    password: ${AIWF_SQL_PASSWORD:}
+    url: ${AIWF_DB_URL:jdbc:h2:file:${AIWF_DATA_DIR:${user.home}/.aiwf}/lifecycle;MODE=MSSQLServer;DATABASE_TO_UPPER=false;AUTO_SERVER=TRUE}
+    username: ${AIWF_DB_USER:sa}
+    password: ${AIWF_DB_PASSWORD:}
     hikari:
       maximum-pool-size: 10
       minimum-idle: 2
       pool-name: AIWF-Hikari
+  sql:
+    init:
+      mode: ${AIWF_DB_INIT_MODE:always}
+      schema-locations: classpath:db/schema.sql
+
+springdoc:
+  api-docs:
+    version: OPENAPI_3_1

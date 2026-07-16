@@ -87,20 +87,6 @@ public sealed class RunRuntimeTests
     }
 
     [Fact]
-    public void Validate_AllowsBlankJobId()
-    {
-        var result = RunInputValidator.Validate(new RunInputData(
-            "http://127.0.0.1:18081",
-            "native",
-            "",
-            "cleaning",
-            "Smoke Report"));
-
-        Assert.True(result.IsValid);
-        Assert.DoesNotContain("job_id", result.MissingKeys);
-    }
-
-    [Fact]
     public void CreateParseFailureState_UsesExplicitMessage()
     {
         var state = ResultPanelController.CreateParseFailureState();
@@ -108,113 +94,6 @@ public sealed class RunRuntimeTests
         Assert.Equal("0 items", state.ArtifactsCountText);
         Assert.Equal("Run completed, but the response could not be parsed.", state.RunResultText);
         Assert.Equal("-", state.OkMetricText);
-    }
-
-    [Fact]
-    public async Task ExecuteAsync_CreatesJobWhenJobIdMissing()
-    {
-        var requests = new List<Uri>();
-        using var http = new HttpClient(new StubHttpMessageHandler(request =>
-        {
-            requests.Add(request.RequestUri!);
-
-            if (request.RequestUri!.AbsoluteUri == "http://127.0.0.1:18080/api/v1/jobs/create?owner=native")
-            {
-                return Json(HttpStatusCode.OK, """{"job_id":"auto-123"}""");
-            }
-
-            if (request.RequestUri.AbsoluteUri == "http://127.0.0.1:18081/jobs/auto-123/run/cleaning")
-            {
-                return Json(HttpStatusCode.OK, """{"ok":true}""");
-            }
-
-            return Json(HttpStatusCode.NotFound, """{"ok":false}""");
-        }));
-        var coordinator = new RunFlowCoordinator(http, new WorkflowRunnerAdapter(http));
-
-        var result = await coordinator.ExecuteAsync(
-            "http://127.0.0.1:18081",
-            apiKey: "",
-            owner: "native",
-            jobId: "",
-            flow: "cleaning",
-            payload: new JsonObject());
-
-        Assert.Equal("auto-123", result.EffectiveJobId);
-        Assert.Equal("Preflight created job: auto-123", result.RetryInfo);
-        Assert.False(result.RetriedAfterServerError);
-        Assert.Contains(requests, uri => uri.AbsoluteUri == "http://127.0.0.1:18080/api/v1/jobs/create?owner=native");
-        Assert.Contains(requests, uri => uri.AbsoluteUri == "http://127.0.0.1:18081/jobs/auto-123/run/cleaning");
-    }
-
-    [Fact]
-    public async Task ExecuteAsync_ThrowsWhenJobIdCannotBeEnsured()
-    {
-        var requests = new List<Uri>();
-        using var http = new HttpClient(new StubHttpMessageHandler(request =>
-        {
-            requests.Add(request.RequestUri!);
-
-            if (request.RequestUri!.AbsoluteUri == "http://127.0.0.1:18080/api/v1/jobs/create?owner=native")
-            {
-                return Json(HttpStatusCode.ServiceUnavailable, """{"ok":false}""");
-            }
-
-            return Json(HttpStatusCode.NotFound, """{"ok":false}""");
-        }));
-        var coordinator = new RunFlowCoordinator(http, new WorkflowRunnerAdapter(http));
-
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => coordinator.ExecuteAsync(
-            "http://127.0.0.1:18081",
-            apiKey: "",
-            owner: "native",
-            jobId: "",
-            flow: "cleaning",
-            payload: new JsonObject()));
-
-        Assert.Contains("Unable to auto-create a job", ex.Message, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain(requests, uri => uri.AbsoluteUri.Contains("/jobs//run/"));
-    }
-
-    [Fact]
-    public async Task ExecuteAsync_DoesNotAutoRetryAfterServerError()
-    {
-        var requests = new List<Uri>();
-        using var http = new HttpClient(new StubHttpMessageHandler(request =>
-        {
-            requests.Add(request.RequestUri!);
-
-            if (request.RequestUri!.AbsoluteUri == "http://127.0.0.1:18080/api/v1/jobs/job-500")
-            {
-                return Json(HttpStatusCode.OK, """{"job_id":"job-500"}""");
-            }
-
-            if (request.RequestUri!.AbsoluteUri == "http://127.0.0.1:18081/jobs/job-500/run/cleaning")
-            {
-                return Json(HttpStatusCode.InternalServerError, """{"ok":false,"error":"boom"}""");
-            }
-
-            return Json(HttpStatusCode.NotFound, """{"ok":false}""");
-        }));
-        var coordinator = new RunFlowCoordinator(http, new WorkflowRunnerAdapter(http));
-
-        var result = await coordinator.ExecuteAsync(
-            "http://127.0.0.1:18081",
-            apiKey: "",
-            owner: "native",
-            jobId: "job-500",
-            flow: "cleaning",
-            payload: new JsonObject());
-
-        Assert.Equal(HttpStatusCode.InternalServerError, result.StatusCode);
-        Assert.False(result.IsSuccessStatusCode);
-        Assert.Equal("job-500", result.EffectiveJobId);
-        Assert.Equal("Not retried", result.RetryInfo);
-        Assert.False(result.RetriedAfterServerError);
-        Assert.Equal(2, requests.Count);
-        Assert.Contains(requests, uri => uri.AbsoluteUri == "http://127.0.0.1:18080/api/v1/jobs/job-500");
-        Assert.Contains(requests, uri => uri.AbsoluteUri == "http://127.0.0.1:18081/jobs/job-500/run/cleaning");
-        Assert.DoesNotContain(requests, uri => uri.AbsoluteUri == "http://127.0.0.1:18080/api/v1/jobs/create?owner=native");
     }
 
     [Fact]

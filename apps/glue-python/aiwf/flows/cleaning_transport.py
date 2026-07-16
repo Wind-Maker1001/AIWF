@@ -2,20 +2,16 @@ from __future__ import annotations
 
 from typing import Any, Dict, Optional
 
+from aiwf.generated import base_java_api_client as generated
+
 
 def headers_from_params_impl(params: Dict[str, Any], *, env_api_key: Optional[str]) -> Dict[str, str]:
-    api_key = env_api_key
-    if api_key:
-        return {"X-API-Key": str(api_key)}
-    return {}
+    del params
+    return {"X-API-Key": str(env_api_key)} if env_api_key else {}
 
 
-def post_json_impl(url: str, body: Dict[str, Any], headers: Dict[str, str]) -> None:
-    import requests
-
-    response = requests.post(url, json=body, headers=headers, timeout=30)
-    if response.status_code >= 400:
-        raise RuntimeError(f"POST {url} -> {response.status_code} {response.text}")
+def _api_key(headers: Dict[str, str]) -> str:
+    return str(headers.get("X-API-Key") or "")
 
 
 def base_step_start_impl(
@@ -29,16 +25,19 @@ def base_step_start_impl(
     output_uri: Optional[str],
     params: Dict[str, Any],
     headers: Dict[str, str],
-    post_json: Any,
 ) -> None:
-    url = f"{base_url}/api/v1/jobs/{job_id}/steps/{step_id}/start?actor={actor}"
-    body = {
-        "ruleset_version": ruleset_version,
-        "input_uri": input_uri,
-        "output_uri": output_uri,
-        "params": params or {},
-    }
-    post_json(url, body, headers)
+    generated.start_lifecycle_step(
+        {
+            "ruleset_version": ruleset_version,
+            "input_uri": input_uri,
+            "output_uri": output_uri,
+            "params": params or {},
+        },
+        path_params={"jobId": job_id, "stepId": step_id},
+        query={"actor": actor},
+        api_key=_api_key(headers),
+        base_url=base_url,
+    )
 
 
 def base_step_done_impl(
@@ -49,11 +48,14 @@ def base_step_done_impl(
     actor: str,
     output_hash: str,
     headers: Dict[str, str],
-    post_json: Any,
 ) -> None:
-    url = f"{base_url}/api/v1/jobs/{job_id}/steps/{step_id}/done?actor={actor}"
-    body = {"output_hash": output_hash}
-    post_json(url, body, headers)
+    generated.complete_lifecycle_step(
+        {"output_hash": output_hash},
+        path_params={"jobId": job_id, "stepId": step_id},
+        query={"actor": actor},
+        api_key=_api_key(headers),
+        base_url=base_url,
+    )
 
 
 def base_step_fail_impl(
@@ -64,11 +66,14 @@ def base_step_fail_impl(
     actor: str,
     error: str,
     headers: Dict[str, str],
-    post_json: Any,
 ) -> None:
-    url = f"{base_url}/api/v1/jobs/{job_id}/steps/{step_id}/fail?actor={actor}"
-    body = {"error": error}
-    post_json(url, body, headers)
+    generated.fail_lifecycle_step(
+        {"error": error},
+        path_params={"jobId": job_id, "stepId": step_id},
+        query={"actor": actor},
+        api_key=_api_key(headers),
+        base_url=base_url,
+    )
 
 
 def base_artifact_upsert_impl(
@@ -83,29 +88,16 @@ def base_artifact_upsert_impl(
     extra_json: Optional[str],
     headers: Dict[str, str],
 ) -> None:
-    import requests
-
-    candidates = [
-        f"{base_url}/api/v1/jobs/{job_id}/artifacts/upsert?actor={actor}",
-        f"{base_url}/api/v1/jobs/{job_id}/artifacts?actor={actor}",
-        f"{base_url}/api/v1/jobs/{job_id}/artifacts/register?actor={actor}",
-    ]
-    body = {
-        "artifact_id": artifact_id,
-        "kind": kind,
-        "path": path,
-        "sha256": sha256,
-        "extra_json": extra_json,
-    }
-
-    last_err = None
-    for url in candidates:
-        try:
-            response = requests.post(url, json=body, headers=headers, timeout=30)
-            if response.status_code < 400:
-                return
-            last_err = f"{response.status_code} {response.text}"
-        except Exception as exc:
-            last_err = str(exc)
-
-    raise RuntimeError(f"artifact upsert failed, tried {candidates}, last_err={last_err}")
+    generated.register_lifecycle_artifact(
+        {
+            "artifact_id": artifact_id,
+            "kind": kind,
+            "path": path,
+            "sha256": sha256,
+            "extra_json": extra_json,
+        },
+        path_params={"jobId": job_id},
+        query={"actor": actor},
+        api_key=_api_key(headers),
+        base_url=base_url,
+    )

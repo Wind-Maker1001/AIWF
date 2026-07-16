@@ -41,11 +41,9 @@ public sealed partial class MainWindow : Window
         Error
     }
 
-    private readonly HttpClient _http = new();
+    private readonly IDesktopRuntimeFacade _runtime;
     private readonly MainViewModel _viewModel = new();
     private readonly NodeCatalogService _nodeCatalog = new();
-    private readonly WorkflowRunnerAdapter _runnerAdapter;
-    private readonly GovernanceBridgeClient _governanceClient;
     private readonly GovernanceAuditCoordinator _governanceAuditCoordinator;
     private readonly GovernanceManualReviewCoordinator _governanceManualReviewCoordinator;
     private readonly GovernanceQualityRuleSetCoordinator _governanceQualityRuleSetCoordinator;
@@ -60,7 +58,6 @@ public sealed partial class MainWindow : Window
     private readonly WorkflowAppPublishCoordinator _workflowAppPublishCoordinator;
     private readonly WorkflowTemplateAuthoringCoordinator _workflowTemplateAuthoringCoordinator;
     private readonly WorkflowDiagnosticsCoordinator _workflowDiagnosticsCoordinator;
-    private readonly RunFlowCoordinator _runFlowCoordinator;
     private readonly WorkflowDraftRunCoordinator _workflowDraftRunCoordinator;
     private readonly WorkflowRunAuditStoreService _workflowRunAuditStoreService;
     private readonly CanvasAuthoringPersistenceService _canvasAuthoringPersistenceService;
@@ -103,9 +100,6 @@ public sealed partial class MainWindow : Window
     private double _resizeStartY;
     private double _resizeStartTopHeight;
     private double _resizeStartBottomHeight;
-    private Border? _inputNode;
-    private Border? _cleanNode;
-    private Border? _outputNode;
     private Border? _selectedNode;
     private readonly HashSet<Border> _multiSelectedNodes = new();
     private ConnectionEdge? _selectedConnection;
@@ -161,10 +155,14 @@ public sealed partial class MainWindow : Window
         Environment.GetEnvironmentVariable("AIWF_NATIVE_UIA_SMOKE"),
         "1",
         StringComparison.Ordinal);
+#if AIWF_PACKAGED_RELEASE
+    private static readonly bool IsWorkflowDebugShellEnabled = false;
+#else
     private static readonly bool IsWorkflowDebugShellEnabled = WorkflowDebugShellSupport.ShouldEnable(
         Environment.GetCommandLineArgs(),
         Environment.GetEnvironmentVariable("AIWF_RELEASE"),
         Environment.GetEnvironmentVariable("AIWF_ALLOW_WORKFLOW_DEBUG_API"));
+#endif
     private static readonly TimeSpan SuccessStatusDuration = TimeSpan.FromMilliseconds(1800);
     private static readonly TimeSpan NeutralStatusDuration = TimeSpan.FromMilliseconds(1500);
     private double _canvasWidth = DefaultCanvasWidth;
@@ -219,46 +217,44 @@ public sealed partial class MainWindow : Window
     {
         NativePerfRecorder.Mark("main_window_ctor_enter");
         InitializeComponent();
-        _runnerAdapter = new WorkflowRunnerAdapter(_http);
-        _governanceClient = new GovernanceBridgeClient(_http);
-        _governanceAuditCoordinator = new GovernanceAuditCoordinator(_governanceClient);
-        _governanceManualReviewCoordinator = new GovernanceManualReviewCoordinator(_governanceClient, _runnerAdapter);
-        _governanceQualityRuleSetCoordinator = new GovernanceQualityRuleSetCoordinator(_governanceClient);
+        _runtime = DesktopRuntimeFacade.CreateDefault();
+        _governanceAuditCoordinator = new GovernanceAuditCoordinator(_runtime);
+        _governanceManualReviewCoordinator = new GovernanceManualReviewCoordinator(_runtime);
+        _governanceQualityRuleSetCoordinator = new GovernanceQualityRuleSetCoordinator(_runtime);
         _workflowRunAuditStoreService = new WorkflowRunAuditStoreService();
         _workflowQueueStoreService = new WorkflowQueueStoreService();
-        _governanceSandboxCoordinator = new GovernanceSandboxCoordinator(_governanceClient);
-        _governanceSandboxMutationCoordinator = new GovernanceSandboxMutationCoordinator(_governanceClient);
+        _governanceSandboxCoordinator = new GovernanceSandboxCoordinator(_runtime);
+        _governanceSandboxMutationCoordinator = new GovernanceSandboxMutationCoordinator(_runtime);
         _governanceSandboxAlertCoordinator = new GovernanceSandboxAlertCoordinator(_workflowRunAuditStoreService);
         _workflowVersionAdminCoordinator = new WorkflowVersionAdminCoordinator(
-            _governanceClient,
+            _runtime,
             new WorkflowVersionCacheService());
-        _workflowRunBaselineCoordinator = new WorkflowRunBaselineCoordinator(_governanceClient, _workflowRunAuditStoreService);
-        _workflowAppPublishPreflightCoordinator = new WorkflowAppPublishPreflightCoordinator(_runnerAdapter);
+        _workflowRunBaselineCoordinator = new WorkflowRunBaselineCoordinator(_runtime, _workflowRunAuditStoreService);
+        _workflowAppPublishPreflightCoordinator = new WorkflowAppPublishPreflightCoordinator(_runtime);
         _workflowAppPublishCoordinator = new WorkflowAppPublishCoordinator(
-            _governanceClient,
+            _runtime,
             _workflowAppPublishPreflightCoordinator);
         var workflowTemplateLocalStoreService = new WorkflowTemplateLocalStoreService();
+        _ = new ElectronDataMigrationService().MigrateIfNeeded(workflowTemplateLocalStoreService);
         var workflowTemplatePackService = new WorkflowTemplatePackService();
         _workflowTemplateAuthoringCoordinator = new WorkflowTemplateAuthoringCoordinator(
-            _runnerAdapter,
+            _runtime,
             new WorkflowTemplateCatalogService(
                 workflowTemplateLocalStoreService,
                 workflowTemplatePackService),
             workflowTemplateLocalStoreService,
             workflowTemplatePackService);
-        _workflowDiagnosticsCoordinator = new WorkflowDiagnosticsCoordinator(_governanceClient, _runnerAdapter);
-        _runFlowCoordinator = new RunFlowCoordinator(_http, _runnerAdapter);
-        _workflowDraftRunCoordinator = new WorkflowDraftRunCoordinator(_runnerAdapter);
+        _workflowDiagnosticsCoordinator = new WorkflowDiagnosticsCoordinator(_runtime);
+        _workflowDraftRunCoordinator = new WorkflowDraftRunCoordinator(_runtime);
         _workflowQueueAdminCoordinator = new WorkflowQueueAdminCoordinator(
             _workflowQueueStoreService,
             _workflowRunAuditStoreService,
-            _runFlowCoordinator,
-            _runnerAdapter);
+            _runtime);
         _canvasAuthoringPersistenceService = new CanvasAuthoringPersistenceService(
             CanvasStateFilePath,
-            WorkflowGraphStateFilePath);
-        _sqlStudioBrowseCoordinator = new SqlStudioBrowseCoordinator(_runnerAdapter);
-        _sqlStudioExecutionCoordinator = new SqlStudioExecutionCoordinator(_runnerAdapter);
+            WorkflowDefinitionStateFilePath);
+        _sqlStudioBrowseCoordinator = new SqlStudioBrowseCoordinator(_runtime);
+        _sqlStudioExecutionCoordinator = new SqlStudioExecutionCoordinator(_runtime);
         _sqlStudioCanvasCoordinator = new SqlStudioCanvasCoordinator();
         _quickNodeTemplates = _nodeCatalog
             .GetQuickTemplates()
@@ -338,6 +334,27 @@ public sealed partial class MainWindow : Window
         }
 
         NativePerfRecorder.Mark("main_window_ctor_exit");
+        _ = EnsureManagedRuntimeReadyAsync();
+    }
+
+    private async Task EnsureManagedRuntimeReadyAsync()
+    {
+        try
+        {
+            var readiness = await _runtime.EnsureReadyAsync();
+            if (!readiness.IsReady)
+            {
+                SetInlineStatus($"本地运行时不可用：{readiness.FailureDetail}", InlineStatusTone.Error);
+            }
+            else
+            {
+                SetInlineStatus($"本地运行时已就绪（{readiness.ReleaseVersion}）。", InlineStatusTone.Success);
+            }
+        }
+        catch (Exception exception)
+        {
+            SetInlineStatus($"本地运行时启动失败：{exception.Message}", InlineStatusTone.Error);
+        }
     }
 
 }

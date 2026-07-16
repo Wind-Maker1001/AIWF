@@ -14,13 +14,10 @@ public sealed partial class MainWindow
     {
         try
         {
-            var baseUrl = GetBridgeBaseUrlOrThrow();
             _sqlConnectionProfile = CollectSqlConnectionProfileFromControls();
             var runId = ResolveWorkflowDiagnosticsRunId();
             var result = await _workflowDiagnosticsCoordinator.RefreshAsync(
-                baseUrl,
                 ApiKeyTextBox.Text.Trim(),
-                _sqlConnectionProfile.ResolveAccelUrl(BridgeUrlTextBox.Text),
                 runId);
             ApplyWorkflowDiagnosticsState(result);
             if (showStatus)

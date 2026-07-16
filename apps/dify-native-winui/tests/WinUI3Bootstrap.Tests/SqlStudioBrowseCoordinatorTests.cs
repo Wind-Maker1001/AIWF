@@ -22,7 +22,7 @@ public sealed class SqlStudioBrowseCoordinatorTests
                 _ => Json(HttpStatusCode.NotFound, """{"error":"unexpected"}""")
             };
         }));
-        var coordinator = new SqlStudioBrowseCoordinator(new WorkflowRunnerAdapter(http));
+        var coordinator = new SqlStudioBrowseCoordinator(RuntimeTestFacade.Create(http));
 
         var state = await coordinator.ValidateAndLoadSchemasAsync(
             SqlConnectionProfile.Default with
@@ -30,7 +30,6 @@ public sealed class SqlStudioBrowseCoordinatorTests
                 SourceType = SqlConnectionProfile.Sqlite,
                 SQLitePath = @"D:\demo.db"
             },
-            "http://127.0.0.1:18081",
             apiKey: "");
 
         Assert.Equal(2, requests.Count);
@@ -45,12 +44,11 @@ public sealed class SqlStudioBrowseCoordinatorTests
     {
         using var http = new HttpClient(new StubHttpMessageHandler(_ =>
             Task.FromResult(Json(HttpStatusCode.OK, """{"items":[{"name":"sales","kind":"table","schema":"main"}],"stats":{"elapsed_ms":2}}"""))));
-        var coordinator = new SqlStudioBrowseCoordinator(new WorkflowRunnerAdapter(http));
+        var coordinator = new SqlStudioBrowseCoordinator(RuntimeTestFacade.Create(http));
         var current = SchemaBrowserState.Empty with { SelectedSchema = "main" };
 
         var state = await coordinator.LoadTablesAsync(
             SqlConnectionProfile.Default with { SourceType = SqlConnectionProfile.Sqlite, SQLitePath = @"D:\demo.db" },
-            "http://127.0.0.1:18081",
             apiKey: "",
             current,
             "main");
@@ -65,12 +63,11 @@ public sealed class SqlStudioBrowseCoordinatorTests
     {
         using var http = new HttpClient(new StubHttpMessageHandler(_ =>
             Task.FromResult(Json(HttpStatusCode.OK, """{"columns":[{"name":"id","data_type":"int","nullable":false}],"stats":{"elapsed_ms":1}}"""))));
-        var coordinator = new SqlStudioBrowseCoordinator(new WorkflowRunnerAdapter(http));
+        var coordinator = new SqlStudioBrowseCoordinator(RuntimeTestFacade.Create(http));
         var current = SchemaBrowserState.Empty with { SelectedSchema = "main", SelectedTable = "sales" };
 
         var state = await coordinator.DescribeTableAsync(
             SqlConnectionProfile.Default with { SourceType = SqlConnectionProfile.Sqlite, SQLitePath = @"D:\demo.db" },
-            "http://127.0.0.1:18081",
             apiKey: "",
             current,
             "main",

@@ -19,7 +19,7 @@
       "deny": ["plugin_operator_v1"]
     },
     "reviewer": {
-      "allow": ["manual_review", "ai_audit", "md_output"]
+      "allow": ["manual_review", "md_output"]
     }
   },
   "ai_budget": {

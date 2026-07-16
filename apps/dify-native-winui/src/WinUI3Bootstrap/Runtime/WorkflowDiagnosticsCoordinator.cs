@@ -10,11 +10,10 @@ public sealed record WorkflowDiagnosticsAggregateItem(
     double P50Seconds,
     double P95Seconds,
     double AverageSeconds,
-    double RetryRate,
-    double FallbackRate)
+    double RetryRate)
 {
     public string DisplayText =>
-        $"{Chiplet} | calls={Calls} | failed={Failed} ({FailureRate:P1}) | p95={P95Seconds:0.###}s | retry={RetryRate:P1} | fallback={FallbackRate:P1}";
+        $"{Chiplet} | calls={Calls} | failed={Failed} ({FailureRate:P1}) | p95={P95Seconds:0.###}s | retry={RetryRate:P1}";
 
     public override string ToString() => DisplayText;
 }
@@ -27,40 +26,42 @@ public sealed record WorkflowDiagnosticsRefreshResult(
 
 public sealed class WorkflowDiagnosticsCoordinator
 {
-    private readonly Func<string, string?, int, CancellationToken, Task<IReadOnlyList<GovernanceWorkflowRunRecordItem>>> _listRunRecords;
-    private readonly Func<string, string?, string, CancellationToken, Task<IReadOnlyList<GovernanceTimelineEntry>>> _getTimeline;
-    private readonly WorkflowRunnerAdapter _runnerAdapter;
+    private readonly Func<string?, int, CancellationToken, Task<IReadOnlyList<GovernanceWorkflowRunRecordItem>>> _listRunRecords;
+    private readonly Func<string?, string, CancellationToken, Task<IReadOnlyList<GovernanceTimelineEntry>>> _getTimeline;
+    private readonly Func<string?, CancellationToken, Task<JsonObject>> _getRuntimeStats;
 
-    public WorkflowDiagnosticsCoordinator(
-        GovernanceBridgeClient client,
-        WorkflowRunnerAdapter runnerAdapter)
-        : this(client.ListWorkflowRunRecordsAsync, client.GetWorkflowRunTimelineAsync, runnerAdapter)
+    public WorkflowDiagnosticsCoordinator(IDesktopRuntimeFacade runtime)
+        : this(
+            runtime.ListWorkflowRunRecordsAsync,
+            runtime.GetWorkflowRunTimelineAsync,
+            (apiKey, cancellationToken) => runtime.GetRuntimeStatsAsync(
+                new JsonObject { ["op"] = "summary" },
+                apiKey,
+                cancellationToken))
     {
     }
 
     public WorkflowDiagnosticsCoordinator(
-        Func<string, string?, int, CancellationToken, Task<IReadOnlyList<GovernanceWorkflowRunRecordItem>>> listRunRecords,
-        Func<string, string?, string, CancellationToken, Task<IReadOnlyList<GovernanceTimelineEntry>>> getTimeline,
-        WorkflowRunnerAdapter runnerAdapter)
+        Func<string?, int, CancellationToken, Task<IReadOnlyList<GovernanceWorkflowRunRecordItem>>> listRunRecords,
+        Func<string?, string, CancellationToken, Task<IReadOnlyList<GovernanceTimelineEntry>>> getTimeline,
+        Func<string?, CancellationToken, Task<JsonObject>> getRuntimeStats)
     {
         _listRunRecords = listRunRecords;
         _getTimeline = getTimeline;
-        _runnerAdapter = runnerAdapter;
+        _getRuntimeStats = getRuntimeStats;
     }
 
     public async Task<WorkflowDiagnosticsRefreshResult> RefreshAsync(
-        string baseUrl,
         string? apiKey,
-        string? accelUrl,
         string? runId,
         CancellationToken cancellationToken = default)
     {
         var normalizedRunId = (runId ?? string.Empty).Trim();
-        var recordsTask = _listRunRecords(baseUrl, apiKey, 80, cancellationToken);
+        var recordsTask = _listRunRecords(apiKey, 80, cancellationToken);
         var timelineTask = string.IsNullOrWhiteSpace(normalizedRunId)
             ? Task.FromResult<IReadOnlyList<GovernanceTimelineEntry>>(Array.Empty<GovernanceTimelineEntry>())
-            : _getTimeline(baseUrl, apiKey, normalizedRunId, cancellationToken);
-        var rustTask = FetchRustRuntimeItemsAsync(accelUrl, apiKey, cancellationToken);
+            : _getTimeline(apiKey, normalizedRunId, cancellationToken);
+        var rustTask = FetchRuntimeItemsAsync(apiKey, cancellationToken);
 
         await Task.WhenAll(recordsTask, timelineTask, rustTask);
 
@@ -76,34 +77,12 @@ public sealed class WorkflowDiagnosticsCoordinator
             StatusText: statusText);
     }
 
-    private async Task<IReadOnlyList<WorkflowDiagnosticsAggregateItem>> FetchRustRuntimeItemsAsync(
-        string? accelUrl,
+    private async Task<IReadOnlyList<WorkflowDiagnosticsAggregateItem>> FetchRuntimeItemsAsync(
         string? apiKey,
         CancellationToken cancellationToken)
     {
-        var endpoint = (accelUrl ?? string.Empty).Trim();
-        if (string.IsNullOrWhiteSpace(endpoint))
-        {
-            return Array.Empty<WorkflowDiagnosticsAggregateItem>();
-        }
-
-        try
-        {
-            var payload = await _runnerAdapter.PostJsonAsync(
-                endpoint,
-                apiKey,
-                "/operators/runtime_stats_v1",
-                new JsonObject
-                {
-                    ["op"] = "summary",
-                },
-                cancellationToken);
-            return ParseRustRuntimeItems(payload);
-        }
-        catch
-        {
-            return Array.Empty<WorkflowDiagnosticsAggregateItem>();
-        }
+        var payload = await _getRuntimeStats(apiKey, cancellationToken);
+        return ParseRustRuntimeItems(payload);
     }
 
     internal static IReadOnlyList<WorkflowDiagnosticsAggregateItem> BuildAggregateItems(
@@ -156,8 +135,7 @@ public sealed class WorkflowDiagnosticsCoordinator
                     P50Seconds: Percentile(durations, 0.5),
                     P95Seconds: Percentile(durations, 0.95),
                     AverageSeconds: calls > 0 ? Math.Round(durations.Average(), 3) : 0,
-                    RetryRate: 0,
-                    FallbackRate: 0);
+                    RetryRate: 0);
             })
             .ToList();
 
@@ -186,8 +164,7 @@ public sealed class WorkflowDiagnosticsCoordinator
                     P50Seconds: 0,
                     P95Seconds: Math.Round(ReadDouble(item["p95_ms"]) / 1000, 3),
                     AverageSeconds: Math.Round(ReadDouble(item["avg_ms"]) / 1000, 3),
-                    RetryRate: 0,
-                    FallbackRate: 0);
+                    RetryRate: 0);
             })
             .Where(static item => !string.IsNullOrWhiteSpace(item.Chiplet))
             .ToArray() ?? Array.Empty<WorkflowDiagnosticsAggregateItem>();

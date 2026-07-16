@@ -121,8 +121,8 @@ public class RuntimeTaskRepository {
         return jdbc.query(
                 RuntimeTaskRepositorySupport.LIST_TASKS_BY_TENANT,
                 RuntimeTaskRepositorySupport.RUNTIME_TASK_ROW_MAPPER,
-                n,
-                tenantId
+                tenantId,
+                n
         );
     }
 

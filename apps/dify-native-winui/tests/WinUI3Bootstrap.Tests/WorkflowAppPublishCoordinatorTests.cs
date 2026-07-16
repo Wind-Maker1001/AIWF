@@ -83,19 +83,18 @@ public sealed class WorkflowAppPublishCoordinatorTests
             return Json(HttpStatusCode.NotFound, """{"error":"unexpected"}""");
         }));
 
-        var preflight = new WorkflowAppPublishPreflightCoordinator(new WorkflowRunnerAdapter(http), () => "2026-05-23T13:40:00Z");
+        var runtime = RuntimeTestFacade.Create(http);
+        var preflight = new WorkflowAppPublishPreflightCoordinator(runtime, () => "2026-05-23T13:40:00Z");
         var coordinator = new WorkflowAppPublishCoordinator(
-            new GovernanceBridgeClient(http),
+            runtime,
             preflight,
             () => DateTimeOffset.Parse("2026-05-23T13:40:00Z"),
             () => "deadbeef");
 
         var result = await coordinator.PublishAsync(
-            "http://127.0.0.1:18081",
             "",
             new WorkflowAppPublishSourceContext(
                 WorkflowAppPublishSourceKind.Canvas,
-                "http://127.0.0.1:18082",
                 BuildDocument()),
             new WorkflowAppPublishFormState(
                 "Finance App",
@@ -144,19 +143,18 @@ public sealed class WorkflowAppPublishCoordinatorTests
             return Json(HttpStatusCode.OK, """{"ok":true}""");
         }));
 
-        var preflight = new WorkflowAppPublishPreflightCoordinator(new WorkflowRunnerAdapter(http), () => "2026-05-23T13:40:00Z");
+        var runtime = RuntimeTestFacade.Create(http);
+        var preflight = new WorkflowAppPublishPreflightCoordinator(runtime, () => "2026-05-23T13:40:00Z");
         var coordinator = new WorkflowAppPublishCoordinator(
-            new GovernanceBridgeClient(http),
+            runtime,
             preflight,
             () => DateTimeOffset.Parse("2026-05-23T13:40:00Z"),
             () => "deadbeef");
 
         var result = await coordinator.PublishAsync(
-            "http://127.0.0.1:18081",
             "",
             new WorkflowAppPublishSourceContext(
                 WorkflowAppPublishSourceKind.Canvas,
-                "http://127.0.0.1:18082",
                 BuildDocument()),
             new WorkflowAppPublishFormState(
                 "Finance App",
@@ -198,11 +196,12 @@ public sealed class WorkflowAppPublishCoordinatorTests
                 """);
         }));
 
+        var runtime = RuntimeTestFacade.Create(http);
         var coordinator = new WorkflowAppPublishCoordinator(
-            new GovernanceBridgeClient(http),
-            new WorkflowAppPublishPreflightCoordinator(new WorkflowRunnerAdapter(http)));
+            runtime,
+            new WorkflowAppPublishPreflightCoordinator(runtime));
 
-        var items = await coordinator.RefreshAppsAsync("http://127.0.0.1:18081", "");
+        var items = await coordinator.RefreshAppsAsync("");
 
         Assert.Single(items);
         Assert.Equal("finance_app", items[0].AppId);
@@ -245,7 +244,7 @@ public sealed class WorkflowAppPublishCoordinatorTests
                 "governance_state_control_plane_owner": "glue-python",
                 "job_lifecycle_control_plane_owner": "base-java",
                 "operator_semantics_authority_owner": "accel-rust",
-                "workflow_authoring_surface_owner": "dify-desktop",
+                "workflow_authoring_surface_owner": "dify-native-winui",
                 "meta_route": "/governance/meta/control-plane",
                 "governance_surfaces": [
                   {

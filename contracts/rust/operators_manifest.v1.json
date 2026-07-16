@@ -1,1664 +1,1809 @@
 {
-  "manifest_version": "v1",
   "authority": "rust_operator_catalog",
-  "owner": "apps/accel-rust",
-  "source_inputs": [
-    "apps/accel-rust/src/operator_catalog_data.rs",
-    "apps/accel-rust/src/operators/workflow/engine.rs"
-  ],
+  "manifest_version": "v1",
   "operators": [
     {
+      "capabilities": {
+        "cache": false,
+        "checkpoint": false,
+        "io_contract": false,
+        "streaming": false
+      },
+      "desktop_exposable": false,
+      "direct_http_only": false,
+      "domain": "transform",
+      "internal_only": true,
       "operator": "aggregate_pushdown_v1",
-      "version": "v1",
-      "domain": "transform",
-      "source_module": "misc_ops",
-      "published": false,
-      "workflow_exposable": true,
-      "desktop_exposable": false,
       "palette_hidden": false,
-      "direct_http_only": false,
-      "internal_only": true,
-      "capabilities": {
-        "streaming": false,
-        "cache": false,
-        "checkpoint": false,
-        "io_contract": false
-      }
+      "published": false,
+      "source_module": "misc_ops",
+      "version": "v1",
+      "workflow_exposable": true
     },
     {
+      "capabilities": {
+        "cache": false,
+        "checkpoint": false,
+        "io_contract": false,
+        "streaming": false
+      },
+      "desktop_exposable": false,
+      "direct_http_only": false,
+      "domain": "analytics",
+      "internal_only": true,
       "operator": "aggregate_rows_v1",
-      "version": "v1",
-      "domain": "analytics",
-      "source_module": "operators.analytics",
-      "published": false,
-      "workflow_exposable": true,
-      "desktop_exposable": false,
       "palette_hidden": false,
-      "direct_http_only": false,
-      "internal_only": true,
-      "capabilities": {
-        "streaming": false,
-        "cache": false,
-        "checkpoint": false,
-        "io_contract": false
-      }
+      "published": false,
+      "source_module": "operators.analytics",
+      "version": "v1",
+      "workflow_exposable": true
     },
     {
+      "capabilities": {
+        "cache": false,
+        "checkpoint": false,
+        "io_contract": false,
+        "streaming": false
+      },
+      "desktop_exposable": true,
+      "direct_http_only": false,
+      "domain": "analytics",
+      "internal_only": false,
       "operator": "aggregate_rows_v2",
-      "version": "v2",
-      "domain": "analytics",
-      "source_module": "operators.analytics",
-      "published": false,
-      "workflow_exposable": true,
-      "desktop_exposable": true,
       "palette_hidden": false,
-      "direct_http_only": false,
-      "internal_only": false,
-      "capabilities": {
-        "streaming": false,
-        "cache": false,
-        "checkpoint": false,
-        "io_contract": false
-      }
+      "published": true,
+      "source_module": "operators.analytics",
+      "version": "v2",
+      "workflow_exposable": true
     },
     {
+      "capabilities": {
+        "cache": false,
+        "checkpoint": false,
+        "io_contract": false,
+        "streaming": false
+      },
+      "desktop_exposable": false,
+      "direct_http_only": false,
+      "domain": "analytics",
+      "internal_only": true,
       "operator": "aggregate_rows_v3",
-      "version": "v3",
-      "domain": "analytics",
-      "source_module": "operators.analytics",
-      "published": false,
-      "workflow_exposable": true,
-      "desktop_exposable": true,
       "palette_hidden": false,
-      "direct_http_only": false,
-      "internal_only": false,
-      "capabilities": {
-        "streaming": false,
-        "cache": false,
-        "checkpoint": false,
-        "io_contract": false
-      }
+      "published": false,
+      "source_module": "operators.analytics",
+      "version": "v3",
+      "workflow_exposable": true
     },
     {
+      "capabilities": {
+        "cache": false,
+        "checkpoint": false,
+        "io_contract": true,
+        "streaming": false
+      },
+      "desktop_exposable": false,
+      "direct_http_only": false,
+      "domain": "analytics",
+      "internal_only": true,
       "operator": "aggregate_rows_v4",
-      "version": "v4",
-      "domain": "analytics",
-      "source_module": "operators.analytics",
-      "published": true,
-      "workflow_exposable": true,
-      "desktop_exposable": true,
       "palette_hidden": false,
-      "direct_http_only": false,
-      "internal_only": false,
-      "capabilities": {
-        "streaming": false,
-        "cache": false,
-        "checkpoint": false,
-        "io_contract": true
-      }
+      "published": false,
+      "source_module": "operators.analytics",
+      "version": "v4",
+      "workflow_exposable": true
     },
     {
+      "capabilities": {
+        "cache": false,
+        "checkpoint": false,
+        "io_contract": false,
+        "streaming": false
+      },
+      "desktop_exposable": false,
+      "direct_http_only": false,
+      "domain": "governance",
+      "internal_only": true,
+      "operator": "ai_audit",
+      "palette_hidden": false,
+      "published": false,
+      "source_module": "workflow.local_ai",
+      "version": null,
+      "workflow_exposable": true
+    },
+    {
+      "capabilities": {
+        "cache": false,
+        "checkpoint": false,
+        "io_contract": false,
+        "streaming": false
+      },
+      "desktop_exposable": false,
+      "direct_http_only": false,
+      "domain": "intelligence",
+      "internal_only": true,
+      "operator": "ai_refine",
+      "palette_hidden": false,
+      "published": false,
+      "source_module": "workflow.local_ai",
+      "version": null,
+      "workflow_exposable": true
+    },
+    {
+      "capabilities": {
+        "cache": false,
+        "checkpoint": false,
+        "io_contract": true,
+        "streaming": false
+      },
+      "desktop_exposable": false,
+      "direct_http_only": false,
+      "domain": "intelligence",
+      "internal_only": true,
       "operator": "anomaly_explain_v1",
-      "version": "v1",
-      "domain": "intelligence",
-      "source_module": "platform_ops.intelligence",
-      "published": true,
-      "workflow_exposable": true,
-      "desktop_exposable": true,
       "palette_hidden": false,
-      "direct_http_only": false,
-      "internal_only": false,
-      "capabilities": {
-        "streaming": false,
-        "cache": false,
-        "checkpoint": false,
-        "io_contract": true
-      }
+      "published": false,
+      "source_module": "platform_ops.intelligence",
+      "version": "v1",
+      "workflow_exposable": true
     },
     {
+      "capabilities": {
+        "cache": false,
+        "checkpoint": false,
+        "io_contract": true,
+        "streaming": false
+      },
+      "desktop_exposable": false,
+      "direct_http_only": false,
+      "domain": "governance",
+      "internal_only": true,
       "operator": "capabilities_v1",
-      "version": "v1",
-      "domain": "governance",
-      "source_module": "governance.contracts",
-      "published": true,
-      "workflow_exposable": true,
-      "desktop_exposable": true,
       "palette_hidden": false,
-      "direct_http_only": false,
-      "internal_only": false,
-      "capabilities": {
-        "streaming": false,
-        "cache": false,
-        "checkpoint": false,
-        "io_contract": true
-      }
+      "published": false,
+      "source_module": "governance.contracts",
+      "version": "v1",
+      "workflow_exposable": true
     },
     {
+      "capabilities": {
+        "cache": false,
+        "checkpoint": false,
+        "io_contract": false,
+        "streaming": false
+      },
+      "desktop_exposable": false,
+      "direct_http_only": false,
+      "domain": "analysis",
+      "internal_only": true,
       "operator": "chart_data_prep_v1",
-      "version": "v1",
-      "domain": "analysis",
-      "source_module": "analysis_ops",
-      "published": false,
-      "workflow_exposable": true,
-      "desktop_exposable": true,
       "palette_hidden": false,
-      "direct_http_only": false,
-      "internal_only": false,
-      "capabilities": {
-        "streaming": false,
-        "cache": false,
-        "checkpoint": false,
-        "io_contract": false
-      }
+      "published": false,
+      "source_module": "analysis_ops",
+      "version": "v1",
+      "workflow_exposable": true
     },
     {
+      "capabilities": {
+        "cache": false,
+        "checkpoint": false,
+        "io_contract": false,
+        "streaming": false
+      },
+      "desktop_exposable": true,
+      "direct_http_only": false,
+      "domain": "transform",
+      "internal_only": false,
+      "operator": "clean_md",
+      "palette_hidden": false,
+      "published": true,
+      "source_module": "workflow.local_transform",
+      "version": null,
+      "workflow_exposable": true
+    },
+    {
+      "capabilities": {
+        "cache": false,
+        "checkpoint": false,
+        "io_contract": false,
+        "streaming": false
+      },
+      "desktop_exposable": false,
+      "direct_http_only": false,
+      "domain": "transform",
+      "internal_only": true,
       "operator": "cleaning",
-      "version": null,
-      "domain": "transform",
-      "source_module": "cleaning_runtime",
-      "published": false,
-      "workflow_exposable": true,
-      "desktop_exposable": false,
       "palette_hidden": false,
-      "direct_http_only": false,
-      "internal_only": true,
-      "capabilities": {
-        "streaming": false,
-        "cache": false,
-        "checkpoint": false,
-        "io_contract": false
-      }
+      "published": false,
+      "source_module": "cleaning_runtime",
+      "version": null,
+      "workflow_exposable": true
     },
     {
+      "capabilities": {
+        "cache": false,
+        "checkpoint": false,
+        "io_contract": true,
+        "streaming": false
+      },
+      "desktop_exposable": true,
+      "direct_http_only": false,
+      "domain": "platform",
+      "internal_only": false,
       "operator": "columnar_eval_v1",
-      "version": "v1",
-      "domain": "platform",
-      "source_module": "platform_ops.streaming",
-      "published": true,
-      "workflow_exposable": true,
-      "desktop_exposable": true,
       "palette_hidden": false,
-      "direct_http_only": false,
-      "internal_only": false,
-      "capabilities": {
-        "streaming": false,
-        "cache": false,
-        "checkpoint": false,
-        "io_contract": true
-      }
+      "published": true,
+      "source_module": "platform_ops.streaming",
+      "version": "v1",
+      "workflow_exposable": true
     },
     {
+      "capabilities": {
+        "cache": false,
+        "checkpoint": false,
+        "io_contract": false,
+        "streaming": false
+      },
+      "desktop_exposable": false,
+      "direct_http_only": false,
+      "domain": "transform",
+      "internal_only": true,
       "operator": "compute_metrics",
-      "version": null,
-      "domain": "transform",
+      "palette_hidden": false,
+      "published": false,
       "source_module": "cleaning_runtime",
-      "published": false,
-      "workflow_exposable": true,
-      "desktop_exposable": false,
-      "palette_hidden": false,
-      "direct_http_only": false,
-      "internal_only": true,
-      "capabilities": {
-        "streaming": false,
-        "cache": false,
-        "checkpoint": false,
-        "io_contract": false
-      }
+      "version": null,
+      "workflow_exposable": true
     },
     {
+      "capabilities": {
+        "cache": false,
+        "checkpoint": false,
+        "io_contract": false,
+        "streaming": false
+      },
+      "desktop_exposable": true,
+      "direct_http_only": false,
+      "domain": "execution",
+      "internal_only": false,
+      "operator": "compute_rust",
+      "palette_hidden": false,
+      "published": true,
+      "source_module": "workflow.local_compute",
+      "version": null,
+      "workflow_exposable": true
+    },
+    {
+      "capabilities": {
+        "cache": false,
+        "checkpoint": false,
+        "io_contract": false,
+        "streaming": false
+      },
+      "desktop_exposable": false,
+      "direct_http_only": false,
+      "domain": "analysis",
+      "internal_only": true,
       "operator": "constraint_solver_v1",
-      "version": "v1",
-      "domain": "analysis",
-      "source_module": "analysis_ops",
-      "published": false,
-      "workflow_exposable": true,
-      "desktop_exposable": true,
       "palette_hidden": false,
-      "direct_http_only": false,
-      "internal_only": false,
-      "capabilities": {
-        "streaming": false,
-        "cache": false,
-        "checkpoint": false,
-        "io_contract": false
-      }
+      "published": false,
+      "source_module": "analysis_ops",
+      "version": "v1",
+      "workflow_exposable": true
     },
     {
+      "capabilities": {
+        "cache": false,
+        "checkpoint": false,
+        "io_contract": true,
+        "streaming": false
+      },
+      "desktop_exposable": false,
+      "direct_http_only": false,
+      "domain": "governance",
+      "internal_only": true,
       "operator": "contract_regression_v1",
-      "version": "v1",
-      "domain": "governance",
-      "source_module": "governance.reliability",
-      "published": true,
-      "workflow_exposable": true,
-      "desktop_exposable": true,
       "palette_hidden": false,
-      "direct_http_only": false,
-      "internal_only": false,
-      "capabilities": {
-        "streaming": false,
-        "cache": false,
-        "checkpoint": false,
-        "io_contract": true
-      }
+      "published": false,
+      "source_module": "governance.reliability",
+      "version": "v1",
+      "workflow_exposable": true
     },
     {
+      "capabilities": {
+        "cache": false,
+        "checkpoint": false,
+        "io_contract": false,
+        "streaming": false
+      },
+      "desktop_exposable": false,
+      "direct_http_only": false,
+      "domain": "storage",
+      "internal_only": true,
       "operator": "data_source_browser_v1",
-      "version": "v1",
-      "domain": "storage",
-      "source_module": "load_ops",
-      "published": false,
-      "workflow_exposable": false,
-      "desktop_exposable": false,
       "palette_hidden": false,
-      "direct_http_only": false,
-      "internal_only": true,
-      "capabilities": {
-        "streaming": false,
-        "cache": false,
-        "checkpoint": false,
-        "io_contract": false
-      }
+      "published": false,
+      "source_module": "load_ops",
+      "version": "v1",
+      "workflow_exposable": false
     },
     {
+      "capabilities": {
+        "cache": false,
+        "checkpoint": false,
+        "io_contract": false,
+        "streaming": false
+      },
+      "desktop_exposable": false,
+      "direct_http_only": false,
+      "domain": "analysis",
+      "internal_only": true,
       "operator": "diff_audit_v1",
-      "version": "v1",
-      "domain": "analysis",
-      "source_module": "analysis_ops",
-      "published": false,
-      "workflow_exposable": true,
-      "desktop_exposable": true,
       "palette_hidden": false,
-      "direct_http_only": false,
-      "internal_only": false,
-      "capabilities": {
-        "streaming": false,
-        "cache": false,
-        "checkpoint": false,
-        "io_contract": false
-      }
+      "published": false,
+      "source_module": "analysis_ops",
+      "version": "v1",
+      "workflow_exposable": true
     },
     {
+      "capabilities": {
+        "cache": false,
+        "checkpoint": false,
+        "io_contract": false,
+        "streaming": false
+      },
+      "desktop_exposable": false,
+      "direct_http_only": false,
+      "domain": "transform",
+      "internal_only": true,
       "operator": "entity_extract_v1",
-      "version": "v1",
-      "domain": "transform",
-      "source_module": "misc_ops",
-      "published": false,
-      "workflow_exposable": true,
-      "desktop_exposable": false,
       "palette_hidden": false,
-      "direct_http_only": false,
-      "internal_only": true,
-      "capabilities": {
-        "streaming": false,
-        "cache": false,
-        "checkpoint": false,
-        "io_contract": false
-      }
+      "published": false,
+      "source_module": "misc_ops",
+      "version": "v1",
+      "workflow_exposable": true
     },
     {
+      "capabilities": {
+        "cache": false,
+        "checkpoint": false,
+        "io_contract": false,
+        "streaming": false
+      },
+      "desktop_exposable": false,
+      "direct_http_only": false,
+      "domain": "analysis",
+      "internal_only": true,
       "operator": "entity_linking_v1",
-      "version": "v1",
-      "domain": "analysis",
-      "source_module": "analysis_ops",
-      "published": false,
-      "workflow_exposable": true,
-      "desktop_exposable": true,
       "palette_hidden": false,
-      "direct_http_only": false,
-      "internal_only": false,
-      "capabilities": {
-        "streaming": false,
-        "cache": false,
-        "checkpoint": false,
-        "io_contract": false
-      }
+      "published": false,
+      "source_module": "analysis_ops",
+      "version": "v1",
+      "workflow_exposable": true
     },
     {
+      "capabilities": {
+        "cache": false,
+        "checkpoint": false,
+        "io_contract": false,
+        "streaming": false
+      },
+      "desktop_exposable": false,
+      "direct_http_only": false,
+      "domain": "intelligence",
+      "internal_only": true,
       "operator": "evidence_rank_v1",
-      "version": "v1",
-      "domain": "intelligence",
-      "source_module": "platform_ops.intelligence",
-      "published": false,
-      "workflow_exposable": true,
-      "desktop_exposable": true,
       "palette_hidden": false,
-      "direct_http_only": false,
-      "internal_only": false,
-      "capabilities": {
-        "streaming": false,
-        "cache": false,
-        "checkpoint": false,
-        "io_contract": false
-      }
+      "published": false,
+      "source_module": "platform_ops.intelligence",
+      "version": "v1",
+      "workflow_exposable": true
     },
     {
+      "capabilities": {
+        "cache": false,
+        "checkpoint": false,
+        "io_contract": false,
+        "streaming": false
+      },
+      "desktop_exposable": false,
+      "direct_http_only": false,
+      "domain": "execution",
+      "internal_only": true,
       "operator": "explain_plan_v1",
-      "version": "v1",
-      "domain": "execution",
-      "source_module": "execution_ops",
-      "published": false,
-      "workflow_exposable": true,
-      "desktop_exposable": true,
       "palette_hidden": false,
-      "direct_http_only": false,
-      "internal_only": false,
-      "capabilities": {
-        "streaming": false,
-        "cache": false,
-        "checkpoint": false,
-        "io_contract": false
-      }
+      "published": false,
+      "source_module": "execution_ops",
+      "version": "v1",
+      "workflow_exposable": true
     },
     {
+      "capabilities": {
+        "cache": false,
+        "checkpoint": false,
+        "io_contract": true,
+        "streaming": false
+      },
+      "desktop_exposable": false,
+      "direct_http_only": false,
+      "domain": "governance",
+      "internal_only": true,
       "operator": "explain_plan_v2",
-      "version": "v2",
-      "domain": "governance",
-      "source_module": "governance.planning",
-      "published": true,
-      "workflow_exposable": true,
-      "desktop_exposable": true,
       "palette_hidden": false,
-      "direct_http_only": false,
-      "internal_only": false,
-      "capabilities": {
-        "streaming": false,
-        "cache": false,
-        "checkpoint": false,
-        "io_contract": true
-      }
+      "published": false,
+      "source_module": "governance.planning",
+      "version": "v2",
+      "workflow_exposable": true
     },
     {
+      "capabilities": {
+        "cache": false,
+        "checkpoint": false,
+        "io_contract": false,
+        "streaming": false
+      },
+      "desktop_exposable": false,
+      "direct_http_only": false,
+      "domain": "intelligence",
+      "internal_only": true,
       "operator": "fact_crosscheck_v1",
-      "version": "v1",
-      "domain": "intelligence",
-      "source_module": "platform_ops.intelligence",
-      "published": false,
-      "workflow_exposable": true,
-      "desktop_exposable": true,
       "palette_hidden": false,
-      "direct_http_only": false,
-      "internal_only": false,
-      "capabilities": {
-        "streaming": false,
-        "cache": false,
-        "checkpoint": false,
-        "io_contract": false
-      }
+      "published": false,
+      "source_module": "platform_ops.intelligence",
+      "version": "v1",
+      "workflow_exposable": true
     },
     {
+      "capabilities": {
+        "cache": false,
+        "checkpoint": false,
+        "io_contract": true,
+        "streaming": false
+      },
+      "desktop_exposable": false,
+      "direct_http_only": false,
+      "domain": "governance",
+      "internal_only": true,
       "operator": "failure_policy_v1",
-      "version": "v1",
-      "domain": "governance",
-      "source_module": "governance.contracts",
-      "published": true,
-      "workflow_exposable": true,
-      "desktop_exposable": true,
       "palette_hidden": false,
-      "direct_http_only": false,
-      "internal_only": false,
-      "capabilities": {
-        "streaming": false,
-        "cache": false,
-        "checkpoint": false,
-        "io_contract": true
-      }
+      "published": false,
+      "source_module": "governance.contracts",
+      "version": "v1",
+      "workflow_exposable": true
     },
     {
+      "capabilities": {
+        "cache": false,
+        "checkpoint": false,
+        "io_contract": false,
+        "streaming": false
+      },
+      "desktop_exposable": false,
+      "direct_http_only": false,
+      "domain": "analysis",
+      "internal_only": true,
       "operator": "feature_store_v1_get",
-      "version": null,
-      "domain": "analysis",
-      "source_module": "analysis_ops",
-      "published": false,
-      "workflow_exposable": true,
-      "desktop_exposable": true,
       "palette_hidden": false,
-      "direct_http_only": false,
-      "internal_only": false,
-      "capabilities": {
-        "streaming": false,
-        "cache": false,
-        "checkpoint": false,
-        "io_contract": false
-      }
+      "published": false,
+      "source_module": "analysis_ops",
+      "version": "v1",
+      "workflow_exposable": true
     },
     {
+      "capabilities": {
+        "cache": false,
+        "checkpoint": false,
+        "io_contract": false,
+        "streaming": false
+      },
+      "desktop_exposable": false,
+      "direct_http_only": false,
+      "domain": "analysis",
+      "internal_only": true,
       "operator": "feature_store_v1_upsert",
-      "version": null,
-      "domain": "analysis",
-      "source_module": "analysis_ops",
-      "published": false,
-      "workflow_exposable": true,
-      "desktop_exposable": true,
       "palette_hidden": false,
-      "direct_http_only": false,
-      "internal_only": false,
-      "capabilities": {
-        "streaming": false,
-        "cache": false,
-        "checkpoint": false,
-        "io_contract": false
-      }
+      "published": false,
+      "source_module": "analysis_ops",
+      "version": "v1",
+      "workflow_exposable": true
     },
     {
+      "capabilities": {
+        "cache": false,
+        "checkpoint": false,
+        "io_contract": true,
+        "streaming": false
+      },
+      "desktop_exposable": false,
+      "direct_http_only": false,
+      "domain": "intelligence",
+      "internal_only": true,
       "operator": "finance_ratio_v1",
-      "version": "v1",
-      "domain": "intelligence",
-      "source_module": "platform_ops.intelligence",
-      "published": true,
-      "workflow_exposable": true,
-      "desktop_exposable": true,
       "palette_hidden": false,
-      "direct_http_only": false,
-      "internal_only": false,
-      "capabilities": {
-        "streaming": false,
-        "cache": false,
-        "checkpoint": false,
-        "io_contract": true
-      }
+      "published": false,
+      "source_module": "platform_ops.intelligence",
+      "version": "v1",
+      "workflow_exposable": true
     },
     {
+      "capabilities": {
+        "cache": true,
+        "checkpoint": true,
+        "io_contract": true,
+        "streaming": false
+      },
+      "desktop_exposable": false,
+      "direct_http_only": false,
+      "domain": "governance",
+      "internal_only": true,
       "operator": "incremental_plan_v1",
-      "version": "v1",
-      "domain": "governance",
+      "palette_hidden": false,
+      "published": false,
       "source_module": "governance.planning",
-      "published": true,
-      "workflow_exposable": true,
-      "desktop_exposable": true,
-      "palette_hidden": false,
-      "direct_http_only": false,
-      "internal_only": false,
-      "capabilities": {
-        "streaming": false,
-        "cache": true,
-        "checkpoint": true,
-        "io_contract": true
-      }
+      "version": "v1",
+      "workflow_exposable": true
     },
     {
+      "capabilities": {
+        "cache": false,
+        "checkpoint": false,
+        "io_contract": false,
+        "streaming": false
+      },
+      "desktop_exposable": true,
+      "direct_http_only": false,
+      "domain": "transform",
+      "internal_only": false,
+      "operator": "ingest_files",
+      "palette_hidden": false,
+      "published": true,
+      "source_module": "workflow.local_ingest",
+      "version": null,
+      "workflow_exposable": true
+    },
+    {
+      "capabilities": {
+        "cache": false,
+        "checkpoint": false,
+        "io_contract": true,
+        "streaming": false
+      },
+      "desktop_exposable": false,
+      "direct_http_only": false,
+      "domain": "governance",
+      "internal_only": true,
       "operator": "io_contract_v1",
-      "version": "v1",
-      "domain": "governance",
+      "palette_hidden": false,
+      "published": false,
       "source_module": "governance.contracts",
-      "published": true,
-      "workflow_exposable": true,
-      "desktop_exposable": true,
-      "palette_hidden": false,
-      "direct_http_only": false,
-      "internal_only": false,
-      "capabilities": {
-        "streaming": false,
-        "cache": false,
-        "checkpoint": false,
-        "io_contract": true
-      }
+      "version": "v1",
+      "workflow_exposable": true
     },
     {
-      "operator": "join_rows_v1",
-      "version": "v1",
-      "domain": "join",
-      "source_module": "operators.join",
-      "published": false,
-      "workflow_exposable": true,
+      "capabilities": {
+        "cache": false,
+        "checkpoint": false,
+        "io_contract": false,
+        "streaming": false
+      },
       "desktop_exposable": false,
-      "palette_hidden": false,
       "direct_http_only": false,
+      "domain": "join",
       "internal_only": true,
-      "capabilities": {
-        "streaming": false,
-        "cache": false,
-        "checkpoint": false,
-        "io_contract": false
-      }
-    },
-    {
-      "operator": "join_rows_v2",
-      "version": "v2",
-      "domain": "join",
-      "source_module": "operators.join",
+      "operator": "join_rows_v1",
+      "palette_hidden": false,
       "published": false,
-      "workflow_exposable": true,
-      "desktop_exposable": true,
-      "palette_hidden": false,
-      "direct_http_only": false,
-      "internal_only": false,
-      "capabilities": {
-        "streaming": false,
-        "cache": false,
-        "checkpoint": false,
-        "io_contract": false
-      }
-    },
-    {
-      "operator": "join_rows_v3",
-      "version": "v3",
-      "domain": "join",
       "source_module": "operators.join",
-      "published": false,
-      "workflow_exposable": true,
-      "desktop_exposable": true,
-      "palette_hidden": false,
-      "direct_http_only": false,
-      "internal_only": false,
-      "capabilities": {
-        "streaming": false,
-        "cache": false,
-        "checkpoint": false,
-        "io_contract": false
-      }
-    },
-    {
-      "operator": "join_rows_v4",
-      "version": "v4",
-      "domain": "join",
-      "source_module": "operators.join",
-      "published": true,
-      "workflow_exposable": true,
-      "desktop_exposable": true,
-      "palette_hidden": false,
-      "direct_http_only": false,
-      "internal_only": false,
-      "capabilities": {
-        "streaming": false,
-        "cache": false,
-        "checkpoint": false,
-        "io_contract": true
-      }
-    },
-    {
-      "operator": "lineage_provenance_v1",
       "version": "v1",
+      "workflow_exposable": true
+    },
+    {
+      "capabilities": {
+        "cache": false,
+        "checkpoint": false,
+        "io_contract": false,
+        "streaming": false
+      },
+      "desktop_exposable": true,
+      "direct_http_only": false,
+      "domain": "join",
+      "internal_only": false,
+      "operator": "join_rows_v2",
+      "palette_hidden": false,
+      "published": true,
+      "source_module": "operators.join",
+      "version": "v2",
+      "workflow_exposable": true
+    },
+    {
+      "capabilities": {
+        "cache": false,
+        "checkpoint": false,
+        "io_contract": false,
+        "streaming": false
+      },
+      "desktop_exposable": false,
+      "direct_http_only": false,
+      "domain": "join",
+      "internal_only": true,
+      "operator": "join_rows_v3",
+      "palette_hidden": false,
+      "published": false,
+      "source_module": "operators.join",
+      "version": "v3",
+      "workflow_exposable": true
+    },
+    {
+      "capabilities": {
+        "cache": false,
+        "checkpoint": false,
+        "io_contract": true,
+        "streaming": false
+      },
+      "desktop_exposable": false,
+      "direct_http_only": false,
+      "domain": "join",
+      "internal_only": true,
+      "operator": "join_rows_v4",
+      "palette_hidden": false,
+      "published": false,
+      "source_module": "operators.join",
+      "version": "v4",
+      "workflow_exposable": true
+    },
+    {
+      "capabilities": {
+        "cache": false,
+        "checkpoint": false,
+        "io_contract": true,
+        "streaming": false
+      },
+      "desktop_exposable": false,
+      "direct_http_only": false,
       "domain": "governance",
+      "internal_only": true,
+      "operator": "lineage_provenance_v1",
+      "palette_hidden": false,
+      "published": false,
       "source_module": "governance.reliability",
-      "published": true,
-      "workflow_exposable": true,
-      "desktop_exposable": true,
-      "palette_hidden": false,
-      "direct_http_only": false,
-      "internal_only": false,
-      "capabilities": {
-        "streaming": false,
-        "cache": false,
-        "checkpoint": false,
-        "io_contract": true
-      }
+      "version": "v1",
+      "workflow_exposable": true
     },
     {
+      "capabilities": {
+        "cache": false,
+        "checkpoint": false,
+        "io_contract": false,
+        "streaming": false
+      },
+      "desktop_exposable": false,
+      "direct_http_only": false,
+      "domain": "workflow",
+      "internal_only": true,
       "operator": "lineage_v2",
-      "version": "v2",
-      "domain": "workflow",
-      "source_module": "operators.workflow",
-      "published": false,
-      "workflow_exposable": true,
-      "desktop_exposable": true,
       "palette_hidden": false,
-      "direct_http_only": false,
-      "internal_only": false,
-      "capabilities": {
-        "streaming": false,
-        "cache": false,
-        "checkpoint": false,
-        "io_contract": false
-      }
+      "published": false,
+      "source_module": "operators.workflow",
+      "version": "v2",
+      "workflow_exposable": true
     },
     {
+      "capabilities": {
+        "cache": false,
+        "checkpoint": false,
+        "io_contract": false,
+        "streaming": false
+      },
+      "desktop_exposable": false,
+      "direct_http_only": false,
+      "domain": "workflow",
+      "internal_only": true,
       "operator": "lineage_v3",
-      "version": "v3",
-      "domain": "workflow",
+      "palette_hidden": false,
+      "published": false,
       "source_module": "operators.workflow",
-      "published": false,
-      "workflow_exposable": true,
-      "desktop_exposable": true,
-      "palette_hidden": false,
-      "direct_http_only": false,
-      "internal_only": false,
-      "capabilities": {
-        "streaming": false,
-        "cache": false,
-        "checkpoint": false,
-        "io_contract": false
-      }
-    },
-    {
-      "operator": "load_rows_v2",
-      "version": "v2",
-      "domain": "storage",
-      "source_module": "load_ops",
-      "published": false,
-      "workflow_exposable": true,
-      "desktop_exposable": true,
-      "palette_hidden": false,
-      "direct_http_only": false,
-      "internal_only": false,
-      "capabilities": {
-        "streaming": true,
-        "cache": false,
-        "checkpoint": false,
-        "io_contract": false
-      }
-    },
-    {
-      "operator": "load_rows_v3",
       "version": "v3",
-      "domain": "storage",
-      "source_module": "load_ops",
-      "published": true,
-      "workflow_exposable": true,
-      "desktop_exposable": true,
-      "palette_hidden": false,
-      "direct_http_only": false,
-      "internal_only": false,
+      "workflow_exposable": true
+    },
+    {
       "capabilities": {
-        "streaming": true,
+        "cache": false,
+        "checkpoint": false,
+        "io_contract": false,
+        "streaming": true
+      },
+      "desktop_exposable": false,
+      "direct_http_only": false,
+      "domain": "storage",
+      "internal_only": true,
+      "operator": "load_rows_v2",
+      "palette_hidden": false,
+      "published": false,
+      "source_module": "load_ops",
+      "version": "v2",
+      "workflow_exposable": true
+    },
+    {
+      "capabilities": {
         "cache": false,
         "checkpoint": true,
-        "io_contract": true
-      }
+        "io_contract": true,
+        "streaming": true
+      },
+      "desktop_exposable": true,
+      "direct_http_only": false,
+      "domain": "storage",
+      "internal_only": false,
+      "operator": "load_rows_v3",
+      "palette_hidden": false,
+      "published": true,
+      "source_module": "load_ops",
+      "version": "v3",
+      "workflow_exposable": true
     },
     {
-      "operator": "normalize_schema_v1",
-      "version": "v1",
-      "domain": "transform",
-      "source_module": "misc_ops",
-      "published": false,
-      "workflow_exposable": true,
+      "capabilities": {
+        "cache": false,
+        "checkpoint": false,
+        "io_contract": false,
+        "streaming": false
+      },
+      "desktop_exposable": true,
+      "direct_http_only": false,
+      "domain": "governance",
+      "internal_only": false,
+      "operator": "manual_review",
+      "palette_hidden": false,
+      "published": true,
+      "source_module": "workflow.local_review",
+      "version": null,
+      "workflow_exposable": true
+    },
+    {
+      "capabilities": {
+        "cache": false,
+        "checkpoint": false,
+        "io_contract": false,
+        "streaming": false
+      },
+      "desktop_exposable": true,
+      "direct_http_only": false,
+      "domain": "execution",
+      "internal_only": false,
+      "operator": "md_output",
+      "palette_hidden": false,
+      "published": true,
+      "source_module": "workflow.local_output",
+      "version": null,
+      "workflow_exposable": true
+    },
+    {
+      "capabilities": {
+        "cache": false,
+        "checkpoint": false,
+        "io_contract": false,
+        "streaming": false
+      },
       "desktop_exposable": false,
-      "palette_hidden": false,
       "direct_http_only": false,
+      "domain": "transform",
       "internal_only": true,
-      "capabilities": {
-        "streaming": false,
-        "cache": false,
-        "checkpoint": false,
-        "io_contract": false
-      }
+      "operator": "normalize_schema_v1",
+      "palette_hidden": false,
+      "published": false,
+      "source_module": "misc_ops",
+      "version": "v1",
+      "workflow_exposable": true
     },
     {
+      "capabilities": {
+        "cache": false,
+        "checkpoint": false,
+        "io_contract": true,
+        "streaming": false
+      },
+      "desktop_exposable": false,
+      "direct_http_only": false,
+      "domain": "governance",
+      "internal_only": true,
       "operator": "operator_policy_v1",
-      "version": "v1",
-      "domain": "governance",
-      "source_module": "governance.tenant",
-      "published": true,
-      "workflow_exposable": true,
-      "desktop_exposable": true,
       "palette_hidden": false,
-      "direct_http_only": false,
-      "internal_only": false,
-      "capabilities": {
-        "streaming": false,
-        "cache": false,
-        "checkpoint": false,
-        "io_contract": true
-      }
+      "published": false,
+      "source_module": "governance.tenant",
+      "version": "v1",
+      "workflow_exposable": true
     },
     {
+      "capabilities": {
+        "cache": false,
+        "checkpoint": false,
+        "io_contract": true,
+        "streaming": false
+      },
+      "desktop_exposable": false,
+      "direct_http_only": false,
+      "domain": "governance",
+      "internal_only": true,
       "operator": "optimizer_adaptive_v2",
-      "version": "v2",
-      "domain": "governance",
+      "palette_hidden": false,
+      "published": false,
       "source_module": "governance.tenant",
-      "published": true,
-      "workflow_exposable": true,
-      "desktop_exposable": true,
-      "palette_hidden": false,
-      "direct_http_only": false,
-      "internal_only": false,
-      "capabilities": {
-        "streaming": false,
-        "cache": false,
-        "checkpoint": false,
-        "io_contract": true
-      }
-    },
-    {
-      "operator": "optimizer_v1",
-      "version": "v1",
-      "domain": "execution",
-      "source_module": "execution_ops",
-      "published": false,
-      "workflow_exposable": true,
-      "desktop_exposable": true,
-      "palette_hidden": false,
-      "direct_http_only": false,
-      "internal_only": false,
-      "capabilities": {
-        "streaming": false,
-        "cache": false,
-        "checkpoint": false,
-        "io_contract": false
-      }
-    },
-    {
-      "operator": "parquet_io_v2",
       "version": "v2",
-      "domain": "execution",
-      "source_module": "execution_ops",
-      "published": false,
-      "workflow_exposable": true,
-      "desktop_exposable": true,
-      "palette_hidden": false,
-      "direct_http_only": false,
-      "internal_only": false,
-      "capabilities": {
-        "streaming": false,
-        "cache": false,
-        "checkpoint": false,
-        "io_contract": false
-      }
+      "workflow_exposable": true
     },
     {
-      "operator": "perf_baseline_v1",
-      "version": "v1",
-      "domain": "governance",
-      "source_module": "governance.reliability",
-      "published": true,
-      "workflow_exposable": true,
-      "desktop_exposable": true,
-      "palette_hidden": false,
-      "direct_http_only": false,
-      "internal_only": false,
       "capabilities": {
-        "streaming": false,
+        "cache": false,
+        "checkpoint": false,
+        "io_contract": false,
+        "streaming": false
+      },
+      "desktop_exposable": false,
+      "direct_http_only": false,
+      "domain": "execution",
+      "internal_only": true,
+      "operator": "optimizer_v1",
+      "palette_hidden": false,
+      "published": false,
+      "source_module": "execution_ops",
+      "version": "v1",
+      "workflow_exposable": true
+    },
+    {
+      "capabilities": {
+        "cache": false,
+        "checkpoint": false,
+        "io_contract": false,
+        "streaming": false
+      },
+      "desktop_exposable": false,
+      "direct_http_only": false,
+      "domain": "execution",
+      "internal_only": true,
+      "operator": "parquet_io_v2",
+      "palette_hidden": false,
+      "published": false,
+      "source_module": "execution_ops",
+      "version": "v2",
+      "workflow_exposable": true
+    },
+    {
+      "capabilities": {
         "cache": true,
         "checkpoint": false,
-        "io_contract": true
-      }
-    },
-    {
-      "operator": "plugin_exec_v1",
-      "version": "v1",
-      "domain": "integration",
-      "source_module": "plugin_runtime",
-      "published": false,
-      "workflow_exposable": true,
+        "io_contract": true,
+        "streaming": false
+      },
       "desktop_exposable": false,
-      "palette_hidden": false,
       "direct_http_only": false,
-      "internal_only": true,
-      "capabilities": {
-        "streaming": false,
-        "cache": false,
-        "checkpoint": false,
-        "io_contract": false
-      }
-    },
-    {
-      "operator": "plugin_health_v1",
-      "version": "v1",
-      "domain": "integration",
-      "source_module": "plugin_runtime",
-      "published": false,
-      "workflow_exposable": false,
-      "desktop_exposable": false,
-      "palette_hidden": false,
-      "direct_http_only": false,
-      "internal_only": true,
-      "capabilities": {
-        "streaming": false,
-        "cache": false,
-        "checkpoint": false,
-        "io_contract": false
-      }
-    },
-    {
-      "operator": "plugin_operator_v1",
-      "version": "v1",
-      "domain": "integration",
-      "source_module": "plugin_runtime",
-      "published": true,
-      "workflow_exposable": true,
-      "desktop_exposable": true,
-      "palette_hidden": false,
-      "direct_http_only": false,
-      "internal_only": false,
-      "capabilities": {
-        "streaming": false,
-        "cache": false,
-        "checkpoint": false,
-        "io_contract": true
-      }
-    },
-    {
-      "operator": "plugin_registry_v1",
-      "version": "v1",
-      "domain": "integration",
-      "source_module": "plugin_runtime",
-      "published": false,
-      "workflow_exposable": true,
-      "desktop_exposable": true,
-      "palette_hidden": false,
-      "direct_http_only": false,
-      "internal_only": false,
-      "capabilities": {
-        "streaming": false,
-        "cache": false,
-        "checkpoint": false,
-        "io_contract": false
-      }
-    },
-    {
-      "operator": "postprocess_rows_v1",
-      "version": "v1",
-      "domain": "transform",
-      "source_module": "misc_ops",
-      "published": true,
-      "workflow_exposable": true,
-      "desktop_exposable": true,
-      "palette_hidden": true,
-      "direct_http_only": false,
-      "internal_only": false,
-      "capabilities": {
-        "streaming": false,
-        "cache": false,
-        "checkpoint": false,
-        "io_contract": true
-      }
-    },
-    {
-      "operator": "provenance_sign_v1",
-      "version": "v1",
-      "domain": "intelligence",
-      "source_module": "platform_ops.intelligence",
-      "published": false,
-      "workflow_exposable": true,
-      "desktop_exposable": true,
-      "palette_hidden": false,
-      "direct_http_only": false,
-      "internal_only": false,
-      "capabilities": {
-        "streaming": false,
-        "cache": false,
-        "checkpoint": false,
-        "io_contract": false
-      }
-    },
-    {
-      "operator": "quality_check_v1",
-      "version": "v1",
-      "domain": "analytics",
-      "source_module": "operators.analytics",
-      "published": false,
-      "workflow_exposable": true,
-      "desktop_exposable": false,
-      "palette_hidden": false,
-      "direct_http_only": false,
-      "internal_only": true,
-      "capabilities": {
-        "streaming": false,
-        "cache": false,
-        "checkpoint": false,
-        "io_contract": false
-      }
-    },
-    {
-      "operator": "quality_check_v2",
-      "version": "v2",
-      "domain": "analytics",
-      "source_module": "operators.analytics",
-      "published": false,
-      "workflow_exposable": true,
-      "desktop_exposable": true,
-      "palette_hidden": false,
-      "direct_http_only": false,
-      "internal_only": false,
-      "capabilities": {
-        "streaming": false,
-        "cache": false,
-        "checkpoint": false,
-        "io_contract": false
-      }
-    },
-    {
-      "operator": "quality_check_v3",
-      "version": "v3",
-      "domain": "analytics",
-      "source_module": "operators.analytics",
-      "published": false,
-      "workflow_exposable": true,
-      "desktop_exposable": true,
-      "palette_hidden": false,
-      "direct_http_only": false,
-      "internal_only": false,
-      "capabilities": {
-        "streaming": false,
-        "cache": false,
-        "checkpoint": false,
-        "io_contract": false
-      }
-    },
-    {
-      "operator": "quality_check_v4",
-      "version": "v4",
-      "domain": "analytics",
-      "source_module": "operators.analytics",
-      "published": true,
-      "workflow_exposable": true,
-      "desktop_exposable": true,
-      "palette_hidden": false,
-      "direct_http_only": false,
-      "internal_only": false,
-      "capabilities": {
-        "streaming": false,
-        "cache": false,
-        "checkpoint": false,
-        "io_contract": true
-      }
-    },
-    {
-      "operator": "query_lang_v1",
-      "version": "v1",
-      "domain": "platform",
-      "source_module": "platform_ops.state_query",
-      "published": false,
-      "workflow_exposable": true,
-      "desktop_exposable": true,
-      "palette_hidden": false,
-      "direct_http_only": false,
-      "internal_only": false,
-      "capabilities": {
-        "streaming": false,
-        "cache": false,
-        "checkpoint": false,
-        "io_contract": false
-      }
-    },
-    {
-      "operator": "rule_simulator_v1",
-      "version": "v1",
-      "domain": "analysis",
-      "source_module": "analysis_ops",
-      "published": false,
-      "workflow_exposable": true,
-      "desktop_exposable": true,
-      "palette_hidden": false,
-      "direct_http_only": false,
-      "internal_only": false,
-      "capabilities": {
-        "streaming": false,
-        "cache": false,
-        "checkpoint": false,
-        "io_contract": false
-      }
-    },
-    {
-      "operator": "rules_package_get_v1",
-      "version": "v1",
-      "domain": "transform",
-      "source_module": "misc_ops",
-      "published": false,
-      "workflow_exposable": true,
-      "desktop_exposable": false,
-      "palette_hidden": false,
-      "direct_http_only": false,
-      "internal_only": true,
-      "capabilities": {
-        "streaming": false,
-        "cache": false,
-        "checkpoint": false,
-        "io_contract": false
-      }
-    },
-    {
-      "operator": "rules_package_publish_v1",
-      "version": "v1",
-      "domain": "transform",
-      "source_module": "misc_ops",
-      "published": false,
-      "workflow_exposable": true,
-      "desktop_exposable": false,
-      "palette_hidden": false,
-      "direct_http_only": false,
-      "internal_only": true,
-      "capabilities": {
-        "streaming": false,
-        "cache": false,
-        "checkpoint": false,
-        "io_contract": false
-      }
-    },
-    {
-      "operator": "runtime_stats_v1",
-      "version": "v1",
       "domain": "governance",
-      "source_module": "governance.contracts",
-      "published": true,
-      "workflow_exposable": true,
-      "desktop_exposable": true,
-      "palette_hidden": false,
-      "direct_http_only": false,
-      "internal_only": false,
-      "capabilities": {
-        "streaming": false,
-        "cache": false,
-        "checkpoint": false,
-        "io_contract": true
-      }
-    },
-    {
-      "operator": "save_rows_v1",
-      "version": "v1",
-      "domain": "storage",
-      "source_module": "load_ops",
-      "published": false,
-      "workflow_exposable": false,
-      "desktop_exposable": false,
-      "palette_hidden": false,
-      "direct_http_only": false,
       "internal_only": true,
-      "capabilities": {
-        "streaming": false,
-        "cache": false,
-        "checkpoint": false,
-        "io_contract": false
-      }
-    },
-    {
-      "operator": "schema_registry_v1_get",
-      "version": null,
-      "domain": "schema",
-      "source_module": "schema_registry",
-      "published": false,
-      "workflow_exposable": true,
-      "desktop_exposable": true,
+      "operator": "perf_baseline_v1",
       "palette_hidden": false,
-      "direct_http_only": false,
-      "internal_only": false,
-      "capabilities": {
-        "streaming": false,
-        "cache": false,
-        "checkpoint": false,
-        "io_contract": false
-      }
-    },
-    {
-      "operator": "schema_registry_v1_infer",
-      "version": null,
-      "domain": "schema",
-      "source_module": "schema_registry",
       "published": false,
-      "workflow_exposable": true,
-      "desktop_exposable": true,
-      "palette_hidden": false,
-      "direct_http_only": false,
-      "internal_only": false,
-      "capabilities": {
-        "streaming": false,
-        "cache": false,
-        "checkpoint": false,
-        "io_contract": false
-      }
-    },
-    {
-      "operator": "schema_registry_v1_register",
-      "version": null,
-      "domain": "schema",
-      "source_module": "schema_registry",
-      "published": false,
-      "workflow_exposable": true,
-      "desktop_exposable": true,
-      "palette_hidden": false,
-      "direct_http_only": false,
-      "internal_only": false,
-      "capabilities": {
-        "streaming": false,
-        "cache": false,
-        "checkpoint": false,
-        "io_contract": false
-      }
-    },
-    {
-      "operator": "schema_registry_v2_check_compat",
-      "version": null,
-      "domain": "schema",
-      "source_module": "schema_registry",
-      "published": false,
-      "workflow_exposable": true,
-      "desktop_exposable": true,
-      "palette_hidden": false,
-      "direct_http_only": false,
-      "internal_only": false,
-      "capabilities": {
-        "streaming": false,
-        "cache": false,
-        "checkpoint": false,
-        "io_contract": false
-      }
-    },
-    {
-      "operator": "schema_registry_v2_get",
-      "version": null,
-      "domain": "schema",
-      "source_module": "schema_registry",
-      "published": false,
-      "workflow_exposable": false,
-      "desktop_exposable": false,
-      "palette_hidden": false,
-      "direct_http_only": false,
-      "internal_only": true,
-      "capabilities": {
-        "streaming": false,
-        "cache": false,
-        "checkpoint": false,
-        "io_contract": false
-      }
-    },
-    {
-      "operator": "schema_registry_v2_infer",
-      "version": null,
-      "domain": "schema",
-      "source_module": "schema_registry",
-      "published": false,
-      "workflow_exposable": false,
-      "desktop_exposable": false,
-      "palette_hidden": false,
-      "direct_http_only": false,
-      "internal_only": true,
-      "capabilities": {
-        "streaming": false,
-        "cache": false,
-        "checkpoint": false,
-        "io_contract": false
-      }
-    },
-    {
-      "operator": "schema_registry_v2_register",
-      "version": null,
-      "domain": "schema",
-      "source_module": "schema_registry",
-      "published": false,
-      "workflow_exposable": false,
-      "desktop_exposable": false,
-      "palette_hidden": false,
-      "direct_http_only": false,
-      "internal_only": true,
-      "capabilities": {
-        "streaming": false,
-        "cache": false,
-        "checkpoint": false,
-        "io_contract": false
-      }
-    },
-    {
-      "operator": "schema_registry_v2_suggest_migration",
-      "version": null,
-      "domain": "schema",
-      "source_module": "schema_registry",
-      "published": false,
-      "workflow_exposable": true,
-      "desktop_exposable": true,
-      "palette_hidden": false,
-      "direct_http_only": false,
-      "internal_only": false,
-      "capabilities": {
-        "streaming": false,
-        "cache": false,
-        "checkpoint": false,
-        "io_contract": false
-      }
-    },
-    {
-      "operator": "sketch_v1",
-      "version": "v1",
-      "domain": "platform",
-      "source_module": "platform_ops.streaming",
-      "published": false,
-      "workflow_exposable": true,
-      "desktop_exposable": true,
-      "palette_hidden": false,
-      "direct_http_only": false,
-      "internal_only": false,
-      "capabilities": {
-        "streaming": false,
-        "cache": false,
-        "checkpoint": false,
-        "io_contract": false
-      }
-    },
-    {
-      "operator": "stats_v1",
-      "version": "v1",
-      "domain": "analysis",
-      "source_module": "analysis_ops",
-      "published": false,
-      "workflow_exposable": true,
-      "desktop_exposable": true,
-      "palette_hidden": false,
-      "direct_http_only": false,
-      "internal_only": false,
-      "capabilities": {
-        "streaming": false,
-        "cache": false,
-        "checkpoint": false,
-        "io_contract": false
-      }
-    },
-    {
-      "operator": "stream_reliability_v1",
-      "version": "v1",
-      "domain": "governance",
       "source_module": "governance.reliability",
-      "published": true,
-      "workflow_exposable": true,
-      "desktop_exposable": true,
-      "palette_hidden": false,
-      "direct_http_only": false,
-      "internal_only": false,
-      "capabilities": {
-        "streaming": true,
-        "cache": false,
-        "checkpoint": true,
-        "io_contract": true
-      }
-    },
-    {
-      "operator": "stream_state_v1_load",
-      "version": null,
-      "domain": "platform",
-      "source_module": "platform_ops.state_query",
-      "published": false,
-      "workflow_exposable": true,
-      "desktop_exposable": true,
-      "palette_hidden": false,
-      "direct_http_only": false,
-      "internal_only": false,
-      "capabilities": {
-        "streaming": true,
-        "cache": false,
-        "checkpoint": false,
-        "io_contract": false
-      }
-    },
-    {
-      "operator": "stream_state_v1_save",
-      "version": null,
-      "domain": "platform",
-      "source_module": "platform_ops.state_query",
-      "published": false,
-      "workflow_exposable": true,
-      "desktop_exposable": true,
-      "palette_hidden": false,
-      "direct_http_only": false,
-      "internal_only": false,
-      "capabilities": {
-        "streaming": true,
-        "cache": false,
-        "checkpoint": false,
-        "io_contract": false
-      }
-    },
-    {
-      "operator": "stream_state_v2",
-      "version": "v2",
-      "domain": "execution",
-      "source_module": "execution_ops",
-      "published": true,
-      "workflow_exposable": true,
-      "desktop_exposable": true,
-      "palette_hidden": false,
-      "direct_http_only": false,
-      "internal_only": false,
-      "capabilities": {
-        "streaming": true,
-        "cache": false,
-        "checkpoint": true,
-        "io_contract": true
-      }
-    },
-    {
-      "operator": "stream_window_v1",
       "version": "v1",
-      "domain": "platform",
-      "source_module": "platform_ops.streaming",
+      "workflow_exposable": true
+    },
+    {
+      "capabilities": {
+        "cache": false,
+        "checkpoint": false,
+        "io_contract": false,
+        "streaming": false
+      },
+      "desktop_exposable": false,
+      "direct_http_only": false,
+      "domain": "integration",
+      "internal_only": true,
+      "operator": "plugin_exec_v1",
+      "palette_hidden": false,
       "published": false,
-      "workflow_exposable": true,
-      "desktop_exposable": true,
-      "palette_hidden": false,
-      "direct_http_only": false,
-      "internal_only": false,
+      "source_module": "plugin_runtime",
+      "version": "v1",
+      "workflow_exposable": true
+    },
+    {
       "capabilities": {
-        "streaming": true,
         "cache": false,
         "checkpoint": false,
-        "io_contract": false
-      }
-    },
-    {
-      "operator": "stream_window_v2",
-      "version": "v2",
-      "domain": "platform",
-      "source_module": "platform_ops.streaming",
-      "published": true,
-      "workflow_exposable": true,
-      "desktop_exposable": true,
-      "palette_hidden": false,
+        "io_contract": false,
+        "streaming": false
+      },
+      "desktop_exposable": false,
       "direct_http_only": false,
-      "internal_only": false,
-      "capabilities": {
-        "streaming": true,
-        "cache": false,
-        "checkpoint": true,
-        "io_contract": true
-      }
-    },
-    {
-      "operator": "table_reconstruct_v1",
-      "version": "v1",
-      "domain": "analysis",
-      "source_module": "analysis_ops",
+      "domain": "integration",
+      "internal_only": true,
+      "operator": "plugin_health_v1",
+      "palette_hidden": false,
       "published": false,
-      "workflow_exposable": true,
-      "desktop_exposable": true,
-      "palette_hidden": false,
-      "direct_http_only": false,
-      "internal_only": false,
-      "capabilities": {
-        "streaming": false,
-        "cache": false,
-        "checkpoint": false,
-        "io_contract": false
-      }
+      "source_module": "plugin_runtime",
+      "version": "v1",
+      "workflow_exposable": true
     },
     {
-      "operator": "template_bind_v1",
-      "version": "v1",
-      "domain": "intelligence",
-      "source_module": "platform_ops.intelligence",
+      "capabilities": {
+        "cache": false,
+        "checkpoint": false,
+        "io_contract": true,
+        "streaming": false
+      },
+      "desktop_exposable": false,
+      "direct_http_only": false,
+      "domain": "integration",
+      "internal_only": true,
+      "operator": "plugin_operator_v1",
+      "palette_hidden": false,
       "published": false,
-      "workflow_exposable": true,
-      "desktop_exposable": true,
-      "palette_hidden": false,
-      "direct_http_only": false,
-      "internal_only": false,
-      "capabilities": {
-        "streaming": false,
-        "cache": false,
-        "checkpoint": false,
-        "io_contract": false
-      }
-    },
-    {
-      "operator": "tenant_isolation_v1",
+      "source_module": "plugin_runtime",
       "version": "v1",
-      "domain": "governance",
-      "source_module": "governance.tenant",
-      "published": true,
-      "workflow_exposable": true,
-      "desktop_exposable": true,
-      "palette_hidden": false,
-      "direct_http_only": false,
-      "internal_only": false,
-      "capabilities": {
-        "streaming": false,
-        "cache": false,
-        "checkpoint": false,
-        "io_contract": true
-      }
+      "workflow_exposable": true
     },
     {
-      "operator": "text_preprocess_v2",
-      "version": "v2",
+      "capabilities": {
+        "cache": false,
+        "checkpoint": false,
+        "io_contract": false,
+        "streaming": false
+      },
+      "desktop_exposable": false,
+      "direct_http_only": false,
+      "domain": "integration",
+      "internal_only": true,
+      "operator": "plugin_registry_v1",
+      "palette_hidden": false,
+      "published": false,
+      "source_module": "plugin_runtime",
+      "version": "v1",
+      "workflow_exposable": true
+    },
+    {
+      "capabilities": {
+        "cache": false,
+        "checkpoint": false,
+        "io_contract": true,
+        "streaming": false
+      },
+      "desktop_exposable": false,
+      "direct_http_only": false,
       "domain": "transform",
+      "internal_only": true,
+      "operator": "postprocess_rows_v1",
+      "palette_hidden": true,
+      "published": false,
       "source_module": "misc_ops",
-      "published": false,
-      "workflow_exposable": true,
+      "version": "v1",
+      "workflow_exposable": true
+    },
+    {
+      "capabilities": {
+        "cache": false,
+        "checkpoint": false,
+        "io_contract": false,
+        "streaming": false
+      },
       "desktop_exposable": false,
-      "palette_hidden": false,
       "direct_http_only": false,
-      "internal_only": true,
-      "capabilities": {
-        "streaming": false,
-        "cache": false,
-        "checkpoint": false,
-        "io_contract": false
-      }
-    },
-    {
-      "operator": "time_series_v1",
-      "version": "v1",
-      "domain": "analysis",
-      "source_module": "analysis_ops",
-      "published": false,
-      "workflow_exposable": true,
-      "desktop_exposable": true,
-      "palette_hidden": false,
-      "direct_http_only": false,
-      "internal_only": false,
-      "capabilities": {
-        "streaming": false,
-        "cache": false,
-        "checkpoint": false,
-        "io_contract": false
-      }
-    },
-    {
-      "operator": "timeseries_forecast_v1",
-      "version": "v1",
       "domain": "intelligence",
-      "source_module": "platform_ops.intelligence",
-      "published": false,
-      "workflow_exposable": true,
-      "desktop_exposable": true,
+      "internal_only": true,
+      "operator": "provenance_sign_v1",
       "palette_hidden": false,
-      "direct_http_only": false,
-      "internal_only": false,
-      "capabilities": {
-        "streaming": false,
-        "cache": false,
-        "checkpoint": false,
-        "io_contract": false
-      }
+      "published": false,
+      "source_module": "platform_ops.intelligence",
+      "version": "v1",
+      "workflow_exposable": true
     },
     {
-      "operator": "transform_rows_v2",
-      "version": "v2",
-      "domain": "transform",
-      "source_module": "operators.transform",
-      "published": false,
-      "workflow_exposable": false,
+      "capabilities": {
+        "cache": false,
+        "checkpoint": false,
+        "io_contract": false,
+        "streaming": false
+      },
       "desktop_exposable": false,
-      "palette_hidden": false,
       "direct_http_only": false,
+      "domain": "analytics",
       "internal_only": true,
+      "operator": "quality_check_v1",
+      "palette_hidden": false,
+      "published": false,
+      "source_module": "operators.analytics",
+      "version": "v1",
+      "workflow_exposable": true
+    },
+    {
+      "capabilities": {
+        "cache": false,
+        "checkpoint": false,
+        "io_contract": false,
+        "streaming": false
+      },
+      "desktop_exposable": false,
+      "direct_http_only": false,
+      "domain": "analytics",
+      "internal_only": true,
+      "operator": "quality_check_v2",
+      "palette_hidden": false,
+      "published": false,
+      "source_module": "operators.analytics",
+      "version": "v2",
+      "workflow_exposable": true
+    },
+    {
+      "capabilities": {
+        "cache": false,
+        "checkpoint": false,
+        "io_contract": false,
+        "streaming": false
+      },
+      "desktop_exposable": false,
+      "direct_http_only": false,
+      "domain": "analytics",
+      "internal_only": true,
+      "operator": "quality_check_v3",
+      "palette_hidden": false,
+      "published": false,
+      "source_module": "operators.analytics",
+      "version": "v3",
+      "workflow_exposable": true
+    },
+    {
+      "capabilities": {
+        "cache": false,
+        "checkpoint": false,
+        "io_contract": true,
+        "streaming": false
+      },
+      "desktop_exposable": false,
+      "direct_http_only": false,
+      "domain": "analytics",
+      "internal_only": true,
+      "operator": "quality_check_v4",
+      "palette_hidden": false,
+      "published": false,
+      "source_module": "operators.analytics",
+      "version": "v4",
+      "workflow_exposable": true
+    },
+    {
+      "capabilities": {
+        "cache": false,
+        "checkpoint": false,
+        "io_contract": false,
+        "streaming": false
+      },
+      "desktop_exposable": true,
+      "direct_http_only": false,
+      "domain": "platform",
+      "internal_only": false,
+      "operator": "query_lang_v1",
+      "palette_hidden": false,
+      "published": true,
+      "source_module": "platform_ops.state_query",
+      "version": "v1",
+      "workflow_exposable": true
+    },
+    {
+      "capabilities": {
+        "cache": false,
+        "checkpoint": false,
+        "io_contract": false,
+        "streaming": false
+      },
+      "desktop_exposable": false,
+      "direct_http_only": false,
+      "domain": "analysis",
+      "internal_only": true,
+      "operator": "rule_simulator_v1",
+      "palette_hidden": false,
+      "published": false,
+      "source_module": "analysis_ops",
+      "version": "v1",
+      "workflow_exposable": true
+    },
+    {
+      "capabilities": {
+        "cache": false,
+        "checkpoint": false,
+        "io_contract": false,
+        "streaming": false
+      },
+      "desktop_exposable": false,
+      "direct_http_only": false,
+      "domain": "transform",
+      "internal_only": true,
+      "operator": "rules_package_get_v1",
+      "palette_hidden": false,
+      "published": false,
+      "source_module": "misc_ops",
+      "version": "v1",
+      "workflow_exposable": true
+    },
+    {
+      "capabilities": {
+        "cache": false,
+        "checkpoint": false,
+        "io_contract": false,
+        "streaming": false
+      },
+      "desktop_exposable": false,
+      "direct_http_only": false,
+      "domain": "transform",
+      "internal_only": true,
+      "operator": "rules_package_publish_v1",
+      "palette_hidden": false,
+      "published": false,
+      "source_module": "misc_ops",
+      "version": "v1",
+      "workflow_exposable": true
+    },
+    {
+      "capabilities": {
+        "cache": false,
+        "checkpoint": false,
+        "io_contract": true,
+        "streaming": false
+      },
+      "desktop_exposable": false,
+      "direct_http_only": false,
+      "domain": "governance",
+      "internal_only": true,
+      "operator": "runtime_stats_v1",
+      "palette_hidden": false,
+      "published": false,
+      "source_module": "governance.contracts",
+      "version": "v1",
+      "workflow_exposable": true
+    },
+    {
+      "capabilities": {
+        "cache": false,
+        "checkpoint": false,
+        "io_contract": false,
+        "streaming": false
+      },
+      "desktop_exposable": false,
+      "direct_http_only": false,
+      "domain": "storage",
+      "internal_only": true,
+      "operator": "save_rows_v1",
+      "palette_hidden": false,
+      "published": false,
+      "source_module": "load_ops",
+      "version": "v1",
+      "workflow_exposable": false
+    },
+    {
+      "capabilities": {
+        "cache": false,
+        "checkpoint": false,
+        "io_contract": false,
+        "streaming": false
+      },
+      "desktop_exposable": false,
+      "direct_http_only": false,
+      "domain": "schema",
+      "internal_only": true,
+      "operator": "schema_registry_v1_get",
+      "palette_hidden": false,
+      "published": false,
+      "source_module": "schema_registry",
+      "version": "v1",
+      "workflow_exposable": true
+    },
+    {
+      "capabilities": {
+        "cache": false,
+        "checkpoint": false,
+        "io_contract": false,
+        "streaming": false
+      },
+      "desktop_exposable": false,
+      "direct_http_only": false,
+      "domain": "schema",
+      "internal_only": true,
+      "operator": "schema_registry_v1_infer",
+      "palette_hidden": false,
+      "published": false,
+      "source_module": "schema_registry",
+      "version": "v1",
+      "workflow_exposable": true
+    },
+    {
+      "capabilities": {
+        "cache": false,
+        "checkpoint": false,
+        "io_contract": false,
+        "streaming": false
+      },
+      "desktop_exposable": false,
+      "direct_http_only": false,
+      "domain": "schema",
+      "internal_only": true,
+      "operator": "schema_registry_v1_register",
+      "palette_hidden": false,
+      "published": false,
+      "source_module": "schema_registry",
+      "version": "v1",
+      "workflow_exposable": true
+    },
+    {
+      "capabilities": {
+        "cache": false,
+        "checkpoint": false,
+        "io_contract": false,
+        "streaming": false
+      },
+      "desktop_exposable": false,
+      "direct_http_only": false,
+      "domain": "schema",
+      "internal_only": true,
+      "operator": "schema_registry_v2_check_compat",
+      "palette_hidden": false,
+      "published": false,
+      "source_module": "schema_registry",
+      "version": "v2",
+      "workflow_exposable": true
+    },
+    {
+      "capabilities": {
+        "cache": false,
+        "checkpoint": false,
+        "io_contract": false,
+        "streaming": false
+      },
+      "desktop_exposable": false,
+      "direct_http_only": false,
+      "domain": "schema",
+      "internal_only": true,
+      "operator": "schema_registry_v2_get",
+      "palette_hidden": false,
+      "published": false,
+      "source_module": "schema_registry",
+      "version": "v2",
+      "workflow_exposable": true
+    },
+    {
+      "capabilities": {
+        "cache": false,
+        "checkpoint": false,
+        "io_contract": false,
+        "streaming": false
+      },
+      "desktop_exposable": false,
+      "direct_http_only": false,
+      "domain": "schema",
+      "internal_only": true,
+      "operator": "schema_registry_v2_infer",
+      "palette_hidden": false,
+      "published": false,
+      "source_module": "schema_registry",
+      "version": "v2",
+      "workflow_exposable": true
+    },
+    {
+      "capabilities": {
+        "cache": false,
+        "checkpoint": false,
+        "io_contract": false,
+        "streaming": false
+      },
+      "desktop_exposable": false,
+      "direct_http_only": false,
+      "domain": "schema",
+      "internal_only": true,
+      "operator": "schema_registry_v2_register",
+      "palette_hidden": false,
+      "published": false,
+      "source_module": "schema_registry",
+      "version": "v2",
+      "workflow_exposable": true
+    },
+    {
+      "capabilities": {
+        "cache": false,
+        "checkpoint": false,
+        "io_contract": false,
+        "streaming": false
+      },
+      "desktop_exposable": false,
+      "direct_http_only": false,
+      "domain": "schema",
+      "internal_only": true,
+      "operator": "schema_registry_v2_suggest_migration",
+      "palette_hidden": false,
+      "published": false,
+      "source_module": "schema_registry",
+      "version": "v2",
+      "workflow_exposable": true
+    },
+    {
+      "capabilities": {
+        "cache": false,
+        "checkpoint": false,
+        "io_contract": false,
+        "streaming": false
+      },
+      "desktop_exposable": false,
+      "direct_http_only": false,
+      "domain": "platform",
+      "internal_only": true,
+      "operator": "sketch_v1",
+      "palette_hidden": false,
+      "published": false,
+      "source_module": "platform_ops.streaming",
+      "version": "v1",
+      "workflow_exposable": true
+    },
+    {
+      "capabilities": {
+        "cache": false,
+        "checkpoint": false,
+        "io_contract": false,
+        "streaming": false
+      },
+      "desktop_exposable": true,
+      "direct_http_only": false,
+      "domain": "analysis",
+      "internal_only": false,
+      "operator": "sql_chart_v1",
+      "palette_hidden": false,
+      "published": true,
+      "source_module": "workflow.local_output",
+      "version": "v1",
+      "workflow_exposable": true
+    },
+    {
+      "capabilities": {
+        "cache": false,
+        "checkpoint": false,
+        "io_contract": false,
+        "streaming": false
+      },
+      "desktop_exposable": false,
+      "direct_http_only": false,
+      "domain": "analysis",
+      "internal_only": true,
+      "operator": "stats_v1",
+      "palette_hidden": false,
+      "published": false,
+      "source_module": "analysis_ops",
+      "version": "v1",
+      "workflow_exposable": true
+    },
+    {
+      "capabilities": {
+        "cache": false,
+        "checkpoint": true,
+        "io_contract": true,
+        "streaming": true
+      },
+      "desktop_exposable": false,
+      "direct_http_only": false,
+      "domain": "governance",
+      "internal_only": true,
+      "operator": "stream_reliability_v1",
+      "palette_hidden": false,
+      "published": false,
+      "source_module": "governance.reliability",
+      "version": "v1",
+      "workflow_exposable": true
+    },
+    {
+      "capabilities": {
+        "cache": false,
+        "checkpoint": false,
+        "io_contract": false,
+        "streaming": true
+      },
+      "desktop_exposable": false,
+      "direct_http_only": false,
+      "domain": "platform",
+      "internal_only": true,
+      "operator": "stream_state_v1_load",
+      "palette_hidden": false,
+      "published": false,
+      "source_module": "platform_ops.state_query",
+      "version": "v1",
+      "workflow_exposable": true
+    },
+    {
+      "capabilities": {
+        "cache": false,
+        "checkpoint": false,
+        "io_contract": false,
+        "streaming": true
+      },
+      "desktop_exposable": false,
+      "direct_http_only": false,
+      "domain": "platform",
+      "internal_only": true,
+      "operator": "stream_state_v1_save",
+      "palette_hidden": false,
+      "published": false,
+      "source_module": "platform_ops.state_query",
+      "version": "v1",
+      "workflow_exposable": true
+    },
+    {
+      "capabilities": {
+        "cache": false,
+        "checkpoint": true,
+        "io_contract": true,
+        "streaming": true
+      },
+      "desktop_exposable": false,
+      "direct_http_only": false,
+      "domain": "execution",
+      "internal_only": true,
+      "operator": "stream_state_v2",
+      "palette_hidden": false,
+      "published": false,
+      "source_module": "execution_ops",
+      "version": "v2",
+      "workflow_exposable": true
+    },
+    {
+      "capabilities": {
+        "cache": false,
+        "checkpoint": false,
+        "io_contract": false,
+        "streaming": true
+      },
+      "desktop_exposable": false,
+      "direct_http_only": false,
+      "domain": "platform",
+      "internal_only": true,
+      "operator": "stream_window_v1",
+      "palette_hidden": false,
+      "published": false,
+      "source_module": "platform_ops.streaming",
+      "version": "v1",
+      "workflow_exposable": true
+    },
+    {
+      "capabilities": {
+        "cache": false,
+        "checkpoint": true,
+        "io_contract": true,
+        "streaming": true
+      },
+      "desktop_exposable": false,
+      "direct_http_only": false,
+      "domain": "platform",
+      "internal_only": true,
+      "operator": "stream_window_v2",
+      "palette_hidden": false,
+      "published": false,
+      "source_module": "platform_ops.streaming",
+      "version": "v2",
+      "workflow_exposable": true
+    },
+    {
+      "capabilities": {
+        "cache": false,
+        "checkpoint": false,
+        "io_contract": false,
+        "streaming": false
+      },
+      "desktop_exposable": false,
+      "direct_http_only": false,
+      "domain": "analysis",
+      "internal_only": true,
+      "operator": "table_reconstruct_v1",
+      "palette_hidden": false,
+      "published": false,
+      "source_module": "analysis_ops",
+      "version": "v1",
+      "workflow_exposable": true
+    },
+    {
+      "capabilities": {
+        "cache": false,
+        "checkpoint": false,
+        "io_contract": false,
+        "streaming": false
+      },
+      "desktop_exposable": false,
+      "direct_http_only": false,
+      "domain": "intelligence",
+      "internal_only": true,
+      "operator": "template_bind_v1",
+      "palette_hidden": false,
+      "published": false,
+      "source_module": "platform_ops.intelligence",
+      "version": "v1",
+      "workflow_exposable": true
+    },
+    {
+      "capabilities": {
+        "cache": false,
+        "checkpoint": false,
+        "io_contract": true,
+        "streaming": false
+      },
+      "desktop_exposable": false,
+      "direct_http_only": false,
+      "domain": "governance",
+      "internal_only": true,
+      "operator": "tenant_isolation_v1",
+      "palette_hidden": false,
+      "published": false,
+      "source_module": "governance.tenant",
+      "version": "v1",
+      "workflow_exposable": true
+    },
+    {
+      "capabilities": {
+        "cache": false,
+        "checkpoint": false,
+        "io_contract": false,
+        "streaming": false
+      },
+      "desktop_exposable": false,
+      "direct_http_only": false,
+      "domain": "transform",
+      "internal_only": true,
+      "operator": "text_preprocess_v2",
+      "palette_hidden": false,
+      "published": false,
+      "source_module": "misc_ops",
+      "version": "v2",
+      "workflow_exposable": true
+    },
+    {
+      "capabilities": {
+        "cache": false,
+        "checkpoint": false,
+        "io_contract": false,
+        "streaming": false
+      },
+      "desktop_exposable": false,
+      "direct_http_only": false,
+      "domain": "analysis",
+      "internal_only": true,
+      "operator": "time_series_v1",
+      "palette_hidden": false,
+      "published": false,
+      "source_module": "analysis_ops",
+      "version": "v1",
+      "workflow_exposable": true
+    },
+    {
+      "capabilities": {
+        "cache": false,
+        "checkpoint": false,
+        "io_contract": false,
+        "streaming": false
+      },
+      "desktop_exposable": false,
+      "direct_http_only": false,
+      "domain": "intelligence",
+      "internal_only": true,
+      "operator": "timeseries_forecast_v1",
+      "palette_hidden": false,
+      "published": false,
+      "source_module": "platform_ops.intelligence",
+      "version": "v1",
+      "workflow_exposable": true
+    },
+    {
+      "capabilities": {
+        "cache": true,
+        "checkpoint": false,
+        "io_contract": true,
+        "streaming": true
+      },
       "contracts": {
+        "audit_schema": "#/components/schemas/TransformRowsAudit",
         "request_schema": "#/components/schemas/TransformRowsReq",
         "response_schema": "#/components/schemas/TransformRowsResp",
         "rules_schema": "#/components/schemas/TransformRowsRuleSet",
-        "schema_hint_schema": "#/components/schemas/TransformRowsSchemaHint",
-        "audit_schema": "#/components/schemas/TransformRowsAudit"
+        "schema_hint_schema": "#/components/schemas/TransformRowsSchemaHint"
       },
-      "capabilities": {
-        "streaming": true,
-        "cache": true,
-        "checkpoint": false,
-        "io_contract": true
-      }
+      "desktop_exposable": false,
+      "direct_http_only": false,
+      "domain": "transform",
+      "internal_only": true,
+      "operator": "transform_rows_v2",
+      "palette_hidden": false,
+      "published": false,
+      "source_module": "operators.transform",
+      "version": "v2",
+      "workflow_exposable": true
     },
     {
-      "operator": "transform_rows_v3",
-      "version": "v3",
-      "domain": "transform",
-      "source_module": "operators.transform",
-      "published": true,
-      "workflow_exposable": true,
-      "desktop_exposable": true,
-      "palette_hidden": false,
-      "direct_http_only": false,
-      "internal_only": false,
       "capabilities": {
-        "streaming": true,
         "cache": true,
         "checkpoint": true,
-        "io_contract": true
-      }
-    },
-    {
-      "operator": "udf_wasm_v1",
-      "version": "v1",
-      "domain": "execution",
-      "source_module": "wasm_ops",
-      "published": false,
-      "workflow_exposable": true,
-      "desktop_exposable": true,
-      "palette_hidden": false,
-      "direct_http_only": false,
-      "internal_only": false,
-      "capabilities": {
-        "streaming": false,
-        "cache": false,
-        "checkpoint": false,
-        "io_contract": false
-      }
-    },
-    {
-      "operator": "udf_wasm_v2",
-      "version": "v2",
-      "domain": "execution",
-      "source_module": "wasm_ops",
-      "published": false,
-      "workflow_exposable": true,
-      "desktop_exposable": true,
-      "palette_hidden": false,
-      "direct_http_only": false,
-      "internal_only": false,
-      "capabilities": {
-        "streaming": false,
-        "cache": false,
-        "checkpoint": false,
-        "io_contract": false
-      }
-    },
-    {
-      "operator": "vector_index_v1_build",
-      "version": null,
-      "domain": "intelligence",
-      "source_module": "platform_ops.intelligence",
-      "published": false,
-      "workflow_exposable": true,
-      "desktop_exposable": true,
-      "palette_hidden": false,
-      "direct_http_only": false,
-      "internal_only": false,
-      "capabilities": {
-        "streaming": false,
-        "cache": false,
-        "checkpoint": false,
-        "io_contract": false
-      }
-    },
-    {
-      "operator": "vector_index_v1_search",
-      "version": null,
-      "domain": "intelligence",
-      "source_module": "platform_ops.intelligence",
-      "published": false,
-      "workflow_exposable": true,
-      "desktop_exposable": true,
-      "palette_hidden": false,
-      "direct_http_only": false,
-      "internal_only": false,
-      "capabilities": {
-        "streaming": false,
-        "cache": false,
-        "checkpoint": false,
-        "io_contract": false
-      }
-    },
-    {
-      "operator": "vector_index_v2_build",
-      "version": null,
-      "domain": "governance",
-      "source_module": "governance.reliability",
-      "published": true,
-      "workflow_exposable": true,
-      "desktop_exposable": true,
-      "palette_hidden": false,
-      "direct_http_only": false,
-      "internal_only": false,
-      "capabilities": {
-        "streaming": false,
-        "cache": false,
-        "checkpoint": false,
-        "io_contract": true
-      }
-    },
-    {
-      "operator": "vector_index_v2_eval",
-      "version": null,
-      "domain": "governance",
-      "source_module": "governance.reliability",
-      "published": false,
-      "workflow_exposable": true,
-      "desktop_exposable": true,
-      "palette_hidden": false,
-      "direct_http_only": false,
-      "internal_only": false,
-      "capabilities": {
-        "streaming": false,
-        "cache": false,
-        "checkpoint": false,
-        "io_contract": false
-      }
-    },
-    {
-      "operator": "vector_index_v2_search",
-      "version": null,
-      "domain": "governance",
-      "source_module": "governance.reliability",
-      "published": true,
-      "workflow_exposable": true,
-      "desktop_exposable": true,
-      "palette_hidden": false,
-      "direct_http_only": false,
-      "internal_only": false,
-      "capabilities": {
-        "streaming": false,
-        "cache": false,
-        "checkpoint": false,
-        "io_contract": true
-      }
-    },
-    {
-      "operator": "window_rows_v1",
-      "version": "v1",
-      "domain": "execution",
-      "source_module": "execution_ops",
-      "published": false,
-      "workflow_exposable": true,
-      "desktop_exposable": true,
-      "palette_hidden": false,
-      "direct_http_only": false,
-      "internal_only": false,
-      "capabilities": {
-        "streaming": false,
-        "cache": false,
-        "checkpoint": false,
-        "io_contract": false
-      }
-    },
-    {
-      "operator": "workflow_run",
-      "version": null,
-      "domain": "workflow",
-      "source_module": "operators.workflow",
-      "published": false,
-      "workflow_exposable": false,
+        "io_contract": true,
+        "streaming": true
+      },
       "desktop_exposable": false,
-      "palette_hidden": false,
       "direct_http_only": false,
+      "domain": "transform",
       "internal_only": true,
+      "operator": "transform_rows_v3",
+      "palette_hidden": false,
+      "published": false,
+      "source_module": "operators.transform",
+      "version": "v3",
+      "workflow_exposable": true
+    },
+    {
       "capabilities": {
-        "streaming": false,
         "cache": false,
         "checkpoint": false,
-        "io_contract": false
-      }
+        "io_contract": false,
+        "streaming": false
+      },
+      "desktop_exposable": false,
+      "direct_http_only": false,
+      "domain": "execution",
+      "internal_only": true,
+      "operator": "udf_wasm_v1",
+      "palette_hidden": false,
+      "published": false,
+      "source_module": "wasm_ops",
+      "version": "v1",
+      "workflow_exposable": true
+    },
+    {
+      "capabilities": {
+        "cache": false,
+        "checkpoint": false,
+        "io_contract": false,
+        "streaming": false
+      },
+      "desktop_exposable": false,
+      "direct_http_only": false,
+      "domain": "execution",
+      "internal_only": true,
+      "operator": "udf_wasm_v2",
+      "palette_hidden": false,
+      "published": false,
+      "source_module": "wasm_ops",
+      "version": "v2",
+      "workflow_exposable": true
+    },
+    {
+      "capabilities": {
+        "cache": false,
+        "checkpoint": false,
+        "io_contract": false,
+        "streaming": false
+      },
+      "desktop_exposable": false,
+      "direct_http_only": false,
+      "domain": "intelligence",
+      "internal_only": true,
+      "operator": "vector_index_v1_build",
+      "palette_hidden": false,
+      "published": false,
+      "source_module": "platform_ops.intelligence",
+      "version": "v1",
+      "workflow_exposable": true
+    },
+    {
+      "capabilities": {
+        "cache": false,
+        "checkpoint": false,
+        "io_contract": false,
+        "streaming": false
+      },
+      "desktop_exposable": false,
+      "direct_http_only": false,
+      "domain": "intelligence",
+      "internal_only": true,
+      "operator": "vector_index_v1_search",
+      "palette_hidden": false,
+      "published": false,
+      "source_module": "platform_ops.intelligence",
+      "version": "v1",
+      "workflow_exposable": true
+    },
+    {
+      "capabilities": {
+        "cache": false,
+        "checkpoint": false,
+        "io_contract": true,
+        "streaming": false
+      },
+      "desktop_exposable": false,
+      "direct_http_only": false,
+      "domain": "governance",
+      "internal_only": true,
+      "operator": "vector_index_v2_build",
+      "palette_hidden": false,
+      "published": false,
+      "source_module": "governance.reliability",
+      "version": "v2",
+      "workflow_exposable": true
+    },
+    {
+      "capabilities": {
+        "cache": false,
+        "checkpoint": false,
+        "io_contract": false,
+        "streaming": false
+      },
+      "desktop_exposable": false,
+      "direct_http_only": false,
+      "domain": "governance",
+      "internal_only": true,
+      "operator": "vector_index_v2_eval",
+      "palette_hidden": false,
+      "published": false,
+      "source_module": "governance.reliability",
+      "version": "v2",
+      "workflow_exposable": true
+    },
+    {
+      "capabilities": {
+        "cache": false,
+        "checkpoint": false,
+        "io_contract": true,
+        "streaming": false
+      },
+      "desktop_exposable": false,
+      "direct_http_only": false,
+      "domain": "governance",
+      "internal_only": true,
+      "operator": "vector_index_v2_search",
+      "palette_hidden": false,
+      "published": false,
+      "source_module": "governance.reliability",
+      "version": "v2",
+      "workflow_exposable": true
+    },
+    {
+      "capabilities": {
+        "cache": false,
+        "checkpoint": false,
+        "io_contract": false,
+        "streaming": false
+      },
+      "desktop_exposable": false,
+      "direct_http_only": false,
+      "domain": "execution",
+      "internal_only": true,
+      "operator": "window_rows_v1",
+      "palette_hidden": false,
+      "published": false,
+      "source_module": "execution_ops",
+      "version": "v1",
+      "workflow_exposable": true
+    },
+    {
+      "capabilities": {
+        "cache": false,
+        "checkpoint": false,
+        "io_contract": false,
+        "streaming": false
+      },
+      "desktop_exposable": false,
+      "direct_http_only": false,
+      "domain": "workflow",
+      "internal_only": true,
+      "operator": "workflow_run",
+      "palette_hidden": false,
+      "published": false,
+      "source_module": "operators.workflow",
+      "version": null,
+      "workflow_exposable": false
     }
   ],
+  "owner": "apps/accel-rust",
+  "source_inputs": [
+    "apps/accel-rust/src/operator_catalog.rs",
+    "apps/accel-rust/src/operator_catalog_data.rs",
+    "apps/accel-rust/src/operators/workflow/engine.rs"
+  ],
   "summary": {
-    "known_operator_count": 91,
-    "published_operator_count": 27,
-    "workflow_exposable_count": 83,
-    "desktop_exposable_count": 71,
+    "desktop_exposable_count": 11,
     "direct_http_only_count": 0,
-    "internal_only_count": 20
+    "internal_only_count": 88,
+    "known_operator_count": 99,
+    "published_operator_count": 11,
+    "workflow_exposable_count": 96
   }
 }

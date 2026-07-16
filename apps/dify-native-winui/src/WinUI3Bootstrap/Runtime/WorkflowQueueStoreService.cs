@@ -26,7 +26,6 @@ public sealed record WorkflowQueueTaskItem(
     string TaskId,
     string Label,
     string DispatchKind,
-    string DispatchBaseUrl,
     string WorkflowId,
     string Owner,
     string RequestedJobId,
@@ -257,8 +256,7 @@ public sealed class WorkflowQueueStoreService
         var item = source ?? new JsonObject();
         var taskId = ReadString(item["task_id"]) ?? $"task_{index + 1}";
         var label = ReadString(item["label"]) ?? "workflow_task";
-        var dispatchKind = ReadString(item["dispatch_kind"]) ?? "legacy_flow";
-        var dispatchBaseUrl = ReadString(item["dispatch_base_url"]) ?? string.Empty;
+        var dispatchKind = ReadString(item["dispatch_kind"]) ?? "invalid";
         var workflowId = ReadString(item["workflow_id"]) ?? string.Empty;
         var owner = ReadString(item["owner"]) ?? string.Empty;
         var requestedJobId = ReadString(item["requested_job_id"]) ?? string.Empty;
@@ -274,7 +272,6 @@ public sealed class WorkflowQueueStoreService
             taskId,
             label,
             dispatchKind,
-            dispatchBaseUrl,
             workflowId,
             owner,
             requestedJobId,
@@ -356,7 +353,6 @@ public sealed class WorkflowQueueStoreService
             ["task_id"] = item.TaskId,
             ["label"] = item.Label,
             ["dispatch_kind"] = item.DispatchKind,
-            ["dispatch_base_url"] = item.DispatchBaseUrl,
             ["workflow_id"] = item.WorkflowId,
             ["owner"] = item.Owner,
             ["requested_job_id"] = item.RequestedJobId,

@@ -17,7 +17,6 @@ public sealed partial class MainWindow
     private GovernanceAuditRefreshResult? _currentGovernanceAuditState;
     private GovernanceSandboxAlertRefreshResult? _currentSandboxAlertState;
     private GovernanceControlPlaneBoundary? _currentGovernanceBoundary;
-    private string _currentGovernanceBoundaryBaseUrl = string.Empty;
     private GovernanceSandboxAutoFixState _currentSandboxAutoFixState =
         new(string.Empty, string.Empty, 0, new JsonArray(), new JsonArray());
 
@@ -166,8 +165,8 @@ public sealed partial class MainWindow
     {
         try
         {
-            var baseUrl = await EnsureGovernanceBoundaryLoadedAsync();
-            var state = await _governanceManualReviewCoordinator.RefreshPendingAsync(baseUrl, ApiKeyTextBox.Text.Trim());
+            await EnsureGovernanceBoundaryLoadedAsync();
+            var state = await _governanceManualReviewCoordinator.RefreshPendingAsync(ApiKeyTextBox.Text.Trim());
             PendingReviewsListView.Items.Clear();
             foreach (var item in state.Items)
             {
@@ -201,9 +200,8 @@ public sealed partial class MainWindow
     {
         try
         {
-            var baseUrl = await EnsureGovernanceBoundaryLoadedAsync();
+            await EnsureGovernanceBoundaryLoadedAsync();
             var items = await _governanceManualReviewCoordinator.RefreshHistoryAsync(
-                baseUrl,
                 ApiKeyTextBox.Text.Trim(),
                 GovernanceHistoryRunIdTextBox.Text,
                 GovernanceHistoryReviewerTextBox.Text,
@@ -293,11 +291,9 @@ public sealed partial class MainWindow
     {
         try
         {
-            var baseUrl = GetBridgeBaseUrlOrThrow();
             var apiKey = ApiKeyTextBox.Text.Trim();
 
             var auditState = await _governanceAuditCoordinator.RefreshAsync(
-                baseUrl,
                 apiKey,
                 GovernanceTimelineRunIdTextBox.Text.Trim(),
                 GovernanceAuditActionTextBox.Text.Trim());
@@ -394,9 +390,8 @@ public sealed partial class MainWindow
     {
         try
         {
-            var baseUrl = await EnsureGovernanceBoundaryLoadedAsync();
+            await EnsureGovernanceBoundaryLoadedAsync();
             var state = await _governanceQualityRuleSetCoordinator.RefreshAsync(
-                baseUrl,
                 ApiKeyTextBox.Text.Trim(),
                 _selectedQualityRuleSet?.Id);
             QualityRuleSetListView.Items.Clear();
@@ -422,7 +417,7 @@ public sealed partial class MainWindow
     {
         try
         {
-            var baseUrl = await EnsureGovernanceBoundaryLoadedAsync();
+            await EnsureGovernanceBoundaryLoadedAsync();
             var id = QualityRuleSetIdTextBox.Text.Trim();
             if (string.IsNullOrWhiteSpace(id))
             {
@@ -432,7 +427,6 @@ public sealed partial class MainWindow
 
             var rules = ParseJsonObjectOrThrow(QualityRuleSetJsonTextBox.Text);
             var item = await _governanceQualityRuleSetCoordinator.SaveAsync(
-                baseUrl,
                 ApiKeyTextBox.Text.Trim(),
                 id,
                 QualityRuleSetNameTextBox.Text,
@@ -486,7 +480,7 @@ public sealed partial class MainWindow
     {
         try
         {
-            var baseUrl = await EnsureGovernanceBoundaryLoadedAsync();
+            await EnsureGovernanceBoundaryLoadedAsync();
             var id = string.IsNullOrWhiteSpace(QualityRuleSetIdTextBox.Text)
                 ? _selectedQualityRuleSet?.Id ?? string.Empty
                 : QualityRuleSetIdTextBox.Text.Trim();
@@ -496,7 +490,7 @@ public sealed partial class MainWindow
                 return;
             }
 
-            await _governanceQualityRuleSetCoordinator.DeleteAsync(baseUrl, ApiKeyTextBox.Text.Trim(), id);
+            await _governanceQualityRuleSetCoordinator.DeleteAsync(ApiKeyTextBox.Text.Trim(), id);
             SetGovernanceStatus($"Quality rule set deleted: {id}", isError: false);
             QualityRuleSetIdTextBox.Text = string.Empty;
             QualityRuleSetNameTextBox.Text = string.Empty;
@@ -532,9 +526,9 @@ public sealed partial class MainWindow
     {
         try
         {
-            var baseUrl = await EnsureGovernanceBoundaryLoadedAsync();
+            await EnsureGovernanceBoundaryLoadedAsync();
             var apiKey = ApiKeyTextBox.Text.Trim();
-            var state = await _governanceSandboxCoordinator.RefreshAsync(baseUrl, apiKey);
+            var state = await _governanceSandboxCoordinator.RefreshAsync(apiKey);
             SandboxRulesJsonTextBox.Text = PrettyGovernanceJson(state.Rules.ToJsonString());
             ApplySandboxRulesToFields(state.Rules);
 
@@ -588,11 +582,10 @@ public sealed partial class MainWindow
     {
         try
         {
-            var baseUrl = await EnsureGovernanceBoundaryLoadedAsync();
+            await EnsureGovernanceBoundaryLoadedAsync();
             SyncSandboxRulesJsonFromFields();
             var rules = ParseJsonObjectOrThrow(SandboxRulesJsonTextBox.Text);
             var versionId = await _governanceSandboxMutationCoordinator.SaveRulesAsync(
-                baseUrl,
                 ApiKeyTextBox.Text.Trim(),
                 rules);
             SetGovernanceStatus($"Sandbox rules saved: {versionId}", isError: false);
@@ -615,9 +608,8 @@ public sealed partial class MainWindow
                 return;
             }
 
-            var baseUrl = await EnsureGovernanceBoundaryLoadedAsync();
+            await EnsureGovernanceBoundaryLoadedAsync();
             var newVersion = await _governanceSandboxMutationCoordinator.RollbackRulesAsync(
-                baseUrl,
                 ApiKeyTextBox.Text.Trim(),
                 versionId);
             SetGovernanceStatus($"Sandbox rules rolled back into new version: {newVersion}", isError: false);
@@ -633,10 +625,9 @@ public sealed partial class MainWindow
     {
         try
         {
-            var baseUrl = await EnsureGovernanceBoundaryLoadedAsync();
+            await EnsureGovernanceBoundaryLoadedAsync();
             var currentRules = ParseJsonObjectOrThrow(SandboxRulesJsonTextBox.Text);
             var muteResult = await _governanceSandboxMutationCoordinator.ApplyMuteAsync(
-                baseUrl,
                 ApiKeyTextBox.Text.Trim(),
                 currentRules,
                 SandboxMuteNodeTypeTextBox.Text,
@@ -659,9 +650,8 @@ public sealed partial class MainWindow
     {
         try
         {
-            var baseUrl = await EnsureGovernanceBoundaryLoadedAsync();
+            await EnsureGovernanceBoundaryLoadedAsync();
             _currentSandboxAutoFixState = await _governanceSandboxMutationCoordinator.SaveAutoFixStateAsync(
-                baseUrl,
                 ApiKeyTextBox.Text.Trim(),
                 _currentSandboxAutoFixState,
                 SandboxAutoFixModeTextBox.Text,
@@ -880,10 +870,9 @@ public sealed partial class MainWindow
 
         try
         {
-            var baseUrl = await EnsureGovernanceBoundaryLoadedAsync();
+            await EnsureGovernanceBoundaryLoadedAsync();
             var selected = _selectedGovernanceReview.Item;
             var result = await _governanceManualReviewCoordinator.SubmitDecisionAndResumeAsync(
-                baseUrl,
                 ApiKeyTextBox.Text.Trim(),
                 selected,
                 approved,
@@ -940,15 +929,12 @@ public sealed partial class MainWindow
     {
         try
         {
-            var baseUrl = GetBridgeBaseUrlOrThrow();
-            _currentGovernanceBoundary = await _governanceClient.GetGovernanceControlPlaneBoundaryAsync(baseUrl, ApiKeyTextBox.Text.Trim());
-            _currentGovernanceBoundaryBaseUrl = baseUrl;
+            _currentGovernanceBoundary = await _runtime.GetGovernanceControlPlaneBoundaryAsync(ApiKeyTextBox.Text.Trim());
             ApplyGovernanceBoundarySummary(_currentGovernanceBoundary);
         }
         catch (Exception ex)
         {
             _currentGovernanceBoundary = null;
-            _currentGovernanceBoundaryBaseUrl = string.Empty;
             var state = GovernanceBoundaryPresenter.Build(null, ex.Message);
             GovernanceBoundaryHintTextBlock.Text = state.HintText;
             GovernanceBoundaryRoutesTextBlock.Text = state.RoutesText;
@@ -956,16 +942,13 @@ public sealed partial class MainWindow
         }
     }
 
-    private async Task<string> EnsureGovernanceBoundaryLoadedAsync()
+    private async Task EnsureGovernanceBoundaryLoadedAsync()
     {
-        var baseUrl = GetBridgeBaseUrlOrThrow();
-        if (_currentGovernanceBoundary is null || !string.Equals(_currentGovernanceBoundaryBaseUrl, baseUrl, StringComparison.OrdinalIgnoreCase))
+        if (_currentGovernanceBoundary is null)
         {
-            _currentGovernanceBoundary = await _governanceClient.GetGovernanceControlPlaneBoundaryAsync(baseUrl, ApiKeyTextBox.Text.Trim());
-            _currentGovernanceBoundaryBaseUrl = baseUrl;
+            _currentGovernanceBoundary = await _runtime.GetGovernanceControlPlaneBoundaryAsync(ApiKeyTextBox.Text.Trim());
         }
         ApplyGovernanceBoundarySummary(_currentGovernanceBoundary);
-        return baseUrl;
     }
 
     private void ApplyGovernanceBoundarySummary(GovernanceControlPlaneBoundary? boundary)

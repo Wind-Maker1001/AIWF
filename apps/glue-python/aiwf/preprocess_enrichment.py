@@ -1475,13 +1475,6 @@ def _effective_citation_backend(spec: Dict[str, Any], rows: List[Dict[str, Any]]
     return "regex"
 
 
-def _ftfy_fix_text():
-    installed, module = _module_status("ftfy")
-    if not installed or module is None:
-        return None
-    return getattr(module, "fix_text", None)
-
-
 def _repair_cjk_radicals(value: str) -> str:
     repaired = []
     changed = False
@@ -1500,14 +1493,8 @@ def _repair_cjk_radicals(value: str) -> str:
     return "".join(repaired) if changed else value
 
 
-def _repair_text_value(value: str, fix_text: Any) -> str:
-    fixed = value
-    if fix_text is not None:
-        try:
-            fixed = fix_text(value, uncurl_quotes=False, fix_line_breaks=False)
-        except TypeError:
-            fixed = fix_text(value)
-    fixed = _repair_cjk_radicals(str(fixed or ""))
+def _repair_text_value(value: str) -> str:
+    fixed = _repair_cjk_radicals(str(value or ""))
     return _CONTROL_CHAR_RE.sub(" ", fixed)
 
 
@@ -1515,18 +1502,13 @@ def normalize_rows_with_ftfy(
     rows: List[Dict[str, Any]],
     spec: Dict[str, Any],
 ) -> Tuple[List[Dict[str, Any]], Dict[str, Any]]:
-    fix_text = _ftfy_fix_text()
     trace: Dict[str, Any] = {
-        "engine": "ftfy",
+        "engine": "builtin_unicode_repair",
         "requested": True,
         "ok": True,
-        "ftfy_available": bool(fix_text),
-        "builtin_unicode_repair": True,
         "repaired_rows": 0,
         "repaired_cells": 0,
     }
-    if fix_text is None:
-        trace["warning"] = "ftfy unavailable; using builtin unicode repair"
 
     repaired_rows = 0
     repaired_cells = 0
@@ -1537,7 +1519,7 @@ def normalize_rows_with_ftfy(
         for key, value in row.items():
             if not isinstance(value, str) or not value:
                 continue
-            fixed = _repair_text_value(value, fix_text)
+            fixed = _repair_text_value(value)
             if fixed != value:
                 next_row[key] = fixed
                 row_changed = True
@@ -1882,7 +1864,6 @@ def _apply_grobid_citation_backend(rows: List[Dict[str, Any]]) -> Tuple[int, Lis
             "source_path": source_path,
             "requested": True,
             "ok": False,
-            "fallback": "regex",
         }
         result = _fetch_grobid_citations(source_path)
         if not bool(result.get("ok")):
@@ -1966,7 +1947,6 @@ def _apply_azure_document_backend(rows: List[Dict[str, Any]]) -> Tuple[int, List
             "source_path": source_path,
             "requested": True,
             "ok": False,
-            "fallback": "local",
         }
         result = _fetch_azure_layout(source_path)
         if not bool(result.get("ok")):

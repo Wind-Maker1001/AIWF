@@ -10,14 +10,14 @@ public sealed class WorkflowRunBaselineCoordinatorTests
     public async Task RefreshBaselinesAsync_ReturnsItems()
     {
         var coordinator = new WorkflowRunBaselineCoordinator(
-            (_, _, _, _) => Task.FromResult<IReadOnlyList<GovernanceRunBaselineItem>>(
+            (_, _, _) => Task.FromResult<IReadOnlyList<GovernanceRunBaselineItem>>(
             [
                 new GovernanceRunBaselineItem("base_1", "Base One", "run_1", "wf_finance", "2026-05-29T00:00:00Z", "seed", "glue-python", "glue-python", "glue-python.governance.run_baselines")
             ]),
-            (_, _, _, _, _, _, _, _, _) => throw new NotSupportedException(),
-            (_, _, _, _) => throw new NotSupportedException());
+            (_, _, _, _, _, _, _, _) => throw new NotSupportedException(),
+            (_, _, _) => throw new NotSupportedException());
 
-        var baselines = await coordinator.RefreshBaselinesAsync("http://127.0.0.1:18081", "");
+        var baselines = await coordinator.RefreshBaselinesAsync("");
 
         var baseline = Assert.Single(baselines);
         Assert.Equal("base_1", baseline.BaselineId);
@@ -31,20 +31,19 @@ public sealed class WorkflowRunBaselineCoordinatorTests
         string? capturedWorkflowId = null;
 
         var coordinator = new WorkflowRunBaselineCoordinator(
-            (_, _, _, _) => Task.FromResult<IReadOnlyList<GovernanceRunBaselineItem>>(Array.Empty<GovernanceRunBaselineItem>()),
-            (_, _, baselineId, name, runId, workflowId, createdAt, notes, _) =>
+            (_, _, _) => Task.FromResult<IReadOnlyList<GovernanceRunBaselineItem>>(Array.Empty<GovernanceRunBaselineItem>()),
+            (_, baselineId, name, runId, workflowId, createdAt, notes, _) =>
             {
                 capturedBaselineId = baselineId;
                 capturedName = name;
                 capturedWorkflowId = workflowId;
                 return Task.FromResult(new GovernanceRunBaselineItem(baselineId, name, runId, workflowId, createdAt, notes, "glue-python", "glue-python", "glue-python.governance.run_baselines"));
             },
-            (_, _, runId, _) => Task.FromResult(CreateRunRecord(runId)),
+            (_, runId, _) => Task.FromResult(CreateRunRecord(runId)),
             now: () => DateTimeOffset.Parse("2026-05-29T08:00:00Z"),
             randomHex: () => "deadbeef");
 
         var baseline = await coordinator.SaveCurrentRunAsBaselineAsync(
-            "http://127.0.0.1:18081",
             "",
             "run_12345678");
 
@@ -58,9 +57,9 @@ public sealed class WorkflowRunBaselineCoordinatorTests
     public async Task CompareRunsAsync_BuildsNodeDiff()
     {
         var coordinator = new WorkflowRunBaselineCoordinator(
-            (_, _, _, _) => Task.FromResult<IReadOnlyList<GovernanceRunBaselineItem>>(Array.Empty<GovernanceRunBaselineItem>()),
-            (_, _, _, _, _, _, _, _, _) => throw new NotSupportedException(),
-            (_, _, runId, _) => Task.FromResult(runId == "run_a"
+            (_, _, _) => Task.FromResult<IReadOnlyList<GovernanceRunBaselineItem>>(Array.Empty<GovernanceRunBaselineItem>()),
+            (_, _, _, _, _, _, _, _) => throw new NotSupportedException(),
+            (_, runId, _) => Task.FromResult(runId == "run_a"
                 ? CreateRunRecord("run_a", steps:
                 [
                     new GovernanceWorkflowRunStepItem("clean_md", "DONE", "2026-05-29T00:00:00Z", "2026-05-29T00:00:01Z", 1, ""),
@@ -72,7 +71,7 @@ public sealed class WorkflowRunBaselineCoordinatorTests
                     new GovernanceWorkflowRunStepItem("ai_refine", "DONE", "2026-05-29T00:00:03Z", "2026-05-29T00:00:05Z", 2, "")
                 ])));
 
-        var compare = await coordinator.CompareRunsAsync("http://127.0.0.1:18081", "", "run_a", "run_b");
+        var compare = await coordinator.CompareRunsAsync("", "run_a", "run_b");
 
         Assert.True(compare.Ok);
         Assert.Equal(1, compare.Summary.ChangedNodes);
@@ -85,12 +84,12 @@ public sealed class WorkflowRunBaselineCoordinatorTests
     public async Task CompareRunWithBaselineAsync_UsesSelectedOrLatestBaseline()
     {
         var coordinator = new WorkflowRunBaselineCoordinator(
-            (_, _, _, _) => Task.FromResult<IReadOnlyList<GovernanceRunBaselineItem>>(
+            (_, _, _) => Task.FromResult<IReadOnlyList<GovernanceRunBaselineItem>>(
             [
                 new GovernanceRunBaselineItem("base_1", "Base One", "run_a", "wf_finance", "2026-05-29T00:00:00Z", "", "glue-python", "glue-python", "glue-python.governance.run_baselines")
             ]),
-            (_, _, _, _, _, _, _, _, _) => throw new NotSupportedException(),
-            (_, _, runId, _) => Task.FromResult(runId == "run_a"
+            (_, _, _, _, _, _, _, _) => throw new NotSupportedException(),
+            (_, runId, _) => Task.FromResult(runId == "run_a"
                 ? CreateRunRecord("run_a", steps:
                 [
                     new GovernanceWorkflowRunStepItem("clean_md", "DONE", "2026-05-29T00:00:00Z", "2026-05-29T00:00:01Z", 1, "")
@@ -100,7 +99,7 @@ public sealed class WorkflowRunBaselineCoordinatorTests
                     new GovernanceWorkflowRunStepItem("clean_md", "FAILED", "2026-05-29T00:00:00Z", "2026-05-29T00:00:02Z", 2, "boom")
                 ])));
 
-        var result = await coordinator.CompareRunWithBaselineAsync("http://127.0.0.1:18081", "", "run_b");
+        var result = await coordinator.CompareRunWithBaselineAsync("", "run_b");
 
         Assert.True(result.Ok);
         Assert.Equal("base_1", result.BaselineId);
@@ -113,9 +112,9 @@ public sealed class WorkflowRunBaselineCoordinatorTests
     public async Task LoadLineageAsync_UsesRunRecordPayloadOrFallsBackToCurrentRawResponse()
     {
         var coordinator = new WorkflowRunBaselineCoordinator(
-            (_, _, _, _) => Task.FromResult<IReadOnlyList<GovernanceRunBaselineItem>>(Array.Empty<GovernanceRunBaselineItem>()),
-            (_, _, _, _, _, _, _, _, _) => throw new NotSupportedException(),
-            (_, _, runId, _) => Task.FromResult(runId == "run_with_lineage"
+            (_, _, _) => Task.FromResult<IReadOnlyList<GovernanceRunBaselineItem>>(Array.Empty<GovernanceRunBaselineItem>()),
+            (_, _, _, _, _, _, _, _) => throw new NotSupportedException(),
+            (_, runId, _) => Task.FromResult(runId == "run_with_lineage"
                 ? CreateRunRecord(runId, resultPayload: new JsonObject
                 {
                     ["lineage"] = new JsonObject
@@ -127,7 +126,6 @@ public sealed class WorkflowRunBaselineCoordinatorTests
                 : CreateRunRecord(runId)));
 
         var direct = await coordinator.LoadLineageAsync(
-            "http://127.0.0.1:18081",
             "",
             "run_with_lineage",
             "{}",
@@ -136,7 +134,6 @@ public sealed class WorkflowRunBaselineCoordinatorTests
         Assert.Equal(2, direct.NodeCount);
 
         var fallback = await coordinator.LoadLineageAsync(
-            "http://127.0.0.1:18081",
             "",
             "run_current",
             """
@@ -158,9 +155,9 @@ public sealed class WorkflowRunBaselineCoordinatorTests
     {
         var backendCalled = false;
         var coordinator = new WorkflowRunBaselineCoordinator(
-            (_, _, _, _) => Task.FromResult<IReadOnlyList<GovernanceRunBaselineItem>>(Array.Empty<GovernanceRunBaselineItem>()),
-            (_, _, _, _, _, _, _, _, _) => throw new NotSupportedException(),
-            (_, _, _, _) =>
+            (_, _, _) => Task.FromResult<IReadOnlyList<GovernanceRunBaselineItem>>(Array.Empty<GovernanceRunBaselineItem>()),
+            (_, _, _, _, _, _, _, _) => throw new NotSupportedException(),
+            (_, _, _) =>
             {
                 backendCalled = true;
                 throw new NotSupportedException();
@@ -178,7 +175,7 @@ public sealed class WorkflowRunBaselineCoordinatorTests
                 _ => null
             });
 
-        var compare = await coordinator.CompareRunsAsync("http://127.0.0.1:18081", "", "run_a", "run_b");
+        var compare = await coordinator.CompareRunsAsync("", "run_a", "run_b");
 
         Assert.False(backendCalled);
         Assert.True(compare.Ok);
@@ -190,9 +187,9 @@ public sealed class WorkflowRunBaselineCoordinatorTests
     {
         var backendCalled = false;
         var coordinator = new WorkflowRunBaselineCoordinator(
-            (_, _, _, _) => Task.FromResult<IReadOnlyList<GovernanceRunBaselineItem>>(Array.Empty<GovernanceRunBaselineItem>()),
-            (_, _, _, _, _, _, _, _, _) => throw new NotSupportedException(),
-            (_, _, _, _) =>
+            (_, _, _) => Task.FromResult<IReadOnlyList<GovernanceRunBaselineItem>>(Array.Empty<GovernanceRunBaselineItem>()),
+            (_, _, _, _, _, _, _, _) => throw new NotSupportedException(),
+            (_, _, _) =>
             {
                 backendCalled = true;
                 throw new NotSupportedException();
@@ -209,7 +206,6 @@ public sealed class WorkflowRunBaselineCoordinatorTests
                 : null);
 
         var result = await coordinator.LoadLineageAsync(
-            "http://127.0.0.1:18081",
             "",
             "run_hist",
             "{}",

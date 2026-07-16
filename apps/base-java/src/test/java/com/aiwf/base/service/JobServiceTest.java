@@ -7,7 +7,6 @@ import com.aiwf.base.db.model.JobStatus;
 import com.aiwf.base.db.model.StepRow;
 import com.aiwf.base.db.model.StepStatus;
 import com.aiwf.base.db.model.StepTransitionResult;
-import com.aiwf.base.glue.GlueRunFlowReq;
 import com.aiwf.base.glue.GlueGateway;
 import com.aiwf.base.glue.GlueRunResult;
 import com.aiwf.base.web.ApiException;
@@ -18,7 +17,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.web.client.ResourceAccessException;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.nio.file.Files;
@@ -141,82 +139,7 @@ class JobServiceTest {
     }
 
     @Test
-    void runFlowRejectsUnknownJob() {
-        when(jobs.getJob("missing")).thenReturn(null);
-
-        assertThatThrownBy(() -> service.runFlow("missing", "cleaning", "ops", "v1", Map.of("rows", 1)))
-                .isInstanceOf(ApiException.class)
-                .hasMessageContaining("job not found");
-
-        verifyNoInteractions(glue);
-    }
-
-    @Test
-    void runFlowBuildsExplicitJobContextWhileKeepingJobRootFallback() {
-        when(jobs.getJob("job1")).thenReturn(new JobRow("job1", null, "owner", JobStatus.RUNNING));
-        when(glue.runFlow(org.mockito.ArgumentMatchers.eq("job1"), org.mockito.ArgumentMatchers.eq("cleaning"), any()))
-                .thenReturn(GlueRunResult.fromMap(Map.of("ok", true, "job_id", "job1", "flow", "cleaning"), "job1", "cleaning"));
-
-        @SuppressWarnings("unchecked")
-        org.mockito.ArgumentCaptor<GlueRunFlowReq> reqCap = org.mockito.ArgumentCaptor.forClass(GlueRunFlowReq.class);
-
-        GlueRunResult out = service.runFlow("job1", "cleaning", "ops", "v2", Map.of(
-                "sample", true,
-                "job_root", "D:\\legacy\\job1",
-                "stage_dir", "D:\\legacy\\job1\\stage",
-                "artifacts_dir", "D:\\legacy\\job1\\artifacts",
-                "evidence_dir", "D:\\legacy\\job1\\evidence",
-                "job_context", Map.of("job_root", "D:\\legacy\\nested"),
-                "trace_id", "legacy-trace"
-        ));
-
-        assertThat(out.isOk()).isTrue();
-        verify(glue).runFlow(org.mockito.ArgumentMatchers.eq("job1"), org.mockito.ArgumentMatchers.eq("cleaning"), reqCap.capture());
-
-        GlueRunFlowReq req = reqCap.getValue();
-        assertThat(req.jobId()).isEqualTo("job1");
-        assertThat(req.flow()).isEqualTo("cleaning");
-        assertThat(req.actor()).isEqualTo("ops");
-        assertThat(req.rulesetVersion()).isEqualTo("v2");
-        assertThat(req.traceId()).isNotBlank();
-        assertThat(req.jobContext()).isNotNull();
-        assertThat(req.jobContext().jobRoot()).endsWith(Path.of("jobs", "job1").toString());
-        assertThat(req.jobContext().stageDir()).endsWith(Path.of("jobs", "job1", "stage").toString());
-        assertThat(req.jobContext().artifactsDir()).endsWith(Path.of("jobs", "job1", "artifacts").toString());
-        assertThat(req.jobContext().evidenceDir()).endsWith(Path.of("jobs", "job1", "evidence").toString());
-        assertThat(req.params()).containsEntry("sample", true);
-        assertThat(req.params()).containsEntry("job_root", "D:\\legacy\\job1");
-        assertThat(req.params()).doesNotContainKeys(
-                "stage_dir",
-                "artifacts_dir",
-                "evidence_dir",
-                "job_context",
-                "trace_id"
-        );
-    }
-
-    @Test
-    void runFlowMarksJobFailedWhenDispatchFails() {
-        when(jobs.getJob("job1")).thenReturn(new JobRow("job1", null, "owner", JobStatus.RUNNING));
-        when(glue.runFlow(org.mockito.ArgumentMatchers.eq("job1"), org.mockito.ArgumentMatchers.eq("cleaning"), any()))
-                .thenThrow(new ResourceAccessException("glue down"));
-
-        GlueRunResult out = service.runFlow("job1", "cleaning", "ops", "v1", Map.of("sample", true));
-
-        assertThat(out.isOk()).isFalse();
-        verify(jobs).audit(argThat(event ->
-                event != null
-                        && "job1".equals(event.jobId())
-                        && "ops".equals(event.actor())
-                        && "FLOW_RUN_FAIL".equals(event.action())
-                        && "cleaning".equals(event.stepId())
-                        && String.valueOf(event.detailJson()).contains("glue down")
-        ));
-        verify(jobStatus).onStepFail("job1");
-    }
-
-    @Test
-    void runWorkflowReferenceDispatchesReferenceFlowWithVersionIdParam() {
+    void runWorkflowReferenceDispatchesPublishedReferenceWithoutLegacyVersionParam() {
         when(jobs.getJob("job1")).thenReturn(new JobRow("job1", null, "owner", JobStatus.RUNNING));
         when(glue.runReference(org.mockito.ArgumentMatchers.eq("job1"), any()))
                 .thenReturn(GlueRunResult.fromMap(Map.of("ok", true, "job_id", "job1", "version_id", "ver_finance_001"), "job1", ""));
@@ -229,11 +152,11 @@ class JobServiceTest {
         assertThat(out.isOk()).isTrue();
         verify(glue).runReference(org.mockito.ArgumentMatchers.eq("job1"), reqCap.capture());
         com.aiwf.base.glue.GlueRunReferenceReq req = reqCap.getValue();
-        assertThat(req.versionId()).isEqualTo("ver_finance_001");
         assertThat(req.publishedVersionId()).isEqualTo("ver_finance_001");
         assertThat(req.rulesetVersion()).isEqualTo("v3");
-        assertThat(req.params()).containsEntry("version_id", "ver_finance_001");
-        assertThat(req.params()).containsEntry("region", "cn");
+        assertThat(req.params())
+                .containsEntry("region", "cn")
+                .doesNotContainKeys("version_id", "published_version_id");
     }
 
     @Test
@@ -255,16 +178,16 @@ class JobServiceTest {
                         && String.valueOf(event.detailJson()).contains("failed to prepare job directories")
         ));
         verify(jobStatus).onStepFail("job1");
-        verify(glue, never()).runFlow(org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.anyString(), any());
+        verifyNoInteractions(glue);
     }
 
     @Test
-    void runFlowReturnsFailureWhenDirectoriesCannotBePrepared() throws Exception {
+    void runWorkflowReferenceReturnsFailureWhenDirectoriesCannotBePrepared() throws Exception {
         when(jobs.getJob("job1")).thenReturn(new JobRow("job1", null, "owner", JobStatus.RUNNING));
         Path busRootFile = Files.createTempFile("aiwf-jobservice-bus-file", ".tmp");
         ReflectionTestUtils.setField(service, "jobsBusRoot", busRootFile.toString());
 
-        GlueRunResult out = service.runFlow("job1", "cleaning", "ops", "v1", Map.of("sample", true));
+        GlueRunResult out = service.runWorkflowReference("job1", "ver_cleaning_001", "ops", "v1", Map.of("sample", true));
 
         assertThat(out.isOk()).isFalse();
         assertThat(out.getError()).isEqualTo("failed to prepare job directories");
@@ -276,6 +199,6 @@ class JobServiceTest {
                         && event.stepId() == null
         ));
         verify(jobStatus).onStepFail("job1");
-        verify(glue, never()).runFlow(org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.anyString(), any());
+        verify(glue, never()).runReference(org.mockito.ArgumentMatchers.anyString(), any());
     }
 }

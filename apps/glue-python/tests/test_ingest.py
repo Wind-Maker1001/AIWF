@@ -165,81 +165,24 @@ class IngestTests(unittest.TestCase):
         self.assertGreaterEqual(len(meta["table_cells"]), 4)
         self.assertEqual(meta["table_cells"][0]["text"], "编号")
 
-    def test_extract_xlsx_rows_prefers_docling_when_available(self):
-        with patch("aiwf.ingest_xlsx_pipeline.extract_with_docling") as extract_docling:
-            extract_docling.return_value = {
-                "rows": [
-                    {
-                        "source_file": "a.xlsx",
-                        "source_path": "a.xlsx",
-                        "source_type": "xlsx",
-                        "sheet_name": "Sheet1",
-                        "row_index": 1,
-                        "amount": 10.0,
-                    }
-                ],
-                "sheet_frames": [
-                    {
-                        "workbook_name": "a.xlsx",
-                        "sheet_name": "Sheet1",
-                        "sheet_index": 0,
-                        "header_row_span": [1, 1],
-                        "header_confidence": 1.0,
-                        "table_name": "",
-                        "columns": ["amount"],
-                        "row_count": 1,
-                        "blank_rows": 0,
-                        "numeric_cells_total": 1,
-                        "numeric_cells_parsed": 1,
-                        "date_cells_total": 0,
-                        "date_cells_parsed": 0,
-                        "formula_cells": 0,
-                        "formula_mismatches": 0,
-                        "hidden": False,
-                        "source_path": "a.xlsx",
-                    }
-                ],
-                "table_cells": [{"cell_id": "c1", "row": 1, "col": 1, "text": "10"}],
-                "engine_trace": [{"engine": "docling", "ok": True}],
-            }
-            rows, meta = extract_xlsx_rows("a.xlsx", spec={"xlsx_rules": {"required_columns": ["amount"]}})
+    def test_extract_xlsx_rows_uses_only_packaged_openpyxl_backend(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "product.xlsx")
+            from openpyxl import Workbook  # type: ignore
+
+            workbook = Workbook()
+            sheet = workbook.active
+            sheet.append(["amount"])
+            sheet.append([10])
+            workbook.save(path)
+
+            rows, meta = extract_xlsx_rows(path)
 
         self.assertEqual(len(rows), 1)
-        self.assertEqual(meta["engine"], "docling")
-        self.assertEqual(len(meta["table_cells"]), 1)
-        self.assertFalse(meta["quality_blocked"])
+        self.assertEqual(meta["engine"], "openpyxl")
+        self.assertEqual(meta["engine_trace"], [{"engine": "openpyxl", "ok": True, "sheet_count": 1}])
 
-    def test_load_pdf_input_prefers_docling_metadata_when_available(self):
-        with patch("aiwf.ingest_file_readers.extract_with_docling") as extract_docling:
-            extract_docling.return_value = {
-                "image_blocks": [
-                    {
-                        "block_id": "doc_blk_0001",
-                        "block_type": "text",
-                        "text": "Claim: policy reform improves compliance and reduces friction.",
-                        "page_no": 1,
-                        "line_no": 1,
-                        "bbox": [0, 0, 10, 10],
-                    }
-                ],
-                "table_cells": [
-                    {"cell_id": "doc_cell_1", "row": 1, "col": 1, "text": "Acct No"},
-                    {"cell_id": "doc_cell_2", "row": 1, "col": 2, "text": "Posting Dt"},
-                    {"cell_id": "doc_cell_3", "row": 2, "col": 1, "text": "62220001"},
-                    {"cell_id": "doc_cell_4", "row": 2, "col": 2, "text": "2026/03/01"},
-                ],
-                "sheet_frames": [],
-                "engine_trace": [{"engine": "docling", "ok": True}],
-            }
-            rows, meta = load_pdf_input("demo.pdf", {"text_by_line": False})
-
-        self.assertEqual(meta["input_format"], "pdf")
-        self.assertEqual(len(rows), 1)
-        self.assertEqual(rows[0]["source_type"], "pdf")
-        self.assertEqual(len(meta["table_cells"]), 4)
-        self.assertEqual(meta["engine_trace"][0]["engine"], "docling")
-
-    def test_load_pdf_input_uses_pypdf_fast_path_for_debate_text_pdfs(self):
+    def test_load_pdf_input_uses_only_packaged_pypdf_backend(self):
         pypdf_rows = [
             {
                 "text": "Alice: We support tax incentives because they reduce transition costs.",
@@ -250,87 +193,19 @@ class IngestTests(unittest.TestCase):
             }
         ]
         with patch("aiwf.ingest_file_readers.read_pdf", return_value=pypdf_rows) as read_pdf:
-            with patch("aiwf.ingest_file_readers.extract_with_docling") as extract_docling:
-                rows, meta = load_pdf_input(
-                    "debate.pdf",
-                    {
-                        "text_by_line": True,
-                        "canonical_profile": "debate_evidence",
-                    },
-                )
+            rows, meta = load_pdf_input("debate.pdf", {"text_by_line": True})
 
         self.assertEqual(rows, pypdf_rows)
         read_pdf.assert_called_once()
-        extract_docling.assert_not_called()
         self.assertEqual(meta["input_format"], "pdf")
         self.assertEqual(meta["engine_trace"][0]["engine"], "pypdf")
-        self.assertTrue(meta["engine_trace"][0]["fast_path"])
+        self.assertEqual(meta["engine_trace"][0]["reason"], "desktop_product_backend")
         self.assertFalse(meta["quality_blocked"])
 
-    def test_load_pdf_input_falls_back_to_docling_when_debate_text_is_too_sparse(self):
-        pypdf_rows = [
-            {
-                "text": "x",
-                "source_file": "scan.pdf",
-                "source_path": "scan.pdf",
-                "source_type": "pdf",
-                "page": 1,
-            }
-        ]
-        with patch("aiwf.ingest_file_readers.read_pdf", return_value=pypdf_rows) as read_pdf:
-            with patch("aiwf.ingest_file_readers.extract_with_docling") as extract_docling:
-                extract_docling.return_value = {
-                    "image_blocks": [
-                        {
-                            "block_id": "doc_blk_0001",
-                            "block_type": "text",
-                            "text": "Alice: OCR extracted enough debate text from the scanned page.",
-                            "page_no": 1,
-                            "line_no": 1,
-                        }
-                    ],
-                    "table_cells": [],
-                    "sheet_frames": [],
-                    "engine_trace": [{"engine": "docling", "ok": True}],
-                }
-                rows, meta = load_pdf_input(
-                    "scan.pdf",
-                    {
-                        "text_by_line": True,
-                        "canonical_profile": "debate_evidence",
-                        "pdf_text_fast_path_min_chars": 40,
-                    },
-                )
-
-        read_pdf.assert_called_once()
-        extract_docling.assert_called_once()
-        self.assertEqual(rows[0]["text"], "Alice: OCR extracted enough debate text from the scanned page.")
-        self.assertEqual(meta["engine_trace"][0]["engine"], "docling")
-
-    def test_load_pdf_input_keeps_docling_first_for_non_debate_pdfs(self):
-        with patch("aiwf.ingest_file_readers.read_pdf") as read_pdf:
-            with patch("aiwf.ingest_file_readers.extract_with_docling") as extract_docling:
-                extract_docling.return_value = {
-                    "image_blocks": [
-                        {
-                            "block_id": "doc_blk_0001",
-                            "block_type": "text",
-                            "text": "Acct No Posting Dt Amount",
-                            "page_no": 1,
-                            "line_no": 1,
-                        }
-                    ],
-                    "table_cells": [{"cell_id": "doc_cell_1", "row": 1, "col": 1, "text": "Acct No"}],
-                    "sheet_frames": [],
-                    "engine_trace": [{"engine": "docling", "ok": True}],
-                }
-                rows, meta = load_pdf_input("statement.pdf", {"text_by_line": True})
-
-        read_pdf.assert_not_called()
-        extract_docling.assert_called_once()
-        self.assertEqual(len(rows), 1)
-        self.assertEqual(meta["engine_trace"][0]["engine"], "docling")
-        self.assertEqual(len(meta["table_cells"]), 1)
+    def test_load_pdf_input_rejects_scanned_pdf_instead_of_falling_back(self):
+        with patch("aiwf.ingest_file_readers.read_pdf", return_value=[]):
+            with self.assertRaisesRegex(RuntimeError, "scanned PDF and OCR are not supported"):
+                load_pdf_input("scan.pdf", {"text_by_line": True})
 
     def test_extract_xlsx_rows_handles_chinese_multirow_headers_and_units(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -486,15 +361,13 @@ class IngestTests(unittest.TestCase):
             self.assertGreaterEqual(len(rows), 1)
             self.assertIn("debate", rows[0]["text"])
 
-    def test_skip_image_when_ocr_disabled(self):
+    def test_desktop_product_rejects_unbundled_image_ocr(self):
         with tempfile.TemporaryDirectory() as tmp:
             p = os.path.join(tmp, "a.png")
             with open(p, "wb") as f:
                 f.write(b"not-a-real-image")
-            rows, meta = ingest.load_rows_from_file(p, ocr_enabled=False)
-            self.assertEqual(rows, [])
-            self.assertEqual(meta["input_format"], "image")
-            self.assertTrue(meta.get("skipped"))
+            with self.assertRaisesRegex(RuntimeError, "unsupported input file type"):
+                ingest.load_rows_from_file(p, ocr_enabled=False)
 
     def test_real_ocr_image_assets_exist_and_are_readable(self):
         from PIL import Image  # type: ignore

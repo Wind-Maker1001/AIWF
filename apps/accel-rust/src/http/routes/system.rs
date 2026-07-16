@@ -1,18 +1,9 @@
-use accel_rust::app_state::AppState;
-use axum::{
-    Router,
-    routing::{get, post},
-};
-
-pub(super) fn system_routes() -> Router<AppState> {
-    Router::new()
-        .route("/health", get(crate::http::health))
-        .route("/capabilities", get(crate::http::capabilities_operator))
-        .route("/metrics", get(crate::http::metrics))
-        .route("/metrics_v2", get(crate::http::metrics_v2))
-        .route("/metrics_v2/prom", get(crate::http::metrics_v2_prom))
-        .route(
-            "/admin/reload_runtime_config",
-            post(crate::http::reload_runtime_config),
-        )
-}
+define_route_group!(system_routes, SYSTEM_CONTRACTS, {
+    get "/health" => crate::http::health, "getHealth";
+    get "/capabilities" => crate::http::capabilities_operator, "getCapabilities";
+    get "/metrics" => crate::http::metrics, "getMetrics";
+    get "/metrics_v2" => crate::http::metrics_v2, "getMetricsV2";
+    get "/metrics_v2/prom" => crate::http::metrics_v2_prom, "getMetricsV2Prom";
+    get "/openapi.json" => super::openapi_document_handler, "getOpenApi";
+    post "/admin/reload_runtime_config" => crate::http::reload_runtime_config, "reloadRuntimeConfig";
+});

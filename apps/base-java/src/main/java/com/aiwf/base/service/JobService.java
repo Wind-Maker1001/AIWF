@@ -12,7 +12,6 @@ import com.aiwf.base.db.model.StepTransitionResult;
 import com.aiwf.base.glue.GlueGateway;
 import com.aiwf.base.glue.GlueHealthResult;
 import com.aiwf.base.glue.GlueJobContext;
-import com.aiwf.base.glue.GlueRunFlowReq;
 import com.aiwf.base.glue.GlueRunReferenceReq;
 import com.aiwf.base.glue.GlueRunResult;
 import com.aiwf.base.web.ApiException;
@@ -55,18 +54,17 @@ public class JobService {
             "actor",
             "ruleset_version",
             "trace_id",
+            "version_id",
+            "published_version_id",
             "job_context",
             "stage_dir",
             "artifacts_dir",
             "evidence_dir"
     );
-    private static final String LEGACY_FLOW_COMPATIBILITY_PATH = "run_flow_legacy";
-    private static final String LEGACY_FLOW_REMOVE_BY = "2026-06-30";
-    private static final String LEGACY_FLOW_KILL_CONDITION = "migrate Dify and all direct flow consumers to run-reference";
-    private static final String LEGACY_FLOW_DISPATCH_SOURCE = "legacy_flow_dispatch";
     private static final String VERSION_REFERENCE_SOURCE = "version_reference";
-    private static final String LEGACY_FLOW_REQUEST_KIND = "legacy_flow";
     private static final String REFERENCE_REQUEST_KIND = "reference";
+    private static final String UNKNOWN_REQUEST_KIND = "unknown";
+    private static final String UNKNOWN_DEFINITION_SOURCE = "unknown";
     private static final String REFERENCE_ROUTE_STEP_ID = "run_reference";
 
     private final JobRepository jobs;
@@ -208,93 +206,23 @@ public class JobService {
         return jobs.listAuditEvents(limit, action).stream().map(this::toAuditEventResp).toList();
     }
 
-    public GlueRunResult runFlow(
+    public GlueRunResult runWorkflowReference(
             String jobId,
-            String flow,
+            String publishedVersionId,
             String actor,
             String rulesetVersion,
             Map<String, Object> params
     ) {
+        String normalizedPublishedVersionId = defaultIfBlank(publishedVersionId, "");
+        if (normalizedPublishedVersionId.isEmpty()) {
+            throw ApiException.badRequest("workflow_reference_request_invalid", "published_version_id is required");
+        }
         if (jobs.getJob(jobId) == null) {
             throw ApiException.notFound("job_not_found", "job not found", Map.of("job_id", jobId));
         }
-
         String effectiveActor = defaultIfBlank(actor, "glue");
         String effectiveRuleset = (rulesetVersion == null || rulesetVersion.isBlank()) ? "v1" : rulesetVersion;
         Map<String, Object> normalizedParams = GlueRunParamsSupport.filterReservedKeys(params, RESERVED_GLUE_PARAM_KEYS);
-        try {
-            JobWorkspaceSupport.ensureJobDirs(jobsBusRoot, jobId);
-        } catch (RuntimeException e) {
-            recordJobDirFailure(jobId, effectiveActor, e);
-            return GlueRunResult.failed(jobId, flow, "failed to prepare job directories");
-        }
-
-        try {
-            GlueJobContext jobContext = JobWorkspaceSupport.buildJobContext(jobsBusRoot, jobId);
-            jobs.audit(new AuditEvent(
-                    jobId,
-                    effectiveActor,
-                    FLOW_RUN_REQUEST_ACTION,
-                    flow,
-                    JsonUtil.toJson(buildLegacyRunRequestDetail(flow, effectiveActor, effectiveRuleset, normalizedParams))
-            ));
-            return glue.runFlow(jobId, flow, new GlueRunFlowReq(
-                    jobId,
-                    flow,
-                    effectiveActor,
-                    effectiveRuleset,
-                    newTraceId(),
-                    jobContext,
-                    normalizedParams
-            ));
-        } catch (RestClientException e) {
-            jobs.audit(new AuditEvent(
-                    jobId,
-                    effectiveActor,
-                    "FLOW_RUN_FAIL",
-                    flow,
-                    JsonUtil.toJson(buildRunFailureDetail(
-                            LEGACY_FLOW_REQUEST_KIND,
-                            flow,
-                            Map.of(),
-                            effectiveRuleset,
-                            normalizedParams,
-                            e.getMessage(),
-                            Map.of(
-                                    "compatibility_path", LEGACY_FLOW_COMPATIBILITY_PATH,
-                                    "remove_by", LEGACY_FLOW_REMOVE_BY,
-                                    "kill_condition", LEGACY_FLOW_KILL_CONDITION
-                            )
-                    ))
-            ));
-            jobStatus.onStepFail(jobId);
-            return GlueRunResult.failed(jobId, flow, e.getMessage());
-        }
-    }
-
-    public GlueRunResult runWorkflowReference(
-            String jobId,
-            String versionId,
-            String actor,
-            String rulesetVersion,
-            Map<String, Object> params
-    ) {
-        String normalizedVersionId = defaultIfBlank(versionId, "");
-        if (normalizedVersionId.isEmpty()) {
-            throw ApiException.badRequest("workflow_reference_request_invalid", "version_id is required");
-        }
-        Map<String, Object> referenceParams = new LinkedHashMap<>();
-        referenceParams.put("version_id", normalizedVersionId);
-        referenceParams.put("published_version_id", normalizedVersionId);
-        if (params != null && !params.isEmpty()) {
-            referenceParams.putAll(params);
-        }
-        if (jobs.getJob(jobId) == null) {
-            throw ApiException.notFound("job_not_found", "job not found", Map.of("job_id", jobId));
-        }
-        String effectiveActor = defaultIfBlank(actor, "glue");
-        String effectiveRuleset = (rulesetVersion == null || rulesetVersion.isBlank()) ? "v1" : rulesetVersion;
-        Map<String, Object> normalizedParams = GlueRunParamsSupport.filterReservedKeys(referenceParams, RESERVED_GLUE_PARAM_KEYS);
         try {
             JobWorkspaceSupport.ensureJobDirs(jobsBusRoot, jobId);
         } catch (RuntimeException e) {
@@ -308,11 +236,10 @@ public class JobService {
                     effectiveActor,
                     FLOW_RUN_REQUEST_ACTION,
                     REFERENCE_ROUTE_STEP_ID,
-                    JsonUtil.toJson(buildReferenceRunRequestDetail(normalizedVersionId, effectiveActor, effectiveRuleset, normalizedParams))
+                    JsonUtil.toJson(buildReferenceRunRequestDetail(normalizedPublishedVersionId, effectiveActor, effectiveRuleset, normalizedParams))
             ));
             return glue.runReference(jobId, new GlueRunReferenceReq(
-                    normalizedVersionId,
-                    normalizedVersionId,
+                    normalizedPublishedVersionId,
                     effectiveActor,
                     effectiveRuleset,
                     newTraceId(),
@@ -328,10 +255,7 @@ public class JobService {
                     JsonUtil.toJson(buildRunFailureDetail(
                             REFERENCE_REQUEST_KIND,
                             "run-reference",
-                            Map.of(
-                                    "version_id", normalizedVersionId,
-                                    "published_version_id", normalizedVersionId
-                            ),
+                            Map.of("published_version_id", normalizedPublishedVersionId),
                             effectiveRuleset,
                             normalizedParams,
                             e.getMessage(),
@@ -341,15 +265,6 @@ public class JobService {
             jobStatus.onStepFail(jobId);
             return GlueRunResult.failed(jobId, "", e.getMessage());
         }
-    }
-
-    public GlueRunResult runFlow(
-            String jobId,
-            String flow,
-            String actor,
-            Map<String, Object> params
-    ) {
-        return runFlow(jobId, flow, actor, "v1", params);
     }
 
     @Transactional
@@ -442,12 +357,12 @@ public class JobService {
         List<ArtifactResp> artifacts = jobs.listArtifacts(row.jobId()).stream().map(this::toArtifactResp).toList();
         Map<String, Object> requestMetadata = latestRunRequestMetadata(row.jobId());
         Map<String, Object> payload = normalizeRunRecordPayload(requestMetadata, steps);
-        String runRequestKind = stringValue(requestMetadata.get("run_request_kind"), steps.isEmpty() ? LEGACY_FLOW_REQUEST_KIND : LEGACY_FLOW_REQUEST_KIND);
+        String runRequestKind = stringValue(requestMetadata.get("run_request_kind"), UNKNOWN_REQUEST_KIND);
         String versionId = stringValue(requestMetadata.get("version_id"), "");
         String publishedVersionId = stringValue(requestMetadata.get("published_version_id"), "");
         String workflowDefinitionSource = stringValue(
                 requestMetadata.get("workflow_definition_source"),
-                REFERENCE_REQUEST_KIND.equals(runRequestKind) ? VERSION_REFERENCE_SOURCE : LEGACY_FLOW_DISPATCH_SOURCE
+                REFERENCE_REQUEST_KIND.equals(runRequestKind) ? VERSION_REFERENCE_SOURCE : UNKNOWN_DEFINITION_SOURCE
         );
         String workflowId = resolveWorkflowId(requestMetadata, steps);
         boolean ok = row.status() == JobStatus.DONE;
@@ -537,28 +452,8 @@ public class JobService {
         return steps.isEmpty() ? "" : defaultIfBlank(steps.get(0).stepId(), "");
     }
 
-    private Map<String, Object> buildLegacyRunRequestDetail(
-            String flow,
-            String actor,
-            String rulesetVersion,
-            Map<String, Object> params
-    ) {
-        Map<String, Object> detail = new LinkedHashMap<>();
-        detail.put("run_request_kind", LEGACY_FLOW_REQUEST_KIND);
-        detail.put("workflow_definition_source", LEGACY_FLOW_DISPATCH_SOURCE);
-        detail.put("workflow_id", flow);
-        detail.put("flow", flow);
-        detail.put("actor", actor);
-        detail.put("ruleset_version", rulesetVersion);
-        detail.put("params", params);
-        detail.put("compatibility_path", LEGACY_FLOW_COMPATIBILITY_PATH);
-        detail.put("remove_by", LEGACY_FLOW_REMOVE_BY);
-        detail.put("kill_condition", LEGACY_FLOW_KILL_CONDITION);
-        return detail;
-    }
-
     private Map<String, Object> buildReferenceRunRequestDetail(
-            String versionId,
+            String publishedVersionId,
             String actor,
             String rulesetVersion,
             Map<String, Object> params
@@ -566,9 +461,9 @@ public class JobService {
         Map<String, Object> detail = new LinkedHashMap<>();
         detail.put("run_request_kind", REFERENCE_REQUEST_KIND);
         detail.put("workflow_definition_source", VERSION_REFERENCE_SOURCE);
-        detail.put("workflow_id", versionId);
-        detail.put("version_id", versionId);
-        detail.put("published_version_id", versionId);
+        detail.put("workflow_id", publishedVersionId);
+        detail.put("version_id", publishedVersionId);
+        detail.put("published_version_id", publishedVersionId);
         detail.put("actor", actor);
         detail.put("ruleset_version", rulesetVersion);
         detail.put("params", params);

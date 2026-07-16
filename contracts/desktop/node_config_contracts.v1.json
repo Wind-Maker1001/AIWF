@@ -75,7 +75,7 @@
       "type": "load_rows_v2",
       "quality": "enum_constrained",
       "validators": [
-        { "kind": "enum", "path": "source_type", "allowed": ["jsonl", "csv", "sqlite", "sqlserver", "parquet", "txt", "pdf", "docx", "xlsx", "image"] },
+        { "kind": "enum", "path": "source_type", "allowed": ["jsonl", "csv", "sqlite", "sqlserver", "parquet", "txt", "pdf", "docx", "xlsx"] },
         { "kind": "string", "path": "source" },
         { "kind": "string_non_empty", "path": "query" },
         { "kind": "integer_min", "path": "limit", "min": 1 }
@@ -85,7 +85,7 @@
       "type": "load_rows_v3",
       "quality": "nested_shape_constrained",
       "validators": [
-        { "kind": "enum", "path": "source_type", "allowed": ["jsonl", "csv", "sqlite", "sqlserver", "parquet", "txt", "pdf", "docx", "xlsx", "image"] },
+        { "kind": "enum", "path": "source_type", "allowed": ["jsonl", "csv", "sqlite", "sqlserver", "parquet", "txt", "pdf", "docx", "xlsx"] },
         { "kind": "string", "path": "source" },
         { "kind": "string_non_empty", "path": "query" },
         { "kind": "integer_min", "path": "limit", "min": 1 },

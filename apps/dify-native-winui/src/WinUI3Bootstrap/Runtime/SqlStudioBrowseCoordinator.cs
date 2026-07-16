@@ -4,32 +4,26 @@ namespace AIWF.Native.Runtime;
 
 public sealed class SqlStudioBrowseCoordinator
 {
-    private readonly WorkflowRunnerAdapter _runnerAdapter;
+    private readonly IDesktopRuntimeFacade _runtime;
 
-    public SqlStudioBrowseCoordinator(WorkflowRunnerAdapter runnerAdapter)
+    public SqlStudioBrowseCoordinator(IDesktopRuntimeFacade runtime)
     {
-        _runnerAdapter = runnerAdapter;
+        _runtime = runtime;
     }
 
     public async Task<SchemaBrowserState> ValidateAndLoadSchemasAsync(
         SqlConnectionProfile profile,
-        string bridgeBaseUrl,
         string apiKey,
         CancellationToken cancellationToken = default)
     {
-        var accelUrl = profile.ResolveAccelUrl(bridgeBaseUrl);
-        await _runnerAdapter.PostJsonAsync(
-            accelUrl,
-            apiKey,
-            "/operators/data_source_browser_v1",
+        await _runtime.BrowseDataSourceAsync(
             BuildPayload(profile, "validate_connection"),
+            apiKey,
             cancellationToken);
 
-        var schemasPayload = await _runnerAdapter.PostJsonAsync(
-            accelUrl,
-            apiKey,
-            "/operators/data_source_browser_v1",
+        var schemasPayload = await _runtime.BrowseDataSourceAsync(
             BuildPayload(profile, "list_schemas"),
+            apiKey,
             cancellationToken);
 
         return SqlStudioResultMapper.MergeBrowseResponse(
@@ -40,17 +34,14 @@ public sealed class SqlStudioBrowseCoordinator
 
     public async Task<SchemaBrowserState> LoadTablesAsync(
         SqlConnectionProfile profile,
-        string bridgeBaseUrl,
         string apiKey,
         SchemaBrowserState current,
         string schema,
         CancellationToken cancellationToken = default)
     {
-        var payload = await _runnerAdapter.PostJsonAsync(
-            profile.ResolveAccelUrl(bridgeBaseUrl),
-            apiKey,
-            "/operators/data_source_browser_v1",
+        var payload = await _runtime.BrowseDataSourceAsync(
             BuildPayload(profile, "list_tables", schema: schema),
+            apiKey,
             cancellationToken);
 
         return SqlStudioResultMapper.MergeBrowseResponse(current, payload, "list_tables");
@@ -58,18 +49,15 @@ public sealed class SqlStudioBrowseCoordinator
 
     public async Task<SchemaBrowserState> DescribeTableAsync(
         SqlConnectionProfile profile,
-        string bridgeBaseUrl,
         string apiKey,
         SchemaBrowserState current,
         string schema,
         string table,
         CancellationToken cancellationToken = default)
     {
-        var payload = await _runnerAdapter.PostJsonAsync(
-            profile.ResolveAccelUrl(bridgeBaseUrl),
-            apiKey,
-            "/operators/data_source_browser_v1",
+        var payload = await _runtime.BrowseDataSourceAsync(
             BuildPayload(profile, "describe_table", schema: schema, table: table),
+            apiKey,
             cancellationToken);
 
         return SqlStudioResultMapper.MergeBrowseResponse(current, payload, "describe_table");

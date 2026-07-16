@@ -131,6 +131,35 @@ pub(crate) fn run_workflow_with_state(
             }
         };
         let finished_at = utc_now_iso();
+        if output.get("ok").and_then(Value::as_bool) == Some(false) {
+            if let Some(map) = ctx.as_object_mut() {
+                map.insert(id.to_string(), output.clone());
+            }
+            let duration_ms = begin.elapsed().as_millis();
+            let output_status = output
+                .get("status")
+                .and_then(Value::as_str)
+                .unwrap_or("rejected");
+            let err = workflow_error(
+                "workflow_step_rejected",
+                op,
+                format!("workflow step '{id}' stopped with status '{output_status}'"),
+            );
+            record_workflow_runtime_stat(req.run_id.clone(), op, false, Some(&err), duration_ms);
+            push_failed_workflow_step(
+                &mut trace,
+                id,
+                op,
+                resolution,
+                started_at,
+                duration_ms,
+                input_summary,
+                err.clone(),
+            );
+            failed_step = Some(id.to_string());
+            failed_error = Some(err);
+            break;
+        }
         if let Some(map) = ctx.as_object_mut()
             && failed_step.is_none()
         {
@@ -181,7 +210,12 @@ fn resolve_context_refs(input: &Value, ctx: &Value) -> Value {
             }
             Value::Object(out)
         }
-        Value::Array(items) => Value::Array(items.iter().map(|item| resolve_context_refs(item, ctx)).collect()),
+        Value::Array(items) => Value::Array(
+            items
+                .iter()
+                .map(|item| resolve_context_refs(item, ctx))
+                .collect(),
+        ),
         _ => input.clone(),
     }
 }
@@ -311,7 +345,10 @@ mod tests {
         );
 
         assert_eq!(
-            resolved.get("rows").and_then(Value::as_array).map(|items| items.len()),
+            resolved
+                .get("rows")
+                .and_then(Value::as_array)
+                .map(|items| items.len()),
             Some(1)
         );
         assert_eq!(resolved.get("row_count").and_then(Value::as_i64), Some(1));

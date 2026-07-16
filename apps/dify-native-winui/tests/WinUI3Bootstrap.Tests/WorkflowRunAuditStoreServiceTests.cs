@@ -37,22 +37,22 @@ public sealed class WorkflowRunAuditStoreServiceTests
                 "run_local_1",
                 new JsonObject
                 {
-                    ["flow"] = "cleaning",
+                    ["workflow_definition"] = new JsonObject { ["workflow_id"] = "wf_local" },
                     ["params"] = new JsonObject
                     {
                         ["region"] = "cn"
                     }
                 },
                 workflowId: "wf_local",
-                runRequestKind: "legacy_flow",
-                workflowDefinitionSource: "legacy_flow_dispatch");
+                runRequestKind: "draft",
+                workflowDefinitionSource: "draft_inline");
 
             Assert.NotNull(appended);
             var runs = service.ListRuns(20);
             var item = Assert.Single(runs);
             Assert.Equal("run_local_1", item.RunId);
-            Assert.Equal("legacy_flow", item.RunRequestKind);
-            Assert.Equal("cleaning", item.Payload["flow"]?.GetValue<string>());
+            Assert.Equal("draft", item.RunRequestKind);
+            Assert.Equal("wf_local", item.Payload["workflow_definition"]?["workflow_id"]?.GetValue<string>());
             Assert.Single(item.Steps);
             Assert.Equal("sandbox_limit_exceeded:output", item.Steps[0].Error);
         }

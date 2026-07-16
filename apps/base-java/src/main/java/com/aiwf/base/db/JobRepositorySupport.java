@@ -14,7 +14,7 @@ final class JobRepositorySupport {
 
     static final String INSERT_JOB = """
             INSERT INTO dbo.jobs (job_id, owner, status, created_at)
-            VALUES (?, ?, ?, SYSDATETIME())
+            VALUES (?, ?, ?, CURRENT_TIMESTAMP)
             """;
 
     static final String SELECT_JOB = "SELECT job_id, owner, status, created_at FROM dbo.jobs WHERE job_id = ?";
@@ -41,7 +41,7 @@ final class JobRepositorySupport {
                 output_uri = ?,
                 ruleset_version = ?,
                 params_json = ?,
-                started_at = COALESCE(started_at, SYSDATETIME())
+                started_at = COALESCE(started_at, CURRENT_TIMESTAMP)
             WHERE job_id = ? AND step_id = ? AND status = ?
             """;
 
@@ -49,14 +49,14 @@ final class JobRepositorySupport {
             INSERT INTO dbo.steps
                 (job_id, step_id, status, input_uri, output_uri, ruleset_version, params_json, started_at)
             VALUES
-                (?, ?, ?, ?, ?, ?, ?, SYSDATETIME())
+                (?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
             """;
 
     static final String UPDATE_STEP_DONE = """
             UPDATE dbo.steps
             SET status = ?,
                 output_hash = ?,
-                ended_at = SYSDATETIME()
+                ended_at = CURRENT_TIMESTAMP
             WHERE job_id = ? AND step_id = ? AND status = ?
             """;
 
@@ -64,7 +64,7 @@ final class JobRepositorySupport {
             UPDATE dbo.steps
             SET status = ?,
                 error = ?,
-                ended_at = SYSDATETIME()
+                ended_at = CURRENT_TIMESTAMP
             WHERE job_id = ? AND step_id = ? AND status = ?
             """;
 
@@ -85,12 +85,12 @@ final class JobRepositorySupport {
 
     static final String INSERT_ARTIFACT = """
             INSERT INTO dbo.artifacts (job_id, artifact_id, kind, path, sha256, created_at)
-            VALUES (?, ?, ?, ?, ?, SYSDATETIME())
+            VALUES (?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
             """;
 
     static final String INSERT_AUDIT = """
             INSERT INTO dbo.audit_log (job_id, actor, action, step_id, detail_json, created_at)
-            VALUES (?, ?, ?, ?, ?, SYSDATETIME())
+            VALUES (?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
             """;
 
     static final String SELECT_RECENT_JOBS = """

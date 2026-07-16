@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using AIWF.Native.Nodes;
 using AIWF.Native.Runtime;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -8,23 +9,18 @@ namespace AIWF.Native;
 
 public sealed partial class MainWindow
 {
-    private static readonly string WorkflowGraphStateFilePath = Path.Combine(
+    private static readonly string WorkflowDefinitionStateFilePath = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         "AIWF",
-        "canvas-workflow.graph.json");
+        "canvas-workflow.workflow.json");
 
     private readonly Dictionary<string, Control> _nodeConfigInputControls = new(StringComparer.Ordinal);
     private string _canvasWorkflowId = "native_sql_workflow";
     private string _canvasWorkflowVersion = "1.0.0";
-    private static readonly string[] SupportedTypedNodeTypes =
-    [
-        "load_rows_v3",
-        "columnar_eval_v1",
-        "join_rows_v2",
-        "aggregate_rows_v2",
-        "query_lang_v1",
-        "sql_chart_v1"
-    ];
+    private static readonly HashSet<string> SupportedTypedNodeTypes = WorkflowPaletteLoader.Load()
+        .Select(static node => node.Type)
+        .Where(static type => !string.IsNullOrWhiteSpace(type))
+        .ToHashSet(StringComparer.Ordinal);
 
     private Dictionary<string, JsonObject> _lastNodeOutputs = new(StringComparer.Ordinal);
 
@@ -39,9 +35,7 @@ public sealed partial class MainWindow
 
         try
         {
-            var accelUrl = _sqlConnectionProfile.ResolveAccelUrl(BridgeUrlTextBox.Text);
             var result = await _workflowDraftRunCoordinator.ExecuteAsync(
-                accelUrl,
                 ApiKeyTextBox.Text.Trim(),
                 string.IsNullOrWhiteSpace(JobIdTextBox.Text) ? document.WorkflowId : JobIdTextBox.Text.Trim(),
                 document);
@@ -116,7 +110,7 @@ public sealed partial class MainWindow
             }
         }
 
-        SaveWorkflowGraphDocumentSidecar();
+        SaveWorkflowDefinitionSidecar();
         RequestCanvasAutosave();
     }
 
@@ -169,17 +163,17 @@ public sealed partial class MainWindow
                     .ToArray()));
     }
 
-    private void SaveWorkflowGraphDocumentSidecar()
+    private void SaveWorkflowDefinitionSidecar()
     {
         var document = BuildWorkflowGraphDocumentFromCanvas();
-        _canvasAuthoringPersistenceService.SaveWorkflowGraph(document, CanvasSnapshotJsonOptions);
+        _canvasAuthoringPersistenceService.SaveWorkflowDefinition(document, CanvasSnapshotJsonOptions);
     }
 
-    private void TryRestoreWorkflowGraphDocumentSidecar()
+    private void TryRestoreWorkflowDefinitionSidecar()
     {
         try
         {
-            var document = _canvasAuthoringPersistenceService.LoadWorkflowGraph(CanvasSnapshotJsonOptions);
+            var document = _canvasAuthoringPersistenceService.LoadWorkflowDefinition(CanvasSnapshotJsonOptions);
             if (document is null)
             {
                 return;
