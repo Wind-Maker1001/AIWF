@@ -35,12 +35,15 @@ jobs:
         shell: pwsh
         run: |
           Set-Location .\apps\glue-python
-          python -m pip install --upgrade pip
-          if (Test-Path .\requirements.txt) {
-            python -m pip install -r .\requirements.txt
+          python -m pip install --disable-pip-version-check --no-input -r .\requirements-lock.txt
+          if ($LASTEXITCODE -ne 0) {
+            throw "glue-python dependency installation failed"
           }
 
       - name: Run quick CI profile
         shell: pwsh
         run: |
-          powershell -ExecutionPolicy Bypass -File .\ops\scripts\ci_check.ps1 -CiProfile Quick -SkipToolChecks -SkipSqlConnectivityGate -SkipDesktopUiTests -SkipDesktopPackageTests
+          powershell -ExecutionPolicy Bypass -File .\ops\scripts\ci_check.ps1 -CiProfile Quick
+          if ($LASTEXITCODE -ne 0) {
+            throw "quick CI profile failed"
+          }
