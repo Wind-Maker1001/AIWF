@@ -121,7 +121,7 @@ jobs:
       - name: Build complete native WinUI bundle
         shell: powershell
         run: |
-          $version = "ci-${{ github.run_id }}"
+          $version = "0.0.0-ci.${{ github.run_id }}"
           powershell -ExecutionPolicy Bypass -File .\ops\scripts\package_native_winui_bundle.ps1 `
             -Version $version `
             -Root $env:GITHUB_WORKSPACE `
