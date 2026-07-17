@@ -18,7 +18,7 @@ powershell -ExecutionPolicy Bypass -File .\ops\scripts\run_aiwf_frontend.ps1
 powershell -ExecutionPolicy Bypass -File .\ops\scripts\release_frontend_productize.ps1 -Version "<version>" -CreateZip
 ```
 
-The release command creates one WinUI bundle containing the app, `runtime/`, a manifest, migration support, and checksums. See [the product architecture](docs/desktop_product_architecture.md), [the native runtime delivery guide](docs/native_runtime_delivery.md), and [verification](docs/verification.md).
+The release command creates one WinUI bundle containing the app, `runtime/`, a manifest, migration support, and checksums. Stable packaging requires a clean Git worktree, records the full source revision in `manifest.json`, and writes an external `.zip.sha256` file next to the ZIP. See [the product architecture](docs/desktop_product_architecture.md), [the native runtime delivery guide](docs/native_runtime_delivery.md), and [verification](docs/verification.md).
 
 ## Verification
 
