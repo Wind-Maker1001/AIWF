@@ -127,6 +127,7 @@ jobs:
             -Root $env:GITHUB_WORKSPACE `
             -Configuration Release `
             -ReleaseChannel candidate `
+            -CreateZip `
             -SkipVerification `
             -SkipLaunchAcceptance
           if ($LASTEXITCODE -ne 0) {

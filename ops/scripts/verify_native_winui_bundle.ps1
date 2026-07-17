@@ -1,5 +1,6 @@
 param(
-  [Parameter(Mandatory = $true)][string]$BundleRoot
+  [Parameter(Mandatory = $true)][string]$BundleRoot,
+  [string]$ZipPath = ""
 )
 
 Set-StrictMode -Version Latest
@@ -62,4 +63,26 @@ foreach ($line in Get-Content $hashPath -Encoding ASCII | Where-Object { -not [s
     throw "checksum mismatch: $($matches[2])"
   }
 }
-[ordered]@{ ok = $true; bundle = $BundleRoot; release_version = [string]$runtime.release_version; source_revision = $sourceRevision; contract_version = [string]$runtime.contract_version; checks = @("layout", "runtime", "data", "provenance", "hashes") } | ConvertTo-Json -Compress
+$checks = @("layout", "runtime", "data", "provenance", "hashes")
+$resolvedZip = $null
+if (-not [string]::IsNullOrWhiteSpace($ZipPath)) {
+  $resolvedZip = (Resolve-Path -LiteralPath $ZipPath).Path
+  $zipChecksumPath = "$resolvedZip.sha256"
+  if (-not (Test-Path -LiteralPath $zipChecksumPath -PathType Leaf)) {
+    throw "ZIP checksum sidecar missing: $zipChecksumPath"
+  }
+  $zipChecksumLines = @(Get-Content -LiteralPath $zipChecksumPath -Encoding ASCII | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })
+  if ($zipChecksumLines.Count -ne 1 -or $zipChecksumLines[0] -notmatch '^([A-Fa-f0-9]{64})  (.+)$') {
+    throw "ZIP checksum sidecar must contain exactly one SHA-256 entry"
+  }
+  $expectedZipHash = $matches[1].ToUpperInvariant()
+  $expectedZipName = $matches[2]
+  if ($expectedZipName -ne (Split-Path -Leaf $resolvedZip)) {
+    throw "ZIP checksum sidecar filename does not match the archive"
+  }
+  if ((Get-FileHash -LiteralPath $resolvedZip -Algorithm SHA256).Hash -ne $expectedZipHash) {
+    throw "ZIP checksum mismatch: $resolvedZip"
+  }
+  $checks += "archive"
+}
+[ordered]@{ ok = $true; bundle = $BundleRoot; archive = $resolvedZip; release_version = [string]$runtime.release_version; source_revision = $sourceRevision; contract_version = [string]$runtime.contract_version; checks = $checks } | ConvertTo-Json -Compress
