@@ -1,6 +1,7 @@
 param(
   [Parameter(Mandatory = $true)][string]$Version,
   [ValidateSet("Debug", "Release")][string]$Configuration = "Release",
+  [ValidateSet("candidate", "stable")]
   [string]$Channel = "stable",
   [switch]$CreateZip,
   [switch]$SkipVerification

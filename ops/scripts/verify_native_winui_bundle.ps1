@@ -15,6 +15,20 @@ $manifest = Get-Content $manifestPath -Raw -Encoding UTF8 | ConvertFrom-Json
 if ([int]$manifest.user_entry_count -ne 1 -or [string]$manifest.entry -ne "app/WinUI3Bootstrap.exe") {
   throw "bundle must expose exactly one WinUI user entry"
 }
+$sourceRevision = [string]$manifest.source_revision
+if ($sourceRevision -notmatch '^[0-9a-f]{40}$') {
+  throw "bundle source revision must be a full lowercase Git commit SHA"
+}
+if ($null -eq $manifest.PSObject.Properties["source_dirty"] -or $manifest.source_dirty -isnot [bool]) {
+  throw "bundle source dirty state must be recorded as a boolean"
+}
+$releaseChannel = [string]$manifest.release_channel
+if (@("candidate", "stable") -notcontains $releaseChannel) {
+  throw "bundle release channel is invalid"
+}
+if ($releaseChannel -eq "stable" -and [bool]$manifest.source_dirty) {
+  throw "stable bundle cannot be built from a dirty Git worktree"
+}
 $runtime = Get-Content $runtimeManifestPath -Raw -Encoding UTF8 | ConvertFrom-Json
 if ([string]::IsNullOrWhiteSpace([string]$runtime.release_version)) { throw "runtime release version missing" }
 if ([string]::IsNullOrWhiteSpace([string]$runtime.contract_version)) { throw "runtime contract version missing" }
@@ -48,4 +62,4 @@ foreach ($line in Get-Content $hashPath -Encoding ASCII | Where-Object { -not [s
     throw "checksum mismatch: $($matches[2])"
   }
 }
-[ordered]@{ ok = $true; bundle = $BundleRoot; release_version = [string]$runtime.release_version; contract_version = [string]$runtime.contract_version; checks = @("layout", "runtime", "data", "hashes") } | ConvertTo-Json -Compress
+[ordered]@{ ok = $true; bundle = $BundleRoot; release_version = [string]$runtime.release_version; source_revision = $sourceRevision; contract_version = [string]$runtime.contract_version; checks = @("layout", "runtime", "data", "provenance", "hashes") } | ConvertTo-Json -Compress

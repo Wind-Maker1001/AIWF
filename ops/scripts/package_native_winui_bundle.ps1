@@ -3,6 +3,7 @@ param(
   [string]$Root = "",
   [ValidateSet("Debug", "Release")]
   [string]$Configuration = "Release",
+  [ValidateSet("candidate", "stable")]
   [string]$ReleaseChannel = "stable",
   [string]$OutDir = "",
   [string]$PublishedDir = "",
@@ -30,8 +31,31 @@ function Copy-IfPresent([string]$Source, [string]$Destination) {
     Copy-Item -LiteralPath $Source -Destination $Destination -Force
   }
 }
+function Get-SourceProvenance([string]$RepositoryRoot) {
+  $gitMarker = Join-Path $RepositoryRoot ".git"
+  if (-not (Test-Path -LiteralPath $gitMarker)) {
+    throw "native WinUI packaging requires a Git checkout to record source provenance"
+  }
+  if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
+    throw "git is required to record native WinUI source provenance"
+  }
+
+  $revision = [string](& git -C $RepositoryRoot rev-parse HEAD)
+  if ($LASTEXITCODE -ne 0 -or $revision -notmatch '^[0-9a-fA-F]{40}$') {
+    throw "unable to resolve the source Git revision"
+  }
+  $status = @(& git -C $RepositoryRoot status --porcelain --untracked-files=normal)
+  if ($LASTEXITCODE -ne 0) { throw "unable to inspect the source Git worktree" }
+
+  return [pscustomobject]@{
+    revision = $revision.ToLowerInvariant()
+    dirty = ($status.Count -gt 0)
+  }
+}
 
 if (-not $Root) { $Root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot) }
+$Root = [System.IO.Path]::GetFullPath($Root)
+$ReleaseChannel = $ReleaseChannel.ToLowerInvariant()
 $verifyProduct = Join-Path $PSScriptRoot "verify_product_runtime.ps1"
 $verifyBundle = Join-Path $PSScriptRoot "verify_native_winui_bundle.ps1"
 $acceptDistribution = Join-Path $PSScriptRoot "accept_native_winui_distribution.ps1"
@@ -42,6 +66,11 @@ if (-not $SkipVerification) {
   Info "verifying contract generation, compile completeness, and data migration"
   powershell -ExecutionPolicy Bypass -File $verifyProduct -Root $Root
   if ($LASTEXITCODE -ne 0) { throw "product verification failed" }
+}
+
+$sourceProvenance = Get-SourceProvenance -RepositoryRoot $Root
+if ($ReleaseChannel -eq "stable" -and $sourceProvenance.dirty) {
+  throw "stable native WinUI packaging requires a clean Git worktree"
 }
 
 if (-not $OutDir) { $OutDir = Join-Path $Root ("release\\native_winui_bundle_{0}" -f $Version) }
@@ -107,6 +136,8 @@ $runtimeManifest = Get-Content (Join-Path $runtimeRoot "runtime-manifest.json") 
 $manifest = [ordered]@{
   product = "AIWF"
   version = $Version
+  source_revision = [string]$sourceProvenance.revision
+  source_dirty = [bool]$sourceProvenance.dirty
   contract_version = "workflow.v1"
   release_channel = $ReleaseChannel
   generated_at = (Get-Date).ToString("O")
@@ -149,11 +180,21 @@ if (-not $SkipVerification) {
   if ($LASTEXITCODE -ne 0) { throw "bundle verification failed" }
 }
 $zip = $null
+$zipChecksum = $null
 if ($CreateZip) {
   $zip = Join-Path $OutDir "AIWF_Native_WinUI_Bundle.zip"
+  $zipChecksum = "$zip.sha256"
   if (Test-Path $zip) { Remove-Item -LiteralPath $zip -Force }
+  if (Test-Path $zipChecksum) { Remove-Item -LiteralPath $zipChecksum -Force }
   Compress-Archive -Path (Join-Path $bundleRoot "*") -DestinationPath $zip
+  $zipHash = (Get-FileHash -LiteralPath $zip -Algorithm SHA256 -ErrorAction Stop).Hash
+  $zipChecksumLine = "{0}  {1}" -f $zipHash, (Split-Path -Leaf $zip)
+  [System.IO.File]::WriteAllText($zipChecksum, "$zipChecksumLine`n", [System.Text.Encoding]::ASCII)
+  if ((Get-Content -LiteralPath $zipChecksum -Raw -Encoding ASCII).Trim() -ne $zipChecksumLine) {
+    throw "native WinUI ZIP checksum sidecar verification failed"
+  }
   Ok "bundle zip created: $zip"
+  Ok "bundle zip checksum created: $zipChecksum"
 }
 if (-not $SkipVerification -and -not $SkipLaunchAcceptance) {
   Info "installing and accepting the desktop distribution outside the development repository"

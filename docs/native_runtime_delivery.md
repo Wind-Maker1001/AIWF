@@ -10,7 +10,7 @@ Every component must declare the same release version in the manifest and pass i
 
 ## Build a distribution
 
-`package_native_winui_bundle.ps1` now creates the embedded runtime by default. It builds the Rust executable and Java jar, creates an isolated Python environment for Glue, copies a Java runtime, and writes `runtime/runtime-manifest.json` plus `SHA256SUMS.txt`.
+`package_native_winui_bundle.ps1` now creates the embedded runtime by default. It builds the Rust executable and Java jar, creates an isolated Python environment for Glue, copies a Java runtime, and writes `runtime/runtime-manifest.json` plus `SHA256SUMS.txt`. The product manifest records the full Git source revision and dirty state. A `stable` build fails unless the Git worktree is clean; `-CreateZip` also writes and verifies `AIWF_Native_WinUI_Bundle.zip.sha256` beside the archive.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\ops\scripts\package_native_winui_bundle.ps1 -Version "<version>"
