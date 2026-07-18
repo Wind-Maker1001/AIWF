@@ -3,7 +3,7 @@
 AIWF retains three product-level verification classes.
 
 1. Contract generation and compiled boundary: `verify_generated_contracts.ps1`, the WinUI facade boundary, and compiled runtime tests.
-2. Complete installer payload: `verify_native_winui_bundle.ps1` verifies one entry point, source provenance, the embedded runtime manifest, component versions/commands, and checksums. Stable packaging rejects a dirty Git worktree and emits an external ZIP checksum sidecar. `accept_native_winui_install.ps1` then performs the no-prestarted-service business run and unified shutdown check.
+2. Complete installer payload: `verify_native_winui_bundle.ps1` verifies one entry point, source provenance, the embedded runtime manifest, component versions/commands, internal checksums, and—when supplied—the complete ZIP against its external checksum sidecar. Stable packaging rejects a dirty Git worktree. Full CI requires `-CreateZip` and runs installation, fault, business, and shutdown acceptance from the ZIP rather than the assembly directory.
 3. Migration and regression samples: runtime supervisor and one-way Electron migration tests cover idempotency, canonical templates, version snapshots, local run records, and graph-alias rejection.
 
 Run the normal local check:

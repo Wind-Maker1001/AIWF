@@ -17,20 +17,31 @@ if (-not $SkipProductRuntime) {
 }
 
 if (-not $SkipInstallerAcceptance) {
-  $bundle = Get-ChildItem (Join-Path $root "release") -Directory -Filter "native_winui_bundle_*" -ErrorAction SilentlyContinue |
+  $releaseDirectory = Get-ChildItem (Join-Path $root "release") -Directory -Filter "native_winui_bundle_*" -ErrorAction SilentlyContinue |
     Sort-Object LastWriteTimeUtc -Descending |
-    ForEach-Object { Join-Path $_.FullName "AIWF_Native_WinUI_Bundle" } |
-    Where-Object { Test-Path $_ } |
+    Where-Object { Test-Path (Join-Path $_.FullName "AIWF_Native_WinUI_Bundle") } |
     Select-Object -First 1
-  if ($bundle) {
-    powershell -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot "verify_native_winui_bundle.ps1") -BundleRoot $bundle
+  if ($releaseDirectory) {
+    $bundle = Join-Path $releaseDirectory.FullName "AIWF_Native_WinUI_Bundle"
+    $zip = Join-Path $releaseDirectory.FullName "AIWF_Native_WinUI_Bundle.zip"
+    $verifyArguments = @(
+      "-ExecutionPolicy", "Bypass",
+      "-File", (Join-Path $PSScriptRoot "verify_native_winui_bundle.ps1"),
+      "-BundleRoot", $bundle
+    )
+    if (Test-Path -LiteralPath $zip -PathType Leaf) {
+      $verifyArguments += @("-ZipPath", $zip)
+    } elseif ($CiProfile -eq "Full") {
+      throw "Full CI requires a native WinUI ZIP distribution; build with -CreateZip"
+    }
+    & powershell @verifyArguments
     if ($LASTEXITCODE -ne 0) { throw "installer payload verification failed" }
     if ($CiProfile -eq "Full") {
-      powershell -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot "accept_native_winui_distribution.ps1") -BundleRoot $bundle
+      powershell -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot "accept_native_winui_distribution.ps1") -ZipPath $zip
       if ($LASTEXITCODE -ne 0) { throw "installed distribution acceptance failed" }
     }
   } elseif ($CiProfile -eq "Full") {
-    throw "Full CI requires a native WinUI bundle; run package_native_winui_bundle.ps1 first"
+    throw "Full CI requires a native WinUI ZIP distribution; run package_native_winui_bundle.ps1 -CreateZip first"
   } else {
     Write-Host "[WARN] no native WinUI bundle exists yet; installer payload check deferred" -ForegroundColor Yellow
   }
