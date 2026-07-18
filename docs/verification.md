@@ -12,7 +12,9 @@ Run the normal local check:
 powershell -ExecutionPolicy Bypass -File .\ops\scripts\ci_check.ps1
 ```
 
-Run product verification without searching for a release bundle:
+The `Default` and `Quick` profiles run contract/compile and migration regression checks without inspecting ignored local release artifacts. The `Full` profile requires a freshly built ZIP distribution and performs the complete installer, fault, business, and shutdown acceptance path.
+
+Run product verification directly:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\ops\scripts\verify_product_runtime.ps1
