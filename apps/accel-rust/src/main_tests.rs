@@ -34,6 +34,7 @@ use axum::{
     body::{Body, to_bytes},
     http::{Request, StatusCode},
 };
+use hmac::{Hmac, Mac};
 use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
 use std::{
@@ -85,9 +86,10 @@ impl Drop for TestEnvGuard {
 }
 
 fn plugin_signature(secret: &str, plugin: &str, cmd: &str, args: &[String]) -> String {
-    let mut h = Sha256::new();
-    h.update(format!("{secret}:{plugin}:{cmd}:{}", args.join("\u{1f}")).as_bytes());
-    format!("{:x}", h.finalize())
+    let mut mac = Hmac::<Sha256>::new_from_slice(secret.as_bytes())
+        .expect("HMAC-SHA256 accepts keys of any length");
+    mac.update(format!("{plugin}:{cmd}:{}", args.join("\u{1f}")).as_bytes());
+    hex::encode(mac.finalize().into_bytes())
 }
 
 #[path = "main_tests_part1.rs"]

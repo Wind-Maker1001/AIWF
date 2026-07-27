@@ -118,8 +118,10 @@ pub(crate) async fn workflow_reference_run_v1_operator(
                 "error_items": v.error_items,
                 "notes": v.notes,
             })),
-        ).into_response(),
-        Ok(v) => match run_workflow_reference_run_v1(&state, req, v.normalized_workflow_definition) {
+        )
+            .into_response(),
+        Ok(v) => match run_workflow_reference_run_v1(&state, req, v.normalized_workflow_definition)
+        {
             Ok(payload) => support::ok_json(payload),
             Err(e) => support::bad_request("workflow_reference_run_v1", e),
         },
@@ -148,7 +150,8 @@ pub(crate) async fn workflow_draft_run_v1_operator(
                 "error_items": v.error_items,
                 "notes": v.notes,
             })),
-        ).into_response(),
+        )
+            .into_response(),
         Ok(v) => match run_workflow_draft_run_v1(&state, req, v.normalized_workflow_definition) {
             Ok(payload) => support::ok_json(payload),
             Err(e) => support::bad_request("workflow_draft_run_v1", e),

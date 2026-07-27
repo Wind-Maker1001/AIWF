@@ -171,7 +171,10 @@ fn choose_survivor(
             Ordering::Greater => return (true, vec![format!("score_fields:{field}")]),
             Ordering::Less => return (false, vec![format!("score_fields:{field}")]),
             Ordering::Equal => {
-                if !matches!(survivorship_value(candidate.get(&field)), SurvivorshipValue::Missing) {
+                if !matches!(
+                    survivorship_value(candidate.get(&field)),
+                    SurvivorshipValue::Missing
+                ) {
                     decision_basis.push(format!("score_fields:{field}=tie"));
                 }
             }
@@ -194,7 +197,10 @@ fn choose_survivor(
             Ordering::Greater => return (true, vec![format!("prefer_latest_fields:{field}")]),
             Ordering::Less => return (false, vec![format!("prefer_latest_fields:{field}")]),
             Ordering::Equal => {
-                if !matches!(survivorship_value(candidate.get(&field)), SurvivorshipValue::Missing) {
+                if !matches!(
+                    survivorship_value(candidate.get(&field)),
+                    SurvivorshipValue::Missing
+                ) {
                     decision_basis.push(format!("prefer_latest_fields:{field}=tie"));
                 }
             }

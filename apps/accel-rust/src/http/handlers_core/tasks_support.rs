@@ -36,7 +36,12 @@ pub(super) fn task_store_unavailable_response(task_id: &str, detail: &str) -> Re
         .into_response()
 }
 
-pub(super) fn cache_remote_task(state: &AppState, task_id: &str, remote: &TaskState, cfg: &TaskStoreConfig) {
+pub(super) fn cache_remote_task(
+    state: &AppState,
+    task_id: &str,
+    remote: &TaskState,
+    cfg: &TaskStoreConfig,
+) {
     if let Ok(mut tasks) = state.tasks.lock() {
         tasks.insert(task_id.to_string(), remote.clone());
         let _ = prune_tasks(&mut tasks, cfg);
@@ -44,7 +49,11 @@ pub(super) fn cache_remote_task(state: &AppState, task_id: &str, remote: &TaskSt
     }
 }
 
-pub(super) fn load_local_task(state: &AppState, task_id: &str, cfg: &TaskStoreConfig) -> Option<TaskState> {
+pub(super) fn load_local_task(
+    state: &AppState,
+    task_id: &str,
+    cfg: &TaskStoreConfig,
+) -> Option<TaskState> {
     if let Ok(mut tasks) = state.tasks.lock() {
         let removed = prune_tasks(&mut tasks, cfg);
         if removed > 0 {
@@ -81,7 +90,11 @@ pub(super) fn apply_remote_cancel_result(
     false
 }
 
-pub(super) fn cancel_local_task(state: &AppState, task_id: &str, cfg: &TaskStoreConfig) -> Option<(bool, String)> {
+pub(super) fn cancel_local_task(
+    state: &AppState,
+    task_id: &str,
+    cfg: &TaskStoreConfig,
+) -> Option<(bool, String)> {
     let mut cancelled = false;
     let mut status = "not_found".to_string();
     if let Ok(mut tasks) = state.tasks.lock() {

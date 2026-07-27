@@ -933,7 +933,10 @@ def _to_canonical_evidence_row(row: Dict[str, Any], schema: Dict[str, Any]) -> D
                 str(debate_fields.get("claim_text") or ""),
             ]
         )
-    evidence_id = hashlib.sha1(key_text.encode("utf-8")).hexdigest()[:16]
+    evidence_id = hashlib.sha1(
+        key_text.encode("utf-8"),
+        usedforsecurity=False,
+    ).hexdigest()[:16]
 
     return {
         "evidence_id": evidence_id,

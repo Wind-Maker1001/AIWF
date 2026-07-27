@@ -50,10 +50,46 @@ foreach ($id in $expected) {
   if (-not (Test-Path -LiteralPath (Join-Path $BundleRoot ("runtime\\" + [string]$component.executable)))) {
     throw "runtime component executable missing: $id"
   }
+  $endpoint = $null
+  if (-not [Uri]::TryCreate([string]$component.endpoint, [UriKind]::Absolute, [ref]$endpoint) -or
+      $endpoint.Scheme -ne "http" -or $endpoint.Host -ne "127.0.0.1") {
+    throw "runtime component endpoint must use loopback HTTP: $id"
+  }
+  $arguments = if ($null -eq $component.PSObject.Properties["arguments"]) {
+    @()
+  } else {
+    @($component.arguments | ForEach-Object { [string]$_ })
+  }
+  switch ($id) {
+    "accel-rust" {
+      if ([string]$component.environment.AIWF_ACCEL_RUST_HOST -ne "127.0.0.1") {
+        throw "accel-rust manifest must bind to loopback"
+      }
+    }
+    "glue-python" {
+      if (($arguments -join "`n") -notmatch "(?m)^--host`n127\.0\.0\.1$") {
+        throw "glue-python manifest must bind to loopback"
+      }
+    }
+    "base-java" {
+      if ([string]$component.environment.AIWF_BASE_JAVA_HOST -ne "127.0.0.1" -or
+          $arguments -notcontains "--server.address=127.0.0.1") {
+        throw "base-java manifest must bind to loopback"
+      }
+    }
+  }
 }
 $runtimeEnv = Get-Content (Join-Path $BundleRoot "runtime\runtime.env") -Raw -Encoding UTF8
 if ($runtimeEnv -notmatch 'AIWF_DATA_DIR=' -or $runtimeEnv -match '__SET_LOCAL_SQL_PASSWORD__') {
   throw "runtime must use a self-contained local data directory without setup placeholders"
+}
+foreach ($requiredLoopbackSetting in @(
+  "AIWF_BASE_JAVA_HOST=127.0.0.1",
+  "AIWF_ACCEL_RUST_HOST=127.0.0.1"
+)) {
+  if ($runtimeEnv -notmatch "(?m)^$([Regex]::Escape($requiredLoopbackSetting))\s*$") {
+    throw "runtime must explicitly bind private sidecars to loopback: $requiredLoopbackSetting"
+  }
 }
 foreach ($line in Get-Content $hashPath -Encoding ASCII | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }) {
   if ($line -notmatch '^([A-Fa-f0-9]{64})  (.+)$') { throw "invalid checksum entry: $line" }

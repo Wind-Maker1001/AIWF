@@ -8,6 +8,8 @@ The WinUI distribution is one desktop product, not four separately operated appl
 
 Every component must declare the same release version in the manifest and pass its own loopback health endpoint before the app reports the runtime ready. A failed startup or version mismatch fails closed. Restarting a component restores only later requests; it never replays a workflow run.
 
+The packaged Rust and Java services explicitly bind to `127.0.0.1`; changing their host environment variables is an intentional operator override. When request or plugin signing is enabled, signatures are lowercase hexadecimal HMAC-SHA256 values. Signatures produced by the former raw SHA-256 prefix scheme are intentionally rejected and must be regenerated.
+
 ## Build a distribution
 
 `package_native_winui_bundle.ps1` now creates the embedded runtime by default. It builds the Rust executable and Java jar, creates an isolated Python environment for Glue, copies a Java runtime, and writes `runtime/runtime-manifest.json` plus `SHA256SUMS.txt`. The product manifest records the full Git source revision and dirty state. A `stable` build fails unless the Git worktree is clean; `-CreateZip` also writes and verifies `AIWF_Native_WinUI_Bundle.zip.sha256` beside the archive. Full Integration always builds this archive, verifies its complete hash against the sidecar, and performs distribution acceptance from the ZIP.

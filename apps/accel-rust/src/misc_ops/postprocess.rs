@@ -1,7 +1,7 @@
 use super::*;
-use accel_rust::app_state::{TransformRowsResp, TransformRowsStats};
 use crate::api_types::PostprocessRowsV1Req;
 use crate::transform_support::{is_missing, resolve_trace_id, value_to_string};
+use accel_rust::app_state::{TransformRowsResp, TransformRowsStats};
 use regex::Regex;
 use serde_json::{Map, Value, json};
 use sha1::{Digest, Sha1};
@@ -39,21 +39,50 @@ fn alias_list(schema: &Map<String, Value>, name: &str, defaults: &[&str]) -> Vec
     defaults.iter().map(|item| item.to_string()).collect()
 }
 
-fn canonical_evidence_row(row: &Map<String, Value>, schema: &Map<String, Value>) -> Map<String, Value> {
-    let claim = first_non_empty(row, &alias_list(schema, "claim_text", &["claim_text", "text", "content"]))
-        .unwrap_or(Value::Null);
-    let speaker = first_non_empty(row, &alias_list(schema, "speaker", &["speaker", "author", "name"]))
-        .unwrap_or(Value::Null);
-    let source_url = first_non_empty(row, &alias_list(schema, "source_url", &["source_url", "url", "link"]))
-        .unwrap_or(Value::Null);
-    let source_title = first_non_empty(row, &alias_list(schema, "source_title", &["source_title", "title", "source_name"]))
-        .unwrap_or(Value::Null);
-    let published_at = first_non_empty(row, &alias_list(schema, "published_at", &["published_at", "publish_date", "date"]))
-        .unwrap_or(Value::Null);
+fn canonical_evidence_row(
+    row: &Map<String, Value>,
+    schema: &Map<String, Value>,
+) -> Map<String, Value> {
+    let claim = first_non_empty(
+        row,
+        &alias_list(schema, "claim_text", &["claim_text", "text", "content"]),
+    )
+    .unwrap_or(Value::Null);
+    let speaker = first_non_empty(
+        row,
+        &alias_list(schema, "speaker", &["speaker", "author", "name"]),
+    )
+    .unwrap_or(Value::Null);
+    let source_url = first_non_empty(
+        row,
+        &alias_list(schema, "source_url", &["source_url", "url", "link"]),
+    )
+    .unwrap_or(Value::Null);
+    let source_title = first_non_empty(
+        row,
+        &alias_list(
+            schema,
+            "source_title",
+            &["source_title", "title", "source_name"],
+        ),
+    )
+    .unwrap_or(Value::Null);
+    let published_at = first_non_empty(
+        row,
+        &alias_list(
+            schema,
+            "published_at",
+            &["published_at", "publish_date", "date"],
+        ),
+    )
+    .unwrap_or(Value::Null);
     let stance = first_non_empty(row, &alias_list(schema, "stance", &["stance", "position"]))
         .unwrap_or(Value::Null);
-    let confidence = first_non_empty(row, &alias_list(schema, "confidence", &["confidence", "score"]))
-        .unwrap_or(Value::Null);
+    let confidence = first_non_empty(
+        row,
+        &alias_list(schema, "confidence", &["confidence", "score"]),
+    )
+    .unwrap_or(Value::Null);
 
     let source_path = row.get("source_path").cloned().unwrap_or(Value::Null);
     let source_file = row.get("source_file").cloned().unwrap_or(Value::Null);
@@ -67,7 +96,11 @@ fn canonical_evidence_row(row: &Map<String, Value>, schema: &Map<String, Value>)
         value_to_string(&source_path),
         value_to_string(&page),
         value_to_string(&sheet_name),
-        value_to_string(if is_missing(Some(&row_index)) { &chunk_index } else { &row_index }),
+        value_to_string(if is_missing(Some(&row_index)) {
+            &chunk_index
+        } else {
+            &row_index
+        }),
         value_to_string(&claim),
     ]
     .join("|");
@@ -76,7 +109,10 @@ fn canonical_evidence_row(row: &Map<String, Value>, schema: &Map<String, Value>)
     let evidence_id = format!("{:x}", hasher.finalize());
 
     let mut out = Map::new();
-    out.insert("evidence_id".to_string(), Value::String(evidence_id.chars().take(16).collect()));
+    out.insert(
+        "evidence_id".to_string(),
+        Value::String(evidence_id.chars().take(16).collect()),
+    );
     out.insert("claim_text".to_string(), claim);
     out.insert("speaker".to_string(), speaker);
     out.insert("source_title".to_string(), source_title);
@@ -96,7 +132,7 @@ fn canonical_evidence_row(row: &Map<String, Value>, schema: &Map<String, Value>)
 
 fn split_paragraphs(text: &str) -> Vec<String> {
     text.split("\n\n")
-        .map(|part| collapse_ws(part))
+        .map(collapse_ws)
         .filter(|part| !part.is_empty())
         .collect()
 }
@@ -119,7 +155,10 @@ fn split_sentences(text: &str) -> Vec<String> {
         out.push(tail);
     }
     if out.is_empty() {
-        vec![collapse_ws(text)].into_iter().filter(|item| !item.is_empty()).collect()
+        vec![collapse_ws(text)]
+            .into_iter()
+            .filter(|item| !item.is_empty())
+            .collect()
     } else {
         out
     }
@@ -134,7 +173,11 @@ fn chunk_text(text: &str, mode: &str, max_chars: usize) -> Vec<String> {
         "" | "none" | "off" => vec![source.to_string()],
         "paragraph" => {
             let chunks = split_paragraphs(source);
-            if chunks.is_empty() { vec![source.to_string()] } else { chunks }
+            if chunks.is_empty() {
+                vec![source.to_string()]
+            } else {
+                chunks
+            }
         }
         "sentence" => split_sentences(source),
         "fixed" => {
@@ -151,7 +194,11 @@ fn chunk_text(text: &str, mode: &str, max_chars: usize) -> Vec<String> {
                 }
                 start = end;
             }
-            if out.is_empty() { vec![source.to_string()] } else { out }
+            if out.is_empty() {
+                vec![source.to_string()]
+            } else {
+                out
+            }
         }
         _ => vec![source.to_string()],
     }
@@ -163,8 +210,8 @@ fn infer_topic_key(text: &str, ignore_words: &HashSet<String>) -> String {
         .map(|re| re.replace_all(&text.to_lowercase(), " ").into_owned())
         .unwrap_or_else(|| text.to_lowercase());
     let stop = [
-        "the", "a", "an", "is", "are", "of", "to", "and", "or", "in", "on", "for", "we",
-        "should", "it", "this", "that", "these", "those", "they", "them",
+        "the", "a", "an", "is", "are", "of", "to", "and", "or", "in", "on", "for", "we", "should",
+        "it", "this", "that", "these", "those", "they", "them",
     ]
     .into_iter()
     .map(|item| item.to_string())
@@ -214,14 +261,30 @@ fn apply_conflict_detection(
     let positive_words = req
         .conflict_positive_words
         .clone()
-        .unwrap_or_else(|| vec!["support".to_string(), "true".to_string(), "yes".to_string(), "approve".to_string(), "agree".to_string()])
+        .unwrap_or_else(|| {
+            vec![
+                "support".to_string(),
+                "true".to_string(),
+                "yes".to_string(),
+                "approve".to_string(),
+                "agree".to_string(),
+            ]
+        })
         .into_iter()
         .map(|item| item.to_lowercase())
         .collect::<Vec<_>>();
     let negative_words = req
         .conflict_negative_words
         .clone()
-        .unwrap_or_else(|| vec!["oppose".to_string(), "false".to_string(), "no".to_string(), "reject".to_string(), "disagree".to_string()])
+        .unwrap_or_else(|| {
+            vec![
+                "oppose".to_string(),
+                "false".to_string(),
+                "no".to_string(),
+                "reject".to_string(),
+                "disagree".to_string(),
+            ]
+        })
         .into_iter()
         .map(|item| item.to_lowercase())
         .collect::<Vec<_>>();
@@ -264,7 +327,11 @@ fn apply_conflict_detection(
             .get(&stance_field)
             .filter(|value| !is_missing(Some(value)))
             .unwrap_or_else(|| row.get(&text_field).unwrap_or(&Value::Null));
-        let polarity = detect_polarity(&value_to_string(polarity_source), &positive_words, &negative_words);
+        let polarity = detect_polarity(
+            &value_to_string(polarity_source),
+            &positive_words,
+            &negative_words,
+        );
         let row_index = row_topics.len();
         row_topics.push(topic.clone());
         row_polarities.push(polarity);
@@ -289,7 +356,10 @@ fn apply_conflict_detection(
     for (idx, row) in rows.into_iter().enumerate() {
         let mut next = row.clone();
         let topic = row_topics.get(idx).cloned().unwrap_or_default();
-        let polarity = row_polarities.get(idx).cloned().unwrap_or_else(|| "unknown".to_string());
+        let polarity = row_polarities
+            .get(idx)
+            .cloned()
+            .unwrap_or_else(|| "unknown".to_string());
         let conflict = !topic.is_empty() && conflict_topics.contains(&topic);
         if conflict {
             marked += 1;
@@ -302,7 +372,9 @@ fn apply_conflict_detection(
     (out, marked)
 }
 
-pub(crate) fn run_postprocess_rows_v1(req: PostprocessRowsV1Req) -> Result<TransformRowsResp, String> {
+pub(crate) fn run_postprocess_rows_v1(
+    req: PostprocessRowsV1Req,
+) -> Result<TransformRowsResp, String> {
     let started = Instant::now();
     let standardize_evidence = req.standardize_evidence.unwrap_or(false);
     let evidence_schema = req
@@ -313,7 +385,11 @@ pub(crate) fn run_postprocess_rows_v1(req: PostprocessRowsV1Req) -> Result<Trans
         .unwrap_or_default();
     let chunk_mode = req.chunk_mode.clone().unwrap_or_else(|| "none".to_string());
     let chunk_field = req.chunk_field.clone().unwrap_or_else(|| {
-        if standardize_evidence { "claim_text".to_string() } else { "text".to_string() }
+        if standardize_evidence {
+            "claim_text".to_string()
+        } else {
+            "text".to_string()
+        }
     });
     let chunk_max_chars = req.chunk_max_chars.unwrap_or(500).max(1);
 
@@ -328,7 +404,11 @@ pub(crate) fn run_postprocess_rows_v1(req: PostprocessRowsV1Req) -> Result<Trans
         };
         let source_text = value_to_string(source_row.get(&chunk_field).unwrap_or(&Value::Null));
         let chunks = chunk_text(&source_text, &chunk_mode, chunk_max_chars);
-        let chunk_targets = if chunks.is_empty() { vec![None] } else { chunks.into_iter().map(Some).collect() };
+        let chunk_targets = if chunks.is_empty() {
+            vec![None]
+        } else {
+            chunks.into_iter().map(Some).collect()
+        };
         if chunk_targets.len() > 1 {
             chunked_rows_created += chunk_targets.len().saturating_sub(1);
         }
@@ -434,16 +514,21 @@ mod tests {
         assert_eq!(out.operator, "postprocess_rows_v1");
         assert!(out.rows.len() >= 4);
         assert_eq!(
-            out.quality.get("chunked_rows_created").and_then(|v| v.as_u64()).unwrap_or(0),
+            out.quality
+                .get("chunked_rows_created")
+                .and_then(|v| v.as_u64())
+                .unwrap_or(0),
             2
         );
-        assert!(out
-            .rows
-            .iter()
-            .any(|row| row.get("conflict_flag").and_then(|v| v.as_bool()).unwrap_or(false)));
-        assert!(out
-            .rows
-            .iter()
-            .all(|row| row.get("evidence_id").and_then(|v| v.as_str()).is_some()));
+        assert!(out.rows.iter().any(|row| {
+            row.get("conflict_flag")
+                .and_then(|v| v.as_bool())
+                .unwrap_or(false)
+        }));
+        assert!(
+            out.rows
+                .iter()
+                .all(|row| row.get("evidence_id").and_then(|v| v.as_str()).is_some())
+        );
     }
 }

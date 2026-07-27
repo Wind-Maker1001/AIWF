@@ -1,6 +1,7 @@
 package com.aiwf.base.glue;
 
 import com.aiwf.base.config.AppProperties;
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
@@ -134,7 +135,7 @@ class GlueClientTest {
         if (bytes.length == 0) {
             return Map.of();
         }
-        return objectMapper.readValue(bytes, Map.class);
+        return objectMapper.readValue(bytes, new TypeReference<>() {});
     }
 
     private void writeJson(HttpExchange exchange, int status, String json) throws IOException {

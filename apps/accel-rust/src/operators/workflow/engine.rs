@@ -16,18 +16,18 @@ struct WorkflowStepDefinition {
     handler: WorkflowStepHandler,
 }
 
-#[path = "engine_domains/transform.rs"]
-mod transform_domain;
-#[path = "engine_domains/table.rs"]
-mod table_domain;
-#[path = "engine_domains/integration.rs"]
-mod integration_domain;
-#[path = "engine_domains/storage_schema.rs"]
-mod storage_schema_domain;
 #[path = "engine_domains/analysis.rs"]
 mod analysis_domain;
 #[path = "engine_domains/governance.rs"]
 mod governance_domain;
+#[path = "engine_domains/integration.rs"]
+mod integration_domain;
+#[path = "engine_domains/storage_schema.rs"]
+mod storage_schema_domain;
+#[path = "engine_domains/table.rs"]
+mod table_domain;
+#[path = "engine_domains/transform.rs"]
+mod transform_domain;
 
 macro_rules! define_stateless_workflow_handlers {
     ($($fn_name:ident => $op:literal, $req:ty, $runner:path;)+) => {
@@ -148,7 +148,9 @@ const WORKFLOW_STEP_DEF_GROUPS: &[&[WorkflowStepDefinition]] = &[
 ];
 
 fn workflow_step_definitions() -> impl Iterator<Item = &'static WorkflowStepDefinition> {
-    WORKFLOW_STEP_DEF_GROUPS.iter().flat_map(|group| group.iter())
+    WORKFLOW_STEP_DEF_GROUPS
+        .iter()
+        .flat_map(|group| group.iter())
 }
 
 pub(crate) fn workflow_step_operator_names() -> Vec<&'static str> {

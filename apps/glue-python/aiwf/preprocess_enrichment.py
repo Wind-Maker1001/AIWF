@@ -9,7 +9,7 @@ import unicodedata
 from pathlib import Path
 from typing import Any, Dict, List, Tuple
 from urllib.parse import unquote, urlparse, urlunparse
-from xml.etree import ElementTree
+from defusedxml import ElementTree
 
 import requests
 
@@ -586,7 +586,7 @@ def _source_type_from_path(source_path: Any, fallback: Any = "") -> str:
 
 def _citation_evidence_id(source_path: Any, citation_text: Any) -> str:
     key = f"{_normalize_text(source_path)}|grobid|{_normalize_claim_key(citation_text)}"
-    return hashlib.sha1(key.encode("utf-8")).hexdigest()[:16]
+    return hashlib.sha1(key.encode("utf-8"), usedforsecurity=False).hexdigest()[:16]
 
 
 def _canonical_citation_row_from_grobid(source_path: str, citation_text: str, seed_row: Dict[str, Any]) -> Dict[str, Any]:
@@ -635,7 +635,7 @@ def _azure_paragraph_argument_role(paragraph_role: Any) -> str:
 
 def _document_paragraph_evidence_id(source_path: Any, engine: str, role: str, content: Any) -> str:
     key = f"{_normalize_text(source_path)}|{engine}|{role}|{_normalize_claim_key(content)}"
-    return hashlib.sha1(key.encode("utf-8")).hexdigest()[:16]
+    return hashlib.sha1(key.encode("utf-8"), usedforsecurity=False).hexdigest()[:16]
 
 
 def _canonical_row_from_azure_paragraph(

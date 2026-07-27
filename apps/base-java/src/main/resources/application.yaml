@@ -1,4 +1,5 @@
 ﻿server:
+  address: ${AIWF_BASE_JAVA_HOST:127.0.0.1}
   port: ${AIWF_BASE_JAVA_PORT:18080}
 
 management:

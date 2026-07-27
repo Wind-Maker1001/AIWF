@@ -22,12 +22,14 @@ pub(crate) fn run_data_source_browser_v1(
 
     match (source_type.as_str(), op.as_str()) {
         ("sqlite", "validate_connection") => {
-            let conn = SqliteConnection::open(&req.source).map_err(|e| format!("sqlite open: {e}"))?;
+            let conn =
+                SqliteConnection::open(&req.source).map_err(|e| format!("sqlite open: {e}"))?;
             conn.query_row("SELECT 1", [], |_| Ok(()))
                 .map_err(|e| format!("sqlite probe: {e}"))?;
         }
         ("sqlite", "list_schemas") => {
-            let conn = SqliteConnection::open(&req.source).map_err(|e| format!("sqlite open: {e}"))?;
+            let conn =
+                SqliteConnection::open(&req.source).map_err(|e| format!("sqlite open: {e}"))?;
             let mut stmt = conn
                 .prepare("PRAGMA database_list")
                 .map_err(|e| format!("sqlite pragma prepare: {e}"))?;
@@ -45,7 +47,8 @@ pub(crate) fn run_data_source_browser_v1(
             }
         }
         ("sqlite", "list_tables") => {
-            let conn = SqliteConnection::open(&req.source).map_err(|e| format!("sqlite open: {e}"))?;
+            let conn =
+                SqliteConnection::open(&req.source).map_err(|e| format!("sqlite open: {e}"))?;
             let mut stmt = conn
                 .prepare(
                     "SELECT name, type FROM sqlite_master WHERE type IN ('table', 'view') ORDER BY type, name",
@@ -65,7 +68,8 @@ pub(crate) fn run_data_source_browser_v1(
             }
         }
         ("sqlite", "describe_table") => {
-            let conn = SqliteConnection::open(&req.source).map_err(|e| format!("sqlite open: {e}"))?;
+            let conn =
+                SqliteConnection::open(&req.source).map_err(|e| format!("sqlite open: {e}"))?;
             let table = validate_sql_identifier(req.table.as_deref().unwrap_or_default())?;
             let pragma = format!("PRAGMA table_info({table})");
             let mut stmt = conn
@@ -193,8 +197,15 @@ pub(crate) fn run_data_source_browser_v1(
             let sql = format!("SELECT * FROM {schema}.{table}");
             rows = load_sqlserver_rows(&req.source, &sql, limit)?;
         }
-        ("sqlite" | "sqlserver", _) => return Err(format!("unsupported data_source_browser_v1 op: {}", req.op)),
-        _ => return Err(format!("unsupported data_source_browser_v1 source_type: {}", req.source_type)),
+        ("sqlite" | "sqlserver", _) => {
+            return Err(format!("unsupported data_source_browser_v1 op: {}", req.op));
+        }
+        _ => {
+            return Err(format!(
+                "unsupported data_source_browser_v1 source_type: {}",
+                req.source_type
+            ));
+        }
     }
 
     let item_count = items.len();
@@ -234,7 +245,11 @@ fn parse_sqlserver_json_array(raw: &str) -> Result<Vec<Value>, String> {
 mod tests {
     use super::*;
     use rusqlite::Connection;
-    use std::{env, fs, path::PathBuf, time::{SystemTime, UNIX_EPOCH}};
+    use std::{
+        env, fs,
+        path::PathBuf,
+        time::{SystemTime, UNIX_EPOCH},
+    };
 
     fn temp_sqlite_path(name: &str) -> PathBuf {
         let nanos = SystemTime::now()
@@ -296,7 +311,12 @@ mod tests {
             limit: None,
         })
         .expect("describe table");
-        assert!(columns.columns.iter().any(|column| column.name == "category"));
+        assert!(
+            columns
+                .columns
+                .iter()
+                .any(|column| column.name == "category")
+        );
 
         let rows = run_data_source_browser_v1(DataSourceBrowserV1Req {
             source_type: "sqlite".to_string(),

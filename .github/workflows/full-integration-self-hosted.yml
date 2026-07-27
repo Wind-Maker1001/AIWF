@@ -113,7 +113,8 @@ jobs:
         shell: powershell
         run: |
           Set-Location .\apps\glue-python
-          python -m pip install --disable-pip-version-check --no-input -r .\requirements-lock.txt
+          python -m pip install --disable-pip-version-check --no-input `
+            -r .\requirements-lock.txt -r .\requirements-test.txt
           if ($LASTEXITCODE -ne 0) {
             throw "glue-python dependency installation failed"
           }

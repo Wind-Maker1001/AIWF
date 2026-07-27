@@ -160,7 +160,9 @@ mod tests {
 
     #[test]
     fn parse_sqlserver_conn_str_handles_url_encoded_query_values() {
-        let cfg = parse_sqlserver_conn_str("db.example.com:1444/AIWF?user=svc&password=p%40ss%26word&windows_auth=yes");
+        let cfg = parse_sqlserver_conn_str(
+            "db.example.com:1444/AIWF?user=svc&password=p%40ss%26word&windows_auth=yes",
+        );
         assert_eq!(cfg.sql_host, "db.example.com");
         assert_eq!(cfg.sql_port, 1444);
         assert_eq!(cfg.sql_db, "AIWF");

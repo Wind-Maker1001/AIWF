@@ -1,15 +1,10 @@
 #[path = "tasks_support.rs"]
 mod support;
 
-use crate::{
-    current_task_cfg,
-};
+use crate::current_task_cfg;
 use accel_rust::{
     app_state::AppState,
-    task_store::{
-        task_store_cancel_task, task_store_get_task,
-        task_store_remote_enabled,
-    },
+    task_store::{task_store_cancel_task, task_store_get_task, task_store_remote_enabled},
 };
 use axum::{
     Json,
@@ -103,7 +98,9 @@ mod tests {
     };
     use tower::ServiceExt;
 
-    fn remote_base_api_state(base_api_url: &str) -> (AppState, Arc<Mutex<HashMap<String, TaskState>>>) {
+    fn remote_base_api_state(
+        base_api_url: &str,
+    ) -> (AppState, Arc<Mutex<HashMap<String, TaskState>>>) {
         let tasks = Arc::new(Mutex::new(HashMap::<String, TaskState>::new()));
         let state = AppState {
             service: "accel-rust".to_string(),
@@ -230,12 +227,9 @@ mod tests {
 
     #[tokio::test]
     async fn cancel_task_sets_flag_when_remote_cancel_succeeds() {
-        let std_listener =
-            std::net::TcpListener::bind("127.0.0.1:0").expect("bind std listener");
+        let std_listener = std::net::TcpListener::bind("127.0.0.1:0").expect("bind std listener");
         let addr = std_listener.local_addr().expect("listener addr");
-        std_listener
-            .set_nonblocking(true)
-            .expect("set nonblocking");
+        std_listener.set_nonblocking(true).expect("set nonblocking");
         let (shutdown_tx, shutdown_rx) = tokio::sync::oneshot::channel::<()>();
         let server = std::thread::spawn(move || {
             let rt = tokio::runtime::Builder::new_current_thread()

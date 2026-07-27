@@ -64,9 +64,9 @@ class BackendCapabilitiesServiceTest {
         assertThat(out).containsEntry("ok", true);
         assertThat(castMap(out.get("glue"))).containsEntry("url", "http://127.0.0.1:18081");
         assertThat(castMap(out.get("accel"))).containsEntry("url", "http://127.0.0.1:" + server.getAddress().getPort());
-        assertThat(castMap(out.get("domains")).get("flow_domains")).asList().hasSize(1);
-        assertThat(castMap(out.get("domains")).get("published_operator_domains")).asList().hasSize(1);
-        assertThat(castMap(out.get("domains")).get("workflow_operator_domains")).asList().hasSize(1);
+        assertThat(castList(castMap(out.get("domains")).get("flow_domains"))).hasSize(1);
+        assertThat(castList(castMap(out.get("domains")).get("published_operator_domains"))).hasSize(1);
+        assertThat(castList(castMap(out.get("domains")).get("workflow_operator_domains"))).hasSize(1);
     }
 
     private AppProperties props(String accelUrl) {
@@ -86,6 +86,10 @@ class BackendCapabilitiesServiceTest {
     @SuppressWarnings("unchecked")
     private Map<String, Object> castMap(Object value) {
         return (Map<String, Object>) value;
+    }
+
+    private List<?> castList(Object value) {
+        return (List<?>) value;
     }
 
     private void writeJson(com.sun.net.httpserver.HttpExchange exchange, int status, String json) throws IOException {

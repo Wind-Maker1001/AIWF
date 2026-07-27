@@ -70,10 +70,10 @@ pub(crate) fn detect_numeric_multiplier(text: &str) -> f64 {
 }
 
 pub(crate) fn parse_finance_number_text(text: &str) -> Option<f64> {
-    let normalized = text
-        .trim()
-        .replace('\u{3000}', " ")
-        .replace(['\u{2010}', '\u{2011}', '\u{2013}', '\u{2014}', '\u{2212}'], "-");
+    let normalized = text.trim().replace('\u{3000}', " ").replace(
+        ['\u{2010}', '\u{2011}', '\u{2013}', '\u{2014}', '\u{2212}'],
+        "-",
+    );
     if normalized.trim().is_empty() {
         return None;
     }
@@ -83,13 +83,7 @@ pub(crate) fn parse_finance_number_text(text: &str) -> Option<f64> {
         .to_lowercase()
         .trim_matches(|ch| matches!(ch, '(' | ')' | '（' | '）'))
         .trim_end_matches('-')
-        .replace(',', "")
-        .replace('，', "")
-        .replace('$', "")
-        .replace('¥', "")
-        .replace('￥', "")
-        .replace('€', "")
-        .replace('£', "")
+        .replace([',', '，', '$', '¥', '￥', '€', '£'], "")
         .replace("人民币", "")
         .replace("usd", "")
         .replace("cny", "")
@@ -119,7 +113,10 @@ pub(crate) fn parse_finance_number_text(text: &str) -> Option<f64> {
         .replace("dr", "")
         .replace("cr", "")
         .replace(' ', "");
-    compact = compact.trim_start_matches('+').trim_start_matches('-').to_string();
+    compact = compact
+        .trim_start_matches('+')
+        .trim_start_matches('-')
+        .to_string();
     if compact.is_empty() {
         return None;
     }
@@ -140,8 +137,7 @@ pub(crate) fn cast_value(v: Value, cast_type: &str) -> Option<Value> {
                 return Some(Value::Number(n.into()));
             }
             let s = value_to_string(&v);
-            parse_finance_number_text(&s)
-                .map(|value| Value::Number((value as i64).into()))
+            parse_finance_number_text(&s).map(|value| Value::Number((value as i64).into()))
         }
         "float" | "double" | "number" => {
             if let Some(n) = v.as_f64() {

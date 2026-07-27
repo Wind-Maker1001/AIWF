@@ -1,7 +1,7 @@
 use crate::app_state::{TaskState, TaskStoreConfig};
 use odbc_api::{ConnectionOptions, Cursor, Environment, IntoParameter, buffers::TextRowSet};
 use serde_json::{Value, json};
-use std::{collections::HashMap, env, fs, path::PathBuf, process::Command};
+use std::{collections::HashMap, env, fs, io::Write, path::PathBuf, process::Command};
 
 mod base_api;
 mod config;
@@ -49,7 +49,10 @@ pub fn task_store_upsert_task(task: &TaskState, cfg: &TaskStoreConfig) -> Result
     }
 }
 
-pub fn task_store_get_task(task_id: &str, cfg: &TaskStoreConfig) -> Result<Option<TaskState>, String> {
+pub fn task_store_get_task(
+    task_id: &str,
+    cfg: &TaskStoreConfig,
+) -> Result<Option<TaskState>, String> {
     if !task_store_remote_enabled(cfg) {
         return Ok(None);
     }
@@ -60,7 +63,10 @@ pub fn task_store_get_task(task_id: &str, cfg: &TaskStoreConfig) -> Result<Optio
     }
 }
 
-pub fn task_store_cancel_task(task_id: &str, cfg: &TaskStoreConfig) -> Result<Option<Value>, String> {
+pub fn task_store_cancel_task(
+    task_id: &str,
+    cfg: &TaskStoreConfig,
+) -> Result<Option<Value>, String> {
     if !task_store_remote_enabled(cfg) {
         return Ok(None);
     }

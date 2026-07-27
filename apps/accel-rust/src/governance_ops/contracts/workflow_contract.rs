@@ -176,7 +176,10 @@ fn is_plain_object(value: &Value) -> bool {
 }
 
 fn normalized_scope(value: Option<&str>) -> String {
-    let raw = value.unwrap_or(DEFAULT_VALIDATION_SCOPE).trim().to_lowercase();
+    let raw = value
+        .unwrap_or(DEFAULT_VALIDATION_SCOPE)
+        .trim()
+        .to_lowercase();
     match raw.as_str() {
         "authoring" | "publish" | "governance_write" | "run" => raw,
         _ => DEFAULT_VALIDATION_SCOPE.to_string(),
@@ -222,7 +225,11 @@ fn validate_json_compatible_value(value: Option<&Value>, label: &str, errors: &m
         Value::Object(map) => {
             for (key, item) in map {
                 if key.trim().is_empty() {
-                    errors.push(make_error_item(label, "empty_key", format!("{label} keys must not be empty")));
+                    errors.push(make_error_item(
+                        label,
+                        "empty_key",
+                        format!("{label} keys must not be empty"),
+                    ));
                     continue;
                 }
                 validate_json_compatible_value(Some(item), &format!("{label}.{key}"), errors);
@@ -240,7 +247,11 @@ fn validate_optional_string_array_non_empty(
         return;
     };
     let Some(items) = value.as_array() else {
-        errors.push(make_error_item(label, "type_array", format!("{label} must be an array")));
+        errors.push(make_error_item(
+            label,
+            "type_array",
+            format!("{label} must be an array"),
+        ));
         return;
     };
     for (index, item) in items.iter().enumerate() {
@@ -267,7 +278,11 @@ fn validate_rules_object(value: Option<&Value>, label: &str, errors: &mut Vec<Va
         return;
     };
     let Some(obj) = value.as_object() else {
-        errors.push(make_error_item(label, "type_object", format!("{label} must be an object")));
+        errors.push(make_error_item(
+            label,
+            "type_object",
+            format!("{label} must be an object"),
+        ));
         return;
     };
     for key in ["required_columns", "forbidden_columns", "unique_columns"] {
@@ -280,7 +295,11 @@ fn validate_manifest_object(value: Option<&Value>, label: &str, errors: &mut Vec
         return;
     };
     let Some(obj) = value.as_object() else {
-        errors.push(make_error_item(label, "type_object", format!("{label} must be an object")));
+        errors.push(make_error_item(
+            label,
+            "type_object",
+            format!("{label} must be an object"),
+        ));
         return;
     };
     for key in ["name", "version", "api_version", "entry", "command"] {
@@ -311,7 +330,11 @@ fn validate_manifest_object(value: Option<&Value>, label: &str, errors: &mut Vec
             format!("{label}.enabled must be a boolean"),
         ));
     }
-    validate_optional_string_array_non_empty(obj.get("capabilities"), &format!("{label}.capabilities"), errors);
+    validate_optional_string_array_non_empty(
+        obj.get("capabilities"),
+        &format!("{label}.capabilities"),
+        errors,
+    );
     if let Some(value) = obj.get("args") {
         let Some(items) = value.as_array() else {
             errors.push(make_error_item(
@@ -338,7 +361,11 @@ fn validate_computed_fields(value: Option<&Value>, label: &str, errors: &mut Vec
         return;
     };
     let Some(items) = value.as_array() else {
-        errors.push(make_error_item(label, "type_array", format!("{label} must be an array")));
+        errors.push(make_error_item(
+            label,
+            "type_array",
+            format!("{label} must be an array"),
+        ));
         return;
     };
     for (index, item) in items.iter().enumerate() {
@@ -354,8 +381,16 @@ fn validate_computed_fields(value: Option<&Value>, label: &str, errors: &mut Vec
             .get("as")
             .and_then(Value::as_str)
             .filter(|value| !value.trim().is_empty())
-            .or_else(|| obj.get("name").and_then(Value::as_str).filter(|value| !value.trim().is_empty()))
-            .or_else(|| obj.get("field").and_then(Value::as_str).filter(|value| !value.trim().is_empty()));
+            .or_else(|| {
+                obj.get("name")
+                    .and_then(Value::as_str)
+                    .filter(|value| !value.trim().is_empty())
+            })
+            .or_else(|| {
+                obj.get("field")
+                    .and_then(Value::as_str)
+                    .filter(|value| !value.trim().is_empty())
+            });
         if target.is_none() {
             errors.push(make_error_item(
                 format!("{label}[{index}]"),
@@ -380,7 +415,11 @@ fn validate_workflow_steps(value: Option<&Value>, label: &str, errors: &mut Vec<
         return;
     };
     let Some(items) = value.as_array() else {
-        errors.push(make_error_item(label, "type_array", format!("{label} must be an array")));
+        errors.push(make_error_item(
+            label,
+            "type_array",
+            format!("{label} must be an array"),
+        ));
         return;
     };
     for (index, item) in items.iter().enumerate() {
@@ -404,7 +443,11 @@ fn validate_workflow_steps(value: Option<&Value>, label: &str, errors: &mut Vec<
                 format!("{label}[{index}].id is required"),
             ));
         }
-        validate_optional_string_array_non_empty(obj.get("depends_on"), &format!("{label}[{index}].depends_on"), errors);
+        validate_optional_string_array_non_empty(
+            obj.get("depends_on"),
+            &format!("{label}[{index}].depends_on"),
+            errors,
+        );
         if let Some(value) = obj.get("operator")
             && !value.is_string()
         {
@@ -422,7 +465,11 @@ fn validate_constraint_defs(value: Option<&Value>, label: &str, errors: &mut Vec
         return;
     };
     let Some(items) = value.as_array() else {
-        errors.push(make_error_item(label, "type_array", format!("{label} must be an array")));
+        errors.push(make_error_item(
+            label,
+            "type_array",
+            format!("{label} must be an array"),
+        ));
         return;
     };
     for (index, item) in items.iter().enumerate() {
@@ -456,7 +503,11 @@ fn validate_constraint_defs(value: Option<&Value>, label: &str, errors: &mut Vec
             continue;
         }
         if kind == "sum_equals" {
-            validate_optional_string_array_non_empty(obj.get("left"), &format!("{label}[{index}].left"), errors);
+            validate_optional_string_array_non_empty(
+                obj.get("left"),
+                &format!("{label}[{index}].left"),
+                errors,
+            );
             if let Some(value) = obj.get("right") {
                 let Some(text) = value.as_str() else {
                     errors.push(make_error_item(
@@ -519,7 +570,11 @@ fn validate_aggregate_defs(value: Option<&Value>, label: &str, errors: &mut Vec<
         return;
     };
     let Some(items) = value.as_array() else {
-        errors.push(make_error_item(label, "type_array", format!("{label} must be an array")));
+        errors.push(make_error_item(
+            label,
+            "type_array",
+            format!("{label} must be an array"),
+        ));
         return;
     };
     for (index, item) in items.iter().enumerate() {
@@ -553,7 +608,11 @@ fn validate_ai_providers(value: Option<&Value>, label: &str, errors: &mut Vec<Va
         return;
     };
     let Some(items) = value.as_array() else {
-        errors.push(make_error_item(label, "type_array", format!("{label} must be an array")));
+        errors.push(make_error_item(
+            label,
+            "type_array",
+            format!("{label} must be an array"),
+        ));
         return;
     };
     for (index, item) in items.iter().enumerate() {
@@ -565,9 +624,12 @@ fn validate_ai_providers(value: Option<&Value>, label: &str, errors: &mut Vec<Va
             ));
             continue;
         };
-        let has_identity = ["name", "model", "endpoint"]
-            .iter()
-            .any(|key| obj.get(*key).and_then(Value::as_str).map(|value| !value.trim().is_empty()).unwrap_or(false));
+        let has_identity = ["name", "model", "endpoint"].iter().any(|key| {
+            obj.get(*key)
+                .and_then(Value::as_str)
+                .map(|value| !value.trim().is_empty())
+                .unwrap_or(false)
+        });
         if !has_identity {
             errors.push(make_error_item(
                 format!("{label}[{index}]"),
@@ -594,7 +656,11 @@ fn validate_window_functions(value: Option<&Value>, label: &str, errors: &mut Ve
         return;
     };
     let Some(items) = value.as_array() else {
-        errors.push(make_error_item(label, "type_array", format!("{label} must be an array")));
+        errors.push(make_error_item(
+            label,
+            "type_array",
+            format!("{label} must be an array"),
+        ));
         return;
     };
     for (index, item) in items.iter().enumerate() {
@@ -628,12 +694,20 @@ fn validate_slot_bindings(value: Option<&Value>, label: &str, errors: &mut Vec<V
         return;
     };
     let Some(obj) = value.as_object() else {
-        errors.push(make_error_item(label, "type_object", format!("{label} must be an object")));
+        errors.push(make_error_item(
+            label,
+            "type_object",
+            format!("{label} must be an object"),
+        ));
         return;
     };
     for (key, item) in obj {
         if key.trim().is_empty() {
-            errors.push(make_error_item(label, "empty_key", format!("{label} keys must not be empty")));
+            errors.push(make_error_item(
+                label,
+                "empty_key",
+                format!("{label} keys must not be empty"),
+            ));
             continue;
         }
         if key == "chart_main" && is_plain_object(item) {
@@ -670,7 +744,11 @@ fn validate_optional_integer_min(
         return;
     };
     let Some(number) = value.as_i64() else {
-        errors.push(make_error_item(label, "type_integer", format!("{label} must be an integer")));
+        errors.push(make_error_item(
+            label,
+            "type_integer",
+            format!("{label} must be an integer"),
+        ));
         return;
     };
     if number < min {
@@ -726,36 +804,60 @@ fn validate_contract_backed_node_config(
                 if let Some(value) = value
                     && !value.is_boolean()
                 {
-                    errors.push(make_error_item(&label, "type_boolean", format!("{label} must be a boolean")));
+                    errors.push(make_error_item(
+                        &label,
+                        "type_boolean",
+                        format!("{label} must be a boolean"),
+                    ));
                 }
             }
             "string" => {
                 if let Some(value) = value
                     && !value.is_string()
                 {
-                    errors.push(make_error_item(&label, "type_string", format!("{label} must be a string")));
+                    errors.push(make_error_item(
+                        &label,
+                        "type_string",
+                        format!("{label} must be a string"),
+                    ));
                 }
             }
             "string_non_empty" => {
                 if let Some(value) = value {
                     let Some(text) = value.as_str() else {
-                        errors.push(make_error_item(&label, "type_string", format!("{label} must be a string")));
+                        errors.push(make_error_item(
+                            &label,
+                            "type_string",
+                            format!("{label} must be a string"),
+                        ));
                         continue;
                     };
                     if text.trim().is_empty() {
-                        errors.push(make_error_item(&label, "string_empty", format!("{label} must not be empty")));
+                        errors.push(make_error_item(
+                            &label,
+                            "string_empty",
+                            format!("{label} must not be empty"),
+                        ));
                     }
                 }
             }
             "enum" => {
                 if let Some(value) = value {
                     let Some(text) = value.as_str() else {
-                        errors.push(make_error_item(&label, "type_string", format!("{label} must be a string")));
+                        errors.push(make_error_item(
+                            &label,
+                            "type_string",
+                            format!("{label} must be a string"),
+                        ));
                         continue;
                     };
                     let normalized = text.trim().to_lowercase();
                     if normalized.is_empty() {
-                        errors.push(make_error_item(&label, "string_empty", format!("{label} must not be empty")));
+                        errors.push(make_error_item(
+                            &label,
+                            "string_empty",
+                            format!("{label} must not be empty"),
+                        ));
                         continue;
                     }
                     let allowed = rule_obj
@@ -780,14 +882,22 @@ fn validate_contract_backed_node_config(
                 if let Some(value) = value
                     && !value.is_array()
                 {
-                    errors.push(make_error_item(&label, "type_array", format!("{label} must be an array")));
+                    errors.push(make_error_item(
+                        &label,
+                        "type_array",
+                        format!("{label} must be an array"),
+                    ));
                 }
             }
             "object" => {
                 if let Some(value) = value
                     && !is_plain_object(value)
                 {
-                    errors.push(make_error_item(&label, "type_object", format!("{label} must be an object")));
+                    errors.push(make_error_item(
+                        &label,
+                        "type_object",
+                        format!("{label} must be an object"),
+                    ));
                 }
             }
             "row_objects" => {
@@ -795,7 +905,11 @@ fn validate_contract_backed_node_config(
                     continue;
                 };
                 let Some(items) = value.as_array() else {
-                    errors.push(make_error_item(&label, "type_array", format!("{label} must be an array")));
+                    errors.push(make_error_item(
+                        &label,
+                        "type_array",
+                        format!("{label} must be an array"),
+                    ));
                     continue;
                 };
                 for (item_index, item) in items.iter().enumerate() {
@@ -808,7 +922,9 @@ fn validate_contract_backed_node_config(
                     }
                 }
             }
-            "string_array_non_empty" => validate_optional_string_array_non_empty(value, &label, errors),
+            "string_array_non_empty" => {
+                validate_optional_string_array_non_empty(value, &label, errors)
+            }
             "integer_min" => {
                 let min = rule_obj.get("min").and_then(Value::as_i64).unwrap_or(0);
                 validate_optional_integer_min(value, &label, min, errors);
@@ -818,12 +934,20 @@ fn validate_contract_backed_node_config(
                     continue;
                 };
                 let Some(obj) = value.as_object() else {
-                    errors.push(make_error_item(&label, "type_object", format!("{label} must be an object")));
+                    errors.push(make_error_item(
+                        &label,
+                        "type_object",
+                        format!("{label} must be an object"),
+                    ));
                     continue;
                 };
                 for (key, item) in obj {
                     if key.trim().is_empty() {
-                        errors.push(make_error_item(&label, "empty_key", format!("{label} keys must not be empty")));
+                        errors.push(make_error_item(
+                            &label,
+                            "empty_key",
+                            format!("{label} keys must not be empty"),
+                        ));
                         continue;
                     }
                     validate_json_compatible_value(Some(item), &format!("{label}.{key}"), errors);
@@ -849,7 +973,10 @@ fn validate_contract_backed_node_config(
                     .filter_map(|item| item.as_str().map(|value| value.trim().to_lowercase()))
                     .filter(|value| !value.is_empty())
                     .collect::<Vec<_>>();
-                let when_path = rule_obj.get("when_path").and_then(Value::as_str).unwrap_or("");
+                let when_path = rule_obj
+                    .get("when_path")
+                    .and_then(Value::as_str)
+                    .unwrap_or("");
                 let when_value = get_value_at_path(config, when_path)
                     .and_then(Value::as_str)
                     .map(|value| value.trim().to_lowercase())
@@ -866,7 +993,10 @@ fn validate_contract_backed_node_config(
                 }
             }
             "paired_required" => {
-                let paired_path = rule_obj.get("paired_path").and_then(Value::as_str).unwrap_or("");
+                let paired_path = rule_obj
+                    .get("paired_path")
+                    .and_then(Value::as_str)
+                    .unwrap_or("");
                 let paired_value = get_value_at_path(config, paired_path);
                 let has_value = has_meaningful_value(value);
                 let has_paired_value = has_meaningful_value(paired_value);
@@ -885,8 +1015,14 @@ fn validate_contract_backed_node_config(
                 }
             }
             "op_in_allowed_ops" => {
-                let allowed_path = rule_obj.get("allowed_path").and_then(Value::as_str).unwrap_or("");
-                let op_value = value.and_then(Value::as_str).map(|value| value.trim().to_lowercase()).unwrap_or_default();
+                let allowed_path = rule_obj
+                    .get("allowed_path")
+                    .and_then(Value::as_str)
+                    .unwrap_or("");
+                let op_value = value
+                    .and_then(Value::as_str)
+                    .map(|value| value.trim().to_lowercase())
+                    .unwrap_or_default();
                 let allowed = get_value_at_path(config, allowed_path)
                     .and_then(Value::as_array)
                     .cloned()
@@ -964,7 +1100,11 @@ pub(crate) fn run_workflow_contract_v1(
     let mut operator_resolutions = Vec::new();
 
     if !is_plain_object(&normalized) {
-        errors.push(make_error_item("workflow", "validation_error", "workflow must be an object"));
+        errors.push(make_error_item(
+            "workflow",
+            "validation_error",
+            "workflow must be an object",
+        ));
         normalized = json!({});
     }
 
@@ -990,7 +1130,9 @@ pub(crate) fn run_workflow_contract_v1(
         if version.is_empty() {
             if allow_version_migration {
                 obj.insert("version".to_string(), json!(DEFAULT_WORKFLOW_VERSION));
-                notes.push(format!("workflow.version migrated to {DEFAULT_WORKFLOW_VERSION}"));
+                notes.push(format!(
+                    "workflow.version migrated to {DEFAULT_WORKFLOW_VERSION}"
+                ));
             } else {
                 errors.push(make_error_item(
                     "workflow.version",
@@ -1072,10 +1214,7 @@ pub(crate) fn run_workflow_contract_v1(
                     unknown_node_types.insert(node_type.to_string());
                     continue;
                 }
-                let config = node_obj
-                    .get("config")
-                    .cloned()
-                    .unwrap_or_else(|| json!({}));
+                let config = node_obj.get("config").cloned().unwrap_or_else(|| json!({}));
                 if !is_plain_object(&config) {
                     errors.push(make_error_item(
                         format!("workflow.nodes[{index}].config"),
@@ -1099,7 +1238,10 @@ pub(crate) fn run_workflow_contract_v1(
                     "unknown_node_type",
                     format!(
                         "workflow contains unregistered node types: {}",
-                        unknown_node_types.into_iter().collect::<Vec<_>>().join(", ")
+                        unknown_node_types
+                            .into_iter()
+                            .collect::<Vec<_>>()
+                            .join(", ")
                     ),
                 ));
             }

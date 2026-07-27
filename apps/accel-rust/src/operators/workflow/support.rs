@@ -26,6 +26,9 @@ pub(super) fn record_workflow_runtime_stat(
     });
 }
 
+// The arguments mirror the persisted replay event, so keeping them explicit makes
+// call sites auditable and avoids constructing a partially initialized event.
+#[allow(clippy::too_many_arguments)]
 pub(super) fn push_failed_workflow_step(
     trace: &mut Vec<WorkflowStepReplay>,
     id: &str,
@@ -50,6 +53,9 @@ pub(super) fn push_failed_workflow_step(
     });
 }
 
+// The arguments mirror the persisted replay event, so keeping them explicit makes
+// call sites auditable and avoids constructing a partially initialized event.
+#[allow(clippy::too_many_arguments)]
 pub(super) fn push_success_workflow_step(
     trace: &mut Vec<WorkflowStepReplay>,
     step_key: (&str, &str),
@@ -127,7 +133,9 @@ fn apply_workflow_input_map(input: Value) -> Value {
         .unwrap_or_default();
     let predecessor_ids = workflow_inputs.keys().cloned().collect::<Vec<_>>();
     for (target_key, expr) in input_map {
-        if let Some(value) = resolve_workflow_input_map_value(&expr, &workflow_inputs, &predecessor_ids) {
+        if let Some(value) =
+            resolve_workflow_input_map_value(&expr, &workflow_inputs, &predecessor_ids)
+        {
             root.insert(target_key, value);
         }
     }

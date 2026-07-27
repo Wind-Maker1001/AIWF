@@ -106,9 +106,8 @@ pub(crate) fn evaluate_quality_gates(quality: &Value, gates: &Value) -> Value {
     {
         errors.push("output_rows=0 while allow_empty_output=false".to_string());
     }
-    if let Some(min_numeric_parse_rate) = gates
-        .get("numeric_parse_rate_min")
-        .and_then(|v| v.as_f64())
+    if let Some(min_numeric_parse_rate) =
+        gates.get("numeric_parse_rate_min").and_then(|v| v.as_f64())
         && numeric_parse_rate < min_numeric_parse_rate
     {
         errors.push(format!(
@@ -116,9 +115,7 @@ pub(crate) fn evaluate_quality_gates(quality: &Value, gates: &Value) -> Value {
             numeric_parse_rate, min_numeric_parse_rate
         ));
     }
-    if let Some(min_date_parse_rate) = gates
-        .get("date_parse_rate_min")
-        .and_then(|v| v.as_f64())
+    if let Some(min_date_parse_rate) = gates.get("date_parse_rate_min").and_then(|v| v.as_f64())
         && date_parse_rate < min_date_parse_rate
     {
         errors.push(format!(
@@ -136,9 +133,7 @@ pub(crate) fn evaluate_quality_gates(quality: &Value, gates: &Value) -> Value {
             duplicate_key_ratio, max_duplicate_key_ratio
         ));
     }
-    if let Some(max_blank_row_ratio) = gates
-        .get("blank_row_ratio_max")
-        .and_then(|v| v.as_f64())
+    if let Some(max_blank_row_ratio) = gates.get("blank_row_ratio_max").and_then(|v| v.as_f64())
         && blank_row_ratio > max_blank_row_ratio
     {
         errors.push(format!(

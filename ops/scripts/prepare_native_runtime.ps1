@@ -128,7 +128,7 @@ Info "creating embedded glue-python environment"
 $gluePythonRoot = Join-Path $glueOut "python"
 & $PythonExecutable -m venv $gluePythonRoot
 $embeddedPython = Join-Path $gluePythonRoot "Scripts\python.exe"
-& $embeddedPython -m pip install --disable-pip-version-check --no-input -r (Join-Path $glueRoot "requirements-lock.txt")
+& $embeddedPython -m pip install --no-cache-dir --disable-pip-version-check --no-input -r (Join-Path $glueRoot "requirements-lock.txt")
 if ($LASTEXITCODE -ne 0) { throw "glue-python dependency installation failed" }
 & $embeddedPython -m pip check
 if ($LASTEXITCODE -ne 0) { throw "glue-python dependency graph is inconsistent" }
@@ -162,8 +162,10 @@ $runtimeEnv = @(
   "AIWF_GLUE_URL=http://127.0.0.1:18081",
   "AIWF_ACCEL_URL=http://127.0.0.1:18082",
   "AIWF_BASE_JAVA_PORT=18080",
+  "AIWF_BASE_JAVA_HOST=127.0.0.1",
   "AIWF_GLUE_PY_PORT=18081",
   "AIWF_ACCEL_RUST_PORT=18082",
+  "AIWF_ACCEL_RUST_HOST=127.0.0.1",
   "AIWF_ALLOW_EGRESS=false"
 )
 $runtimeEnv | Set-Content (Join-Path $runtimeRoot "runtime.env") -Encoding UTF8
@@ -177,7 +179,7 @@ $manifest = [ordered]@{
     [ordered]@{
       id = "accel-rust"; version = $Version; executable = "accel\\accel-rust.exe"; working_directory = "accel"
       endpoint = "http://127.0.0.1:18082"; health_path = "/health"; health_property = "ok"; health_value = "true"; startup_timeout_seconds = 60
-      environment = [ordered]@{ AIWF_ACCEL_RUST_PORT = "18082"; AIWF_PRODUCT_ROOT = "..\\.." }
+      environment = [ordered]@{ AIWF_ACCEL_RUST_HOST = "127.0.0.1"; AIWF_ACCEL_RUST_PORT = "18082"; AIWF_PRODUCT_ROOT = "..\\.." }
     },
     [ordered]@{
       id = "glue-python"; version = $Version; executable = "glue\\python\\Scripts\\python.exe"; working_directory = "glue\\app"
@@ -187,10 +189,10 @@ $manifest = [ordered]@{
     },
     [ordered]@{
       id = "base-java"; version = $Version; executable = "base\\java\\bin\\java.exe"; working_directory = "base"
-      arguments = @("-jar", "aiwf-base.jar", "--server.port=18080")
+      arguments = @("-jar", "aiwf-base.jar", "--server.address=127.0.0.1", "--server.port=18080")
       endpoint = "http://127.0.0.1:18080"; health_path = "/actuator/health"; health_property = "status"; health_value = "UP"; startup_timeout_seconds = 90
       release_property = "components.runtimeRelease.details.release_version"; contract_property = "components.runtimeRelease.details.contract_version"
-      environment = [ordered]@{ AIWF_BASE_JAVA_PORT = "18080" }
+      environment = [ordered]@{ AIWF_BASE_JAVA_HOST = "127.0.0.1"; AIWF_BASE_JAVA_PORT = "18080" }
     }
   )
 }

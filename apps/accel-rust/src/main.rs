@@ -11,7 +11,9 @@ use accel_rust::{
 pub(crate) use accel_rust::bootstrap::{current_task_cfg, refresh_remote_task_store_probe_once};
 
 #[cfg(test)]
-use accel_rust::app_state::{AppState, ServiceMetrics, TaskState, TaskStoreConfig, TransformCacheEntry};
+use accel_rust::app_state::{
+    AppState, ServiceMetrics, TaskState, TaskStoreConfig, TransformCacheEntry,
+};
 
 mod analysis_ops;
 mod api_types;

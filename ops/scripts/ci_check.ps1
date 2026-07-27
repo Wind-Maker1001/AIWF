@@ -15,6 +15,7 @@ if (-not $SkipProductRuntime) {
   powershell -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot "verify_product_runtime.ps1") -Root $root
   if ($LASTEXITCODE -ne 0) { throw "product runtime verification failed" }
   $checks.Add("contract_compile")
+  $checks.Add("component_tests")
   $checks.Add("migration_regression")
 }
 

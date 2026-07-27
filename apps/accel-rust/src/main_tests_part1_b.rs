@@ -295,7 +295,13 @@ fn transform_rows_v2_cache_hits_on_same_request() {
         .and_then(|v| v.as_bool())
         .unwrap_or(false);
     assert!(hit);
-    assert!(second.audit.get("reason_samples").and_then(|v| v.as_object()).is_some());
+    assert!(
+        second
+            .audit
+            .get("reason_samples")
+            .and_then(|v| v.as_object())
+            .is_some()
+    );
 }
 
 #[test]
@@ -322,12 +328,48 @@ fn transform_rows_v2_audit_samples_respect_sample_limit() {
         idempotency_key: None,
     };
     let out = run_transform_rows_v2(req).expect("audit sample limit");
-    let counts = out.audit.get("reason_counts").and_then(|v| v.as_object()).cloned().unwrap_or_default();
-    let samples = out.audit.get("reason_samples").and_then(|v| v.as_object()).cloned().unwrap_or_default();
-    assert_eq!(counts.get("invalid_object").and_then(|v| v.as_u64()).unwrap_or(0), 1);
-    assert_eq!(counts.get("cast_failed").and_then(|v| v.as_u64()).unwrap_or(0), 2);
-    assert_eq!(samples.get("invalid_object").and_then(|v| v.as_array()).map(|x| x.len()).unwrap_or(0), 1);
-    assert_eq!(samples.get("cast_failed").and_then(|v| v.as_array()).map(|x| x.len()).unwrap_or(0), 1);
+    let counts = out
+        .audit
+        .get("reason_counts")
+        .and_then(|v| v.as_object())
+        .cloned()
+        .unwrap_or_default();
+    let samples = out
+        .audit
+        .get("reason_samples")
+        .and_then(|v| v.as_object())
+        .cloned()
+        .unwrap_or_default();
+    assert_eq!(
+        counts
+            .get("invalid_object")
+            .and_then(|v| v.as_u64())
+            .unwrap_or(0),
+        1
+    );
+    assert_eq!(
+        counts
+            .get("cast_failed")
+            .and_then(|v| v.as_u64())
+            .unwrap_or(0),
+        2
+    );
+    assert_eq!(
+        samples
+            .get("invalid_object")
+            .and_then(|v| v.as_array())
+            .map(|x| x.len())
+            .unwrap_or(0),
+        1
+    );
+    assert_eq!(
+        samples
+            .get("cast_failed")
+            .and_then(|v| v.as_array())
+            .map(|x| x.len())
+            .unwrap_or(0),
+        1
+    );
     let invalid_sample = samples
         .get("invalid_object")
         .and_then(|v| v.as_array())
@@ -335,7 +377,13 @@ fn transform_rows_v2_audit_samples_respect_sample_limit() {
         .and_then(|v| v.as_object())
         .cloned()
         .unwrap_or_default();
-    assert_eq!(invalid_sample.get("reason_code").and_then(|v| v.as_str()).unwrap_or(""), "invalid_object");
+    assert_eq!(
+        invalid_sample
+            .get("reason_code")
+            .and_then(|v| v.as_str())
+            .unwrap_or(""),
+        "invalid_object"
+    );
     assert!(invalid_sample.get("raw_row").is_some());
 }
 
@@ -368,14 +416,63 @@ fn transform_rows_v2_audit_samples_cover_required_filter_and_dedup() {
         idempotency_key: None,
     };
     let out = run_transform_rows_v2(req).expect("audit reason coverage");
-    let counts = out.audit.get("reason_counts").and_then(|v| v.as_object()).cloned().unwrap_or_default();
-    let samples = out.audit.get("reason_samples").and_then(|v| v.as_object()).cloned().unwrap_or_default();
-    assert_eq!(counts.get("required_missing").and_then(|v| v.as_u64()).unwrap_or(0), 1);
-    assert_eq!(counts.get("filter_rejected").and_then(|v| v.as_u64()).unwrap_or(0), 1);
-    assert_eq!(counts.get("duplicate_removed").and_then(|v| v.as_u64()).unwrap_or(0), 1);
-    assert_eq!(samples.get("required_missing").and_then(|v| v.as_array()).map(|x| x.len()).unwrap_or(0), 1);
-    assert_eq!(samples.get("filter_rejected").and_then(|v| v.as_array()).map(|x| x.len()).unwrap_or(0), 1);
-    assert_eq!(samples.get("duplicate_removed").and_then(|v| v.as_array()).map(|x| x.len()).unwrap_or(0), 1);
+    let counts = out
+        .audit
+        .get("reason_counts")
+        .and_then(|v| v.as_object())
+        .cloned()
+        .unwrap_or_default();
+    let samples = out
+        .audit
+        .get("reason_samples")
+        .and_then(|v| v.as_object())
+        .cloned()
+        .unwrap_or_default();
+    assert_eq!(
+        counts
+            .get("required_missing")
+            .and_then(|v| v.as_u64())
+            .unwrap_or(0),
+        1
+    );
+    assert_eq!(
+        counts
+            .get("filter_rejected")
+            .and_then(|v| v.as_u64())
+            .unwrap_or(0),
+        1
+    );
+    assert_eq!(
+        counts
+            .get("duplicate_removed")
+            .and_then(|v| v.as_u64())
+            .unwrap_or(0),
+        1
+    );
+    assert_eq!(
+        samples
+            .get("required_missing")
+            .and_then(|v| v.as_array())
+            .map(|x| x.len())
+            .unwrap_or(0),
+        1
+    );
+    assert_eq!(
+        samples
+            .get("filter_rejected")
+            .and_then(|v| v.as_array())
+            .map(|x| x.len())
+            .unwrap_or(0),
+        1
+    );
+    assert_eq!(
+        samples
+            .get("duplicate_removed")
+            .and_then(|v| v.as_array())
+            .map(|x| x.len())
+            .unwrap_or(0),
+        1
+    );
     let required_sample = samples
         .get("required_missing")
         .and_then(|v| v.as_array())
@@ -383,8 +480,20 @@ fn transform_rows_v2_audit_samples_cover_required_filter_and_dedup() {
         .and_then(|v| v.as_object())
         .cloned()
         .unwrap_or_default();
-    assert_eq!(required_sample.get("reason_code").and_then(|v| v.as_str()).unwrap_or(""), "required_missing");
-    assert!(required_sample.get("detail").and_then(|v| v.as_str()).unwrap_or("").contains("missing required fields"));
+    assert_eq!(
+        required_sample
+            .get("reason_code")
+            .and_then(|v| v.as_str())
+            .unwrap_or(""),
+        "required_missing"
+    );
+    assert!(
+        required_sample
+            .get("detail")
+            .and_then(|v| v.as_str())
+            .unwrap_or("")
+            .contains("missing required fields")
+    );
 }
 
 #[test]
@@ -576,24 +685,34 @@ fn transform_rows_v2_reports_extended_quality_metrics_and_gates() {
         idempotency_key: None,
     };
     let out = run_transform_rows_v2(req).expect("transform rows with extended quality metrics");
-    assert!(out
-        .quality
-        .get("numeric_parse_rate")
-        .and_then(|v| v.as_f64())
-        .unwrap_or(-1.0)
-        >= 0.0);
-    assert!(out
-        .quality
-        .get("date_parse_rate")
-        .and_then(|v| v.as_f64())
-        .unwrap_or(-1.0)
-        >= 0.0);
-    assert!(out
-        .quality
-        .get("duplicate_key_ratio")
-        .and_then(|v| v.as_f64())
-        .unwrap_or(0.0) >= 0.0);
-    assert!(out.quality.get("blank_row_ratio").and_then(|v| v.as_f64()).unwrap_or(1.0) <= 1.0);
+    assert!(
+        out.quality
+            .get("numeric_parse_rate")
+            .and_then(|v| v.as_f64())
+            .unwrap_or(-1.0)
+            >= 0.0
+    );
+    assert!(
+        out.quality
+            .get("date_parse_rate")
+            .and_then(|v| v.as_f64())
+            .unwrap_or(-1.0)
+            >= 0.0
+    );
+    assert!(
+        out.quality
+            .get("duplicate_key_ratio")
+            .and_then(|v| v.as_f64())
+            .unwrap_or(0.0)
+            >= 0.0
+    );
+    assert!(
+        out.quality
+            .get("blank_row_ratio")
+            .and_then(|v| v.as_f64())
+            .unwrap_or(1.0)
+            <= 1.0
+    );
 
     let req_fail = TransformRowsReq {
         run_id: Some("quality-metrics-fail".to_string()),
@@ -795,16 +914,43 @@ fn transform_rows_v2_supports_field_ops() {
         .and_then(|v| v.as_object())
         .cloned()
         .unwrap_or_default();
-    assert_eq!(row.get("speaker").and_then(|v| v.as_str()).unwrap_or(""), "alice");
-    assert_eq!(row.get("biz_date").and_then(|v| v.as_str()).unwrap_or(""), "2026-03-01");
-    assert_eq!(row.get("note").and_then(|v| v.as_str()).unwrap_or(""), "visit");
-    assert_eq!(row.get("score").and_then(|v| v.as_f64()).unwrap_or_default(), 9.7);
     assert_eq!(
-        out.audit.get("schema").and_then(|v| v.as_str()).unwrap_or(""),
+        row.get("speaker").and_then(|v| v.as_str()).unwrap_or(""),
+        "alice"
+    );
+    assert_eq!(
+        row.get("biz_date").and_then(|v| v.as_str()).unwrap_or(""),
+        "2026-03-01"
+    );
+    assert_eq!(
+        row.get("note").and_then(|v| v.as_str()).unwrap_or(""),
+        "visit"
+    );
+    assert_eq!(
+        row.get("score")
+            .and_then(|v| v.as_f64())
+            .unwrap_or_default(),
+        9.7
+    );
+    assert_eq!(
+        out.audit
+            .get("schema")
+            .and_then(|v| v.as_str())
+            .unwrap_or(""),
         "transform_rows_v2.audit.v1"
     );
-    assert!(out.audit.get("reason_counts").and_then(|v| v.as_object()).is_some());
-    assert!(out.audit.get("reason_samples").and_then(|v| v.as_object()).is_some());
+    assert!(
+        out.audit
+            .get("reason_counts")
+            .and_then(|v| v.as_object())
+            .is_some()
+    );
+    assert!(
+        out.audit
+            .get("reason_samples")
+            .and_then(|v| v.as_object())
+            .is_some()
+    );
 }
 
 #[test]
@@ -857,11 +1003,28 @@ fn transform_rows_v2_supports_table_cleaning_field_ops_and_row_filters() {
         .cloned()
         .unwrap_or_default();
     assert_eq!(out.rows.len(), 1);
-    assert_eq!(row.get("phone").and_then(|v| v.as_str()).unwrap_or(""), "+8613800138000");
-    assert_eq!(row.get("account_no").and_then(|v| v.as_str()).unwrap_or(""), "622200118899");
-    assert_eq!(row.get("amount").and_then(|v| v.as_f64()).unwrap_or_default(), 125000.0);
+    assert_eq!(
+        row.get("phone").and_then(|v| v.as_str()).unwrap_or(""),
+        "+8613800138000"
+    );
+    assert_eq!(
+        row.get("account_no").and_then(|v| v.as_str()).unwrap_or(""),
+        "622200118899"
+    );
+    assert_eq!(
+        row.get("amount")
+            .and_then(|v| v.as_f64())
+            .unwrap_or_default(),
+        125000.0
+    );
     assert_eq!(out.stats.filtered_rows, 4);
-    assert_eq!(out.audit.get("engine").and_then(|v| v.as_str()).unwrap_or(""), "row_v1");
+    assert_eq!(
+        out.audit
+            .get("engine")
+            .and_then(|v| v.as_str())
+            .unwrap_or(""),
+        "row_v1"
+    );
 }
 
 #[test]
@@ -894,7 +1057,12 @@ fn transform_rows_v2_parse_number_keeps_full_width_comma_normalization() {
         .cloned()
         .unwrap_or_default();
     assert_eq!(out.rows.len(), 1);
-    assert_eq!(row.get("amount").and_then(|v| v.as_f64()).unwrap_or_default(), 1234.56);
+    assert_eq!(
+        row.get("amount")
+            .and_then(|v| v.as_f64())
+            .unwrap_or_default(),
+        1234.56
+    );
 }
 
 #[test]
@@ -929,7 +1097,12 @@ fn transform_rows_v2_parse_number_normalizes_blank_to_null() {
         .unwrap_or_default();
     assert_eq!(out.rows.len(), 1);
     assert!(row.get("amount").is_some_and(|v| v.is_null()));
-    assert_eq!(row.get("balance").and_then(|v| v.as_f64()).unwrap_or_default(), 100.0);
+    assert_eq!(
+        row.get("balance")
+            .and_then(|v| v.as_f64())
+            .unwrap_or_default(),
+        100.0
+    );
 }
 
 #[test]
@@ -1071,17 +1244,48 @@ fn transform_rows_v2_supports_survivorship_and_duplicate_explain() {
         .cloned()
         .unwrap_or_default();
     assert_eq!(out.rows.len(), 1);
-    assert_eq!(row.get("phone").and_then(|v| v.as_str()).unwrap_or(""), "+8613800138000");
-    assert_eq!(row.get("biz_date").and_then(|v| v.as_str()).unwrap_or(""), "2026-03-02");
-    assert!(out.quality.get("survivorship_applied").and_then(|v| v.as_bool()).unwrap_or(false));
-    assert_eq!(out.audit.get("engine").and_then(|v| v.as_str()).unwrap_or(""), "row_v1");
-    assert_eq!(duplicate_sample.get("winner_row_id").and_then(|v| v.as_u64()).unwrap_or(0), 2);
-    assert_eq!(duplicate_sample.get("loser_row_id").and_then(|v| v.as_u64()).unwrap_or(0), 1);
+    assert_eq!(
+        row.get("phone").and_then(|v| v.as_str()).unwrap_or(""),
+        "+8613800138000"
+    );
+    assert_eq!(
+        row.get("biz_date").and_then(|v| v.as_str()).unwrap_or(""),
+        "2026-03-02"
+    );
+    assert!(
+        out.quality
+            .get("survivorship_applied")
+            .and_then(|v| v.as_bool())
+            .unwrap_or(false)
+    );
+    assert_eq!(
+        out.audit
+            .get("engine")
+            .and_then(|v| v.as_str())
+            .unwrap_or(""),
+        "row_v1"
+    );
+    assert_eq!(
+        duplicate_sample
+            .get("winner_row_id")
+            .and_then(|v| v.as_u64())
+            .unwrap_or(0),
+        2
+    );
+    assert_eq!(
+        duplicate_sample
+            .get("loser_row_id")
+            .and_then(|v| v.as_u64())
+            .unwrap_or(0),
+        1
+    );
     assert!(
         duplicate_sample
             .get("decision_basis")
             .and_then(|v| v.as_array())
-            .map(|items| items.iter().any(|item| item.as_str() == Some("prefer_non_null_fields:phone")))
+            .map(|items| items
+                .iter()
+                .any(|item| item.as_str() == Some("prefer_non_null_fields:phone")))
             .unwrap_or(false)
     );
 }
@@ -1130,10 +1334,18 @@ fn transform_rows_v2_applies_survivorship_keys_without_deduplicate_by() {
     let out = run_transform_rows_v2(req).expect("survivorship keys only transform");
     assert_eq!(out.rows.len(), 1);
     assert_eq!(
-        out.quality.get("duplicate_rows_removed").and_then(|v| v.as_u64()).unwrap_or(0),
+        out.quality
+            .get("duplicate_rows_removed")
+            .and_then(|v| v.as_u64())
+            .unwrap_or(0),
         1
     );
-    assert!(out.quality.get("survivorship_applied").and_then(|v| v.as_bool()).unwrap_or(false));
+    assert!(
+        out.quality
+            .get("survivorship_applied")
+            .and_then(|v| v.as_bool())
+            .unwrap_or(false)
+    );
 }
 
 #[test]

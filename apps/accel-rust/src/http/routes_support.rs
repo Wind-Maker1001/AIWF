@@ -59,10 +59,10 @@ pub(super) fn operator_name_from_path(path: &str) -> Option<String> {
     if suffix.is_empty() {
         return None;
     }
-    if let Some(name) = suffix.strip_prefix("transform_rows_v2/") {
-        if matches!(name, "submit" | "stream" | "cache_stats" | "cache_clear") {
-            return Some("transform_rows_v2".to_string());
-        }
+    if let Some(name) = suffix.strip_prefix("transform_rows_v2/")
+        && matches!(name, "submit" | "stream" | "cache_stats" | "cache_clear")
+    {
+        return Some("transform_rows_v2".to_string());
     }
     if let Some(action) = suffix.strip_prefix("rules_package_v1/") {
         let action = action.trim_matches('/');
