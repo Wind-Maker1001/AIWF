@@ -130,7 +130,10 @@ END";
     run_odbc_exec(cfg, q, &params)
 }
 
-pub(super) fn odbc_get_task(task_id: &str, cfg: &TaskStoreConfig) -> Result<Option<TaskState>, String> {
+pub(super) fn odbc_get_task(
+    task_id: &str,
+    cfg: &TaskStoreConfig,
+) -> Result<Option<TaskState>, String> {
     let q = "SET NOCOUNT ON;\
 DECLARE @task_id NVARCHAR(128)=?;\
 SELECT TOP 1 task_id,tenant_id,operator,status,created_at_epoch,updated_at_epoch,result_json,error,idempotency_key,attempts\
@@ -150,7 +153,10 @@ FROM dbo.workflow_tasks WHERE task_id=@task_id FOR JSON PATH, WITHOUT_ARRAY_WRAP
         .ok_or_else(|| "odbc get task: invalid task payload".to_string())
 }
 
-pub(super) fn odbc_cancel_task(task_id: &str, cfg: &TaskStoreConfig) -> Result<Option<Value>, String> {
+pub(super) fn odbc_cancel_task(
+    task_id: &str,
+    cfg: &TaskStoreConfig,
+) -> Result<Option<Value>, String> {
     let now = utc_now_epoch_string()
         .parse::<u64>()
         .unwrap_or(0)

@@ -3,6 +3,7 @@ use crate::{
     platform_ops::{load_kv_store, operator_policy_store_path, tenant_isolation_store_path},
 };
 use accel_rust::app_state::{AppState, ServiceMetrics};
+use hmac::{Hmac, Mac};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::{

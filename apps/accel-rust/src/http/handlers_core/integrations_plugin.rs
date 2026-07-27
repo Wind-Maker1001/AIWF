@@ -15,8 +15,12 @@ pub(crate) async fn plugin_exec_v1_operator(
     State(state): State<AppState>,
     Json(req): Json<PluginExecReq>,
 ) -> impl IntoResponse {
-    let bytes = serde_json::to_vec(&req.input).map(|value| value.len()).unwrap_or(0);
-    if let Err(error) = enforce_tenant_payload_quota(Some(&state), req.tenant_id.as_deref(), 1, bytes) {
+    let bytes = serde_json::to_vec(&req.input)
+        .map(|value| value.len())
+        .unwrap_or(0);
+    if let Err(error) =
+        enforce_tenant_payload_quota(Some(&state), req.tenant_id.as_deref(), 1, bytes)
+    {
         return support::error_json(StatusCode::TOO_MANY_REQUESTS, "plugin_exec_v1", error);
     }
     match run_plugin_exec_v1(req) {

@@ -65,8 +65,8 @@ pub(crate) use submit::transform_rows_v2_submit_operator;
 
 #[path = "transform/misc.rs"]
 mod misc;
-pub(crate) use misc::{rules_compile_v1_operator, text_preprocess_v2_operator};
 pub(crate) use misc::postprocess_rows_v1_operator;
+pub(crate) use misc::{rules_compile_v1_operator, text_preprocess_v2_operator};
 
 #[cfg(test)]
 mod tests {

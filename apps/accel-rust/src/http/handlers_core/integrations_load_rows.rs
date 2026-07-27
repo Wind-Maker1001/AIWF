@@ -33,7 +33,11 @@ pub(crate) async fn load_rows_v3_operator(
     }
     match run_load_rows_v3(req) {
         Ok(resp) => {
-            observe_operator_latency_v2(&state.metrics, "load_rows_v3", begin.elapsed().as_millis());
+            observe_operator_latency_v2(
+                &state.metrics,
+                "load_rows_v3",
+                begin.elapsed().as_millis(),
+            );
             support::ok_json(resp)
         }
         Err(error) => support::error_json(StatusCode::BAD_REQUEST, "load_rows_v3", error),

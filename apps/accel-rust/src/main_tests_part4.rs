@@ -77,7 +77,8 @@ async fn workflow_contract_validation_endpoint_returns_invalid_with_error_items(
 }
 
 #[tokio::test]
-async fn workflow_reference_run_endpoint_executes_published_cleaning_reference_and_rejects_legacy_alias() {
+async fn workflow_reference_run_endpoint_executes_published_cleaning_reference_and_rejects_legacy_alias()
+ {
     let state = AppState {
         service: "accel-rust".to_string(),
         tasks: Arc::new(Mutex::new(HashMap::<String, TaskState>::new())),
@@ -131,7 +132,8 @@ async fn workflow_reference_run_endpoint_executes_published_cleaning_reference_a
         }
     });
 
-    let response = app.clone()
+    let response = app
+        .clone()
         .oneshot(
             Request::builder()
                 .method("POST")
@@ -169,12 +171,11 @@ async fn workflow_reference_run_endpoint_executes_published_cleaning_reference_a
             .and_then(|v| v.as_str()),
         Some("cleaning"),
     );
-    assert_eq!(
+    assert!(
         payload
             .pointer("/final_output/outputs/cleaned_parquet/path")
             .and_then(|v| v.as_str())
             .is_some(),
-        true,
     );
 
     let legacy_response = app
@@ -183,16 +184,19 @@ async fn workflow_reference_run_endpoint_executes_published_cleaning_reference_a
                 .method("POST")
                 .uri("/operators/workflow_reference_run_v1")
                 .header("content-type", "application/json")
-                .body(Body::from(json!({
-                    "version_id": "ver_legacy_001",
-                    "published_version_id": "ver_cleaning_001",
-                    "workflow_definition": {
-                        "workflow_id": "wf_legacy",
-                        "version": "1.0.0",
-                        "nodes": [{ "id": "caps", "type": "capabilities_v1", "config": {} }],
-                        "edges": []
-                    }
-                }).to_string()))
+                .body(Body::from(
+                    json!({
+                        "version_id": "ver_legacy_001",
+                        "published_version_id": "ver_cleaning_001",
+                        "workflow_definition": {
+                            "workflow_id": "wf_legacy",
+                            "version": "1.0.0",
+                            "nodes": [{ "id": "caps", "type": "capabilities_v1", "config": {} }],
+                            "edges": []
+                        }
+                    })
+                    .to_string(),
+                ))
                 .expect("legacy workflow reference request"),
         )
         .await

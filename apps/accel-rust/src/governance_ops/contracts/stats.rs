@@ -226,14 +226,21 @@ mod tests {
             .and_then(|v| v.as_array())
             .expect("workflow_items");
         assert!(
-            workflow_items.iter().any(|item| item.get("operator").and_then(|v| v.as_str()) == Some("transform_rows_v2")),
+            workflow_items
+                .iter()
+                .any(|item| item.get("operator").and_then(|v| v.as_str())
+                    == Some("transform_rows_v2")),
             "workflow catalog should expose full workflow step set"
         );
         let workflow_domains = out
             .get("workflow_domains")
             .and_then(|v| v.as_array())
             .expect("workflow_domains");
-        assert!(workflow_domains.iter().any(|item| item.get("name").and_then(|v| v.as_str()) == Some("transform")));
+        assert!(
+            workflow_domains
+                .iter()
+                .any(|item| item.get("name").and_then(|v| v.as_str()) == Some("transform"))
+        );
     }
 
     #[test]

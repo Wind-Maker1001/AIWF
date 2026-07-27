@@ -129,11 +129,7 @@ pub(super) fn prepare_transform_request(
             reasons.push("survivorship");
         }
         engine = "row_v1".to_string();
-        engine_reason = format!(
-            "{}; forced row_v1 for {}",
-            engine_reason,
-            reasons.join("+")
-        );
+        engine_reason = format!("{}; forced row_v1 for {}", engine_reason, reasons.join("+"));
     }
     let use_columnar = engine == "columnar_v1" || engine == "columnar_arrow_v1";
     let audit_sample_limit = req

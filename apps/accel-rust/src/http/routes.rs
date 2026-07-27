@@ -1,8 +1,7 @@
 use crate::transform_support::operator_allowed_for_tenant;
 use accel_rust::app_state::AppState;
 use axum::{
-    Json,
-    Router,
+    Json, Router,
     body::Body,
     extract::Request,
     middleware::{self, Next},
@@ -54,22 +53,22 @@ macro_rules! define_route_group {
 #[path = "routes_support.rs"]
 mod support;
 
-#[path = "routes/system.rs"]
-mod system;
-#[path = "routes/transform.rs"]
-mod transform;
-#[path = "routes/table.rs"]
-mod table;
-#[path = "routes/integration.rs"]
-mod integration;
-#[path = "routes/storage_schema.rs"]
-mod storage_schema;
 #[path = "routes/analysis.rs"]
 mod analysis;
 #[path = "routes/governance.rs"]
 mod governance;
+#[path = "routes/integration.rs"]
+mod integration;
 #[path = "routes/orchestration.rs"]
 mod orchestration;
+#[path = "routes/storage_schema.rs"]
+mod storage_schema;
+#[path = "routes/system.rs"]
+mod system;
+#[path = "routes/table.rs"]
+mod table;
+#[path = "routes/transform.rs"]
+mod transform;
 
 pub(super) fn operator_guarded(router: Router<AppState>) -> Router<AppState> {
     router.route_layer(middleware::from_fn(enforce_operator_route_policy))
@@ -128,10 +127,9 @@ pub(crate) fn route_contracts() -> Vec<RouteContract> {
 }
 
 pub(crate) fn openapi_document() -> Value {
-    let mut document: Value = serde_yaml::from_str(include_str!(
-        "../../../../contracts/rust/openapi.v2.yaml"
-    ))
-    .expect("embedded Rust OpenAPI template must parse");
+    let mut document: Value =
+        serde_yaml::from_str(include_str!("../../../../contracts/rust/openapi.v2.yaml"))
+            .expect("embedded Rust OpenAPI template must parse");
     let root = document
         .as_object_mut()
         .expect("embedded Rust OpenAPI must be an object");

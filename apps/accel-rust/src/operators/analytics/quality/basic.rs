@@ -320,9 +320,8 @@ pub(crate) fn run_quality_check_v2(req: QualityCheckV2Req) -> Result<QualityChec
     }
 
     let numeric_parse_rate = metric_f64("numeric_parse_rate").unwrap_or(1.0);
-    if let Some(min_numeric_parse_rate) = rules
-        .get("numeric_parse_rate_min")
-        .and_then(|v| v.as_f64())
+    if let Some(min_numeric_parse_rate) =
+        rules.get("numeric_parse_rate_min").and_then(|v| v.as_f64())
         && numeric_parse_rate < min_numeric_parse_rate
     {
         passed = false;
@@ -334,9 +333,7 @@ pub(crate) fn run_quality_check_v2(req: QualityCheckV2Req) -> Result<QualityChec
     }
 
     let date_parse_rate = metric_f64("date_parse_rate").unwrap_or(1.0);
-    if let Some(min_date_parse_rate) = rules
-        .get("date_parse_rate_min")
-        .and_then(|v| v.as_f64())
+    if let Some(min_date_parse_rate) = rules.get("date_parse_rate_min").and_then(|v| v.as_f64())
         && date_parse_rate < min_date_parse_rate
     {
         passed = false;
@@ -376,7 +373,11 @@ pub(crate) fn run_quality_check_v2(req: QualityCheckV2Req) -> Result<QualityChec
         if keys.is_empty() {
             return 0.0;
         }
-        let unique = keys.iter().cloned().collect::<std::collections::HashSet<_>>().len();
+        let unique = keys
+            .iter()
+            .cloned()
+            .collect::<std::collections::HashSet<_>>()
+            .len();
         1.0 - (unique as f64 / keys.len() as f64)
     });
     if let Some(max_duplicate_key_ratio) = rules
@@ -404,9 +405,7 @@ pub(crate) fn run_quality_check_v2(req: QualityCheckV2Req) -> Result<QualityChec
             .count();
         blank as f64 / req.rows.len() as f64
     });
-    if let Some(max_blank_row_ratio) = rules
-        .get("blank_row_ratio_max")
-        .and_then(|v| v.as_f64())
+    if let Some(max_blank_row_ratio) = rules.get("blank_row_ratio_max").and_then(|v| v.as_f64())
         && blank_row_ratio > max_blank_row_ratio
     {
         passed = false;

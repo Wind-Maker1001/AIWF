@@ -128,8 +128,18 @@ s3.placeholders[1].text = "Input rows: 2\nOutput rows: 2\nInvalid rows: 0\nFilte
 prs.save(pptx_path)
 "####;
 
-    let py_file = std::env::temp_dir().join("aiwf_accel_office_gen.py");
-    fs::write(&py_file, script).map_err(|e| format!("write temp python script: {e}"))?;
+    let mut py_file = tempfile::Builder::new()
+        .prefix("aiwf_accel_office_gen_")
+        .suffix(".py")
+        .tempfile()
+        .map_err(|e| format!("create temp python script: {e}"))?;
+    py_file
+        .write_all(script.as_bytes())
+        .map_err(|e| format!("write temp python script: {e}"))?;
+    py_file
+        .flush()
+        .map_err(|e| format!("flush temp python script: {e}"))?;
+    let py_file = py_file.into_temp_path();
 
     let mut cmd = Command::new(&py);
     if py == "py" {
@@ -137,15 +147,13 @@ prs.save(pptx_path)
     }
 
     let out = cmd
-        .arg(py_file.to_string_lossy().to_string())
+        .arg(py_file.as_os_str())
         .arg(xlsx.to_string_lossy().to_string())
         .arg(docx.to_string_lossy().to_string())
         .arg(pptx.to_string_lossy().to_string())
         .arg(job_id)
         .output()
         .map_err(|e| format!("run python office generator: {e}"))?;
-
-    let _ = fs::remove_file(&py_file);
 
     if !out.status.success() {
         let stderr = String::from_utf8_lossy(&out.stderr).to_string();

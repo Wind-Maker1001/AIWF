@@ -37,7 +37,11 @@ pub(crate) async fn join_rows_v3_operator(
     }
     match run_join_rows_v3(req) {
         Ok(resp) => {
-            observe_operator_latency_v2(&state.metrics, "join_rows_v3", begin.elapsed().as_millis());
+            observe_operator_latency_v2(
+                &state.metrics,
+                "join_rows_v3",
+                begin.elapsed().as_millis(),
+            );
             support::ok_json(resp)
         }
         Err(error) => support::bad_request("join_rows_v3", error),

@@ -4,8 +4,9 @@ use crate::{
     },
     load_kv_store, resolve_trace_id, safe_pkg_token, save_kv_store, utc_now_iso,
 };
+use hmac::{Hmac, Mac};
 use serde_json::{Value, json};
-use sha2::{Digest, Sha256};
+use sha2::Sha256;
 use std::{
     collections::HashMap,
     env, fs,

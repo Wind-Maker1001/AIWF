@@ -50,7 +50,10 @@ pub(super) fn base_api_upsert_task(task: &TaskState, cfg: &TaskStoreConfig) -> R
     Ok(())
 }
 
-pub(super) fn base_api_get_task(task_id: &str, cfg: &TaskStoreConfig) -> Result<Option<TaskState>, String> {
+pub(super) fn base_api_get_task(
+    task_id: &str,
+    cfg: &TaskStoreConfig,
+) -> Result<Option<TaskState>, String> {
     let Some(base) = &cfg.base_api_url else {
         return Err("base_api task store requires AIWF_BASE_URL".to_string());
     };
@@ -79,7 +82,10 @@ pub(super) fn base_api_get_task(task_id: &str, cfg: &TaskStoreConfig) -> Result<
         .ok_or_else(|| "base_api get task: invalid task payload".to_string())
 }
 
-pub(super) fn base_api_cancel_task(task_id: &str, cfg: &TaskStoreConfig) -> Result<Option<Value>, String> {
+pub(super) fn base_api_cancel_task(
+    task_id: &str,
+    cfg: &TaskStoreConfig,
+) -> Result<Option<Value>, String> {
     let Some(base) = &cfg.base_api_url else {
         return Err("base_api task store requires AIWF_BASE_URL".to_string());
     };

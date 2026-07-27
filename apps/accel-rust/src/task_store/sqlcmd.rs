@@ -1,32 +1,30 @@
 use super::*;
 
-fn write_sqlcmd_input_file(query: &str) -> Result<PathBuf, String> {
-    use std::time::{SystemTime, UNIX_EPOCH};
-
-    let stamp = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map_err(|e| format!("sqlcmd temp file clock error: {e}"))?
-        .as_nanos();
-    let path = env::temp_dir().join(format!(
-        "aiwf_sqlcmd_{}_{}.sql",
-        std::process::id(),
-        stamp
-    ));
+fn write_sqlcmd_input_file(query: &str) -> Result<tempfile::TempPath, String> {
     let mut bytes = Vec::with_capacity(query.len() + 3);
     bytes.extend_from_slice(&[0xEF, 0xBB, 0xBF]);
     bytes.extend_from_slice(query.as_bytes());
-    fs::write(&path, bytes).map_err(|e| format!("sqlcmd temp file write: {e}"))?;
-    Ok(path)
+    let mut file = tempfile::Builder::new()
+        .prefix("aiwf_sqlcmd_")
+        .suffix(".sql")
+        .tempfile()
+        .map_err(|e| format!("sqlcmd temp file create: {e}"))?;
+    file.write_all(&bytes)
+        .map_err(|e| format!("sqlcmd temp file write: {e}"))?;
+    file.flush()
+        .map_err(|e| format!("sqlcmd temp file flush: {e}"))?;
+    Ok(file.into_temp_path())
 }
 
 fn normalize_sqlcmd_output(raw: &[u8]) -> String {
     String::from_utf8_lossy(raw)
         .replace("\\\r\n", "\\")
         .replace("\\\n", "\\")
-        .replace('\r', "")
-        .replace('\n', "")
+        .replace(['\r', '\n'], "")
 }
 
+// This mirrors the ten persisted workflow_tasks columns in one auditable query.
+#[allow(clippy::too_many_arguments)]
 fn sqlcmd_upsert_task_query(
     task_id: &str,
     tenant_id: &str,
@@ -72,7 +70,6 @@ pub fn run_sqlcmd_query(cfg: &TaskStoreConfig, query: &str) -> Result<String, St
         cmd.arg("-U").arg(user).arg("-P").arg(pwd);
     }
     let out = cmd.output().map_err(|e| format!("run sqlcmd: {e}"))?;
-    let _ = fs::remove_file(&query_file);
     if !out.status.success() {
         let stderr = normalize_sqlcmd_output(&out.stderr).trim().to_string();
         let stdout = normalize_sqlcmd_output(&out.stdout).trim().to_string();
@@ -85,10 +82,7 @@ pub fn run_sqlcmd_query(cfg: &TaskStoreConfig, query: &str) -> Result<String, St
         } else {
             format!("exit status {}", out.status)
         };
-        return Err(format!(
-            "sqlcmd failed: {}",
-            detail
-        ));
+        return Err(format!("sqlcmd failed: {}", detail));
     }
     Ok(normalize_sqlcmd_output(&out.stdout))
 }
@@ -144,7 +138,10 @@ pub(super) fn sqlcmd_get_task_query(task_id: &str) -> String {
     )
 }
 
-pub(super) fn sqlcmd_get_task(task_id: &str, cfg: &TaskStoreConfig) -> Result<Option<TaskState>, String> {
+pub(super) fn sqlcmd_get_task(
+    task_id: &str,
+    cfg: &TaskStoreConfig,
+) -> Result<Option<TaskState>, String> {
     let q = sqlcmd_get_task_query(task_id);
     let out = run_sqlcmd_query(cfg, &q)?;
     let s = out.trim();
@@ -158,7 +155,10 @@ pub(super) fn sqlcmd_get_task(task_id: &str, cfg: &TaskStoreConfig) -> Result<Op
         .ok_or_else(|| "sqlcmd get task: invalid task payload".to_string())
 }
 
-pub(super) fn sqlcmd_cancel_task(task_id: &str, cfg: &TaskStoreConfig) -> Result<Option<Value>, String> {
+pub(super) fn sqlcmd_cancel_task(
+    task_id: &str,
+    cfg: &TaskStoreConfig,
+) -> Result<Option<Value>, String> {
     let task_id = escape_tsql(task_id);
     let now = utc_now_epoch_string().parse::<u64>().unwrap_or(0);
     let q = format!(
@@ -213,6 +213,10 @@ mod tests {
         );
         assert!(query.contains("UPDATE dbo.workflow_tasks SET tenant_id=N'tenant-a'"));
         assert!(!query.contains("UPDATE dbo.workflow_tasks SET tenant_id=N'tenant-a',operator=N'transform_rows_v2',status=N'running',created_at_epoch=111"));
-        assert!(query.contains("VALUES (N'task-123',N'tenant-a',N'transform_rows_v2',N'running',111,222"));
+        assert!(
+            query.contains(
+                "VALUES (N'task-123',N'tenant-a',N'transform_rows_v2',N'running',111,222"
+            )
+        );
     }
 }

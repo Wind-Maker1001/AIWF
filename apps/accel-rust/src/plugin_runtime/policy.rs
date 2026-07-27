@@ -67,15 +67,16 @@ pub(crate) fn verify_plugin_signature(
     if secret.trim().is_empty() {
         return Err("plugin signing secret not configured".to_string());
     }
-    let mut h = Sha256::new();
-    h.update(format!("{secret}:{plugin}:{cmd}:{}", args.join("\u{1f}")).as_bytes());
-    let expected = format!("{:x}", h.finalize());
-    let got = signature.unwrap_or("").trim().to_lowercase();
-    if got == expected {
-        Ok(())
-    } else {
-        Err("plugin signature verification failed".to_string())
+    let mut signature_bytes = [0_u8; 32];
+    let got = signature.unwrap_or("").trim();
+    if hex::decode_to_slice(got, &mut signature_bytes).is_err() {
+        return Err("plugin signature verification failed".to_string());
     }
+    let mut mac = Hmac::<Sha256>::new_from_slice(secret.as_bytes())
+        .expect("HMAC-SHA256 accepts keys of any length");
+    mac.update(format!("{plugin}:{cmd}:{}", args.join("\u{1f}")).as_bytes());
+    mac.verify_slice(&signature_bytes)
+        .map_err(|_| "plugin signature verification failed".to_string())
 }
 
 pub(crate) fn read_pipe_capped<R: Read + Send + 'static>(

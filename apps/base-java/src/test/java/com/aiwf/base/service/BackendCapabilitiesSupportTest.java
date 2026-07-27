@@ -40,8 +40,12 @@ class BackendCapabilitiesSupportTest {
         assertThat(snapshot).containsEntry("ok", true);
         assertThat(((Map<?, ?>) snapshot.get("glue")).get("url")).isEqualTo("http://glue");
         assertThat(((Map<?, ?>) snapshot.get("accel")).get("url")).isEqualTo("http://accel");
-        assertThat(((Map<?, ?>) snapshot.get("domains")).get("flow_domains")).asList().hasSize(1);
-        assertThat(((Map<?, ?>) snapshot.get("domains")).get("published_operator_domains")).asList().hasSize(1);
-        assertThat(((Map<?, ?>) snapshot.get("domains")).get("workflow_operator_domains")).asList().hasSize(1);
+        assertThat(castList(((Map<?, ?>) snapshot.get("domains")).get("flow_domains"))).hasSize(1);
+        assertThat(castList(((Map<?, ?>) snapshot.get("domains")).get("published_operator_domains"))).hasSize(1);
+        assertThat(castList(((Map<?, ?>) snapshot.get("domains")).get("workflow_operator_domains"))).hasSize(1);
+    }
+
+    private List<?> castList(Object value) {
+        return (List<?>) value;
     }
 }

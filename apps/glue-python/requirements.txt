@@ -1,20 +1,21 @@
 fastapi>=0.135.1
 uvicorn[standard]>=0.29
-python-dotenv>=1.0
-requests>=2.32.5
+python-dotenv>=1.2.2
+requests>=2.33.0
 pydantic>=2.6
 
 pandas>=2.2
-pyarrow>=17.0.0
+pyarrow>=23.0.1
 openpyxl>=3.1
 python-docx>=1.1
 python-pptx>=1.0
 
 polars>=0.20
 pyyaml>=6.0
-pypdf>=6.7.5
-Pillow>=12.1.1
+pypdf>=6.13.3
+Pillow>=12.3.0
 pandera>=0.21
 rapidfuzz>=3.9
 dateparser>=1.2
 phonenumbers>=8.13
+defusedxml>=0.7.1

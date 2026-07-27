@@ -58,13 +58,14 @@ pub(crate) fn eval_simple_expr(expr: &str, row: &Map<String, Value>) -> Value {
         "div" => {
             let a = args.first().and_then(value_to_f64).unwrap_or(0.0);
             let b = args.get(1).and_then(value_to_f64).unwrap_or(0.0);
-            if b == 0.0 {
-                Value::Null
-            } else {
-                json!(a / b)
-            }
+            if b == 0.0 { Value::Null } else { json!(a / b) }
         }
-        "concat" => Value::String(args.iter().map(value_to_string).collect::<Vec<_>>().join("")),
+        "concat" => Value::String(
+            args.iter()
+                .map(value_to_string)
+                .collect::<Vec<_>>()
+                .join(""),
+        ),
         "coalesce" => args
             .into_iter()
             .find(|v| !is_missing(Some(v)))
@@ -218,7 +219,36 @@ fn detect_amount_multiplier(text: &str) -> f64 {
     }
 }
 
-fn apply_field_op(current: &Value, obj: &Map<String, Value>, row: &Map<String, Value>) -> Option<Value> {
+fn strip_thousands_separators(text: &str) -> String {
+    let chars: Vec<char> = text.chars().collect();
+    let mut output = String::with_capacity(text.len());
+
+    for (index, ch) in chars.iter().copied().enumerate() {
+        let is_separator = ch == ',' || ch.is_whitespace();
+        let follows_digit = index > 0 && chars[index - 1].is_ascii_digit();
+        if is_separator && follows_digit {
+            let digits_start = index + 1;
+            let mut digits_end = digits_start;
+            while digits_end < chars.len() && chars[digits_end].is_ascii_digit() {
+                digits_end += 1;
+            }
+            let followed_by_boundary = digits_end == chars.len()
+                || (!chars[digits_end].is_alphanumeric() && chars[digits_end] != '_');
+            if digits_end - digits_start == 3 && followed_by_boundary {
+                continue;
+            }
+        }
+        output.push(ch);
+    }
+
+    output
+}
+
+fn apply_field_op(
+    current: &Value,
+    obj: &Map<String, Value>,
+    row: &Map<String, Value>,
+) -> Option<Value> {
     let kind = obj
         .get("op")
         .and_then(|v| v.as_str())
@@ -267,12 +297,12 @@ fn apply_field_op(current: &Value, obj: &Map<String, Value>, row: &Map<String, V
                 .and_then(serde_json::Number::from_f64)
                 .map(Value::Number)
         }
-        "strip_currency_symbol" => Regex::new(r"(?i)(cny|rmb|usd|eur|jpy|人民币|元|圆|\$|¥|￥|€|£)")
-            .ok()
-            .map(|re| Value::String(re.replace_all(&cur, "").trim().to_string())),
-        "strip_thousands_sep" => Regex::new(r"(?<=\d)[,\s](?=\d{3}\b)")
-            .ok()
-            .map(|re| Value::String(re.replace_all(&cur, "").to_string())),
+        "strip_currency_symbol" => {
+            Regex::new(r"(?i)(cny|rmb|usd|eur|jpy|人民币|元|圆|\$|¥|￥|€|£)")
+                .ok()
+                .map(|re| Value::String(re.replace_all(&cur, "").trim().to_string()))
+        }
+        "strip_thousands_sep" => Some(Value::String(strip_thousands_separators(&cur))),
         "round_number" => {
             let digits = obj.get("digits").and_then(value_to_i64).unwrap_or(2) as i32;
             value_to_f64(current)
@@ -328,11 +358,27 @@ fn apply_field_op(current: &Value, obj: &Map<String, Value>, row: &Map<String, V
             let debit_tokens = obj
                 .get("debit_tokens")
                 .map(|value| as_array_str(Some(value)))
-                .unwrap_or_else(|| vec!["借".to_string(), "借方".to_string(), "debit".to_string(), "dr".to_string(), "支出".to_string()]);
+                .unwrap_or_else(|| {
+                    vec![
+                        "借".to_string(),
+                        "借方".to_string(),
+                        "debit".to_string(),
+                        "dr".to_string(),
+                        "支出".to_string(),
+                    ]
+                });
             let credit_tokens = obj
                 .get("credit_tokens")
                 .map(|value| as_array_str(Some(value)))
-                .unwrap_or_else(|| vec!["贷".to_string(), "贷方".to_string(), "credit".to_string(), "cr".to_string(), "收入".to_string()]);
+                .unwrap_or_else(|| {
+                    vec![
+                        "贷".to_string(),
+                        "贷方".to_string(),
+                        "credit".to_string(),
+                        "cr".to_string(),
+                        "收入".to_string(),
+                    ]
+                });
             if !is_missing(row.get(debit_field)) || !is_missing(row.get(credit_field)) {
                 let debit = row.get(debit_field).and_then(value_to_f64).unwrap_or(0.0);
                 let credit = row.get(credit_field).and_then(value_to_f64).unwrap_or(0.0);
@@ -364,7 +410,9 @@ fn apply_field_op(current: &Value, obj: &Map<String, Value>, row: &Map<String, V
                 None
             }
         }
-        "parse_date" => parse_ymd_simple(&cur).map(|(y, m, d)| Value::String(format!("{y:04}-{m:02}-{d:02}"))),
+        "parse_date" => {
+            parse_ymd_simple(&cur).map(|(y, m, d)| Value::String(format!("{y:04}-{m:02}-{d:02}")))
+        }
         _ => None,
     }
 }
@@ -460,5 +508,21 @@ pub(crate) fn apply_string_and_date_ops(
             r.insert(out_field.to_string(), next);
             *rule_hits.entry("field_ops".to_string()).or_insert(0) += 1;
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::strip_thousands_separators;
+
+    #[test]
+    fn strips_only_valid_thousands_group_separators() {
+        assert_eq!(strip_thousands_separators("1,234,567.89"), "1234567.89");
+        assert_eq!(strip_thousands_separators("1 234 EUR"), "1234 EUR");
+        assert_eq!(strip_thousands_separators("12,34"), "12,34");
+        assert_eq!(
+            strip_thousands_separators("version 1,234a"),
+            "version 1,234a"
+        );
     }
 }

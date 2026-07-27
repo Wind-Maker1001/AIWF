@@ -1,6 +1,11 @@
 use super::*;
 
+#[cfg(test)]
 pub(crate) fn compute_request_signature(req: &TransformRowsReq, secret: &str) -> String {
+    hex::encode(request_signature_mac(req, secret).finalize().into_bytes())
+}
+
+fn request_signature_mac(req: &TransformRowsReq, secret: &str) -> Hmac<Sha256> {
     let tenant = req
         .tenant_id
         .clone()
@@ -19,11 +24,10 @@ pub(crate) fn compute_request_signature(req: &TransformRowsReq, secret: &str) ->
         "output_uri": req.output_uri,
         "idempotency_key": req.idempotency_key,
     });
-    let mut h = Sha256::new();
-    h.update(secret.as_bytes());
-    h.update(b":");
-    h.update(payload.to_string().as_bytes());
-    format!("{:x}", h.finalize())
+    let mut mac = Hmac::<Sha256>::new_from_slice(secret.as_bytes())
+        .expect("HMAC-SHA256 accepts keys of any length");
+    mac.update(payload.to_string().as_bytes());
+    mac
 }
 
 pub(crate) fn verify_request_signature(req: &TransformRowsReq) -> Result<(), String> {
@@ -38,13 +42,14 @@ fn verify_request_signature_with_secret(
     let Some(secret) = secret.filter(|value| !value.trim().is_empty()) else {
         return Ok(());
     };
-    let expected = compute_request_signature(req, secret);
-    let got = req.request_signature.clone().unwrap_or_default();
-    if got.eq_ignore_ascii_case(&expected) {
-        Ok(())
-    } else {
-        Err("invalid request signature".to_string())
+    let mut signature_bytes = [0_u8; 32];
+    let got = req.request_signature.as_deref().unwrap_or("").trim();
+    if hex::decode_to_slice(got, &mut signature_bytes).is_err() {
+        return Err("invalid request signature".to_string());
     }
+    request_signature_mac(req, secret)
+        .verify_slice(&signature_bytes)
+        .map_err(|_| "invalid request signature".to_string())
 }
 
 pub(crate) fn resolve_trace_id(

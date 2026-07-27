@@ -6,10 +6,7 @@ use opentelemetry_sdk::{Resource, propagation::TraceContextPropagator, trace as 
 use std::{
     collections::HashMap,
     env,
-    sync::{
-        Arc, Mutex,
-        atomic::AtomicBool,
-    },
+    sync::{Arc, Mutex, atomic::AtomicBool},
     time::{SystemTime, UNIX_EPOCH},
 };
 use tokio::time::{Duration, sleep};

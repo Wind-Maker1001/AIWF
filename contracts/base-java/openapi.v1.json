@@ -4,13 +4,16 @@
       "ArtifactRegisterReq": {
         "properties": {
           "artifact_id": {
+            "minLength": 1,
             "type": "string"
           },
           "binding_json": {},
           "kind": {
+            "minLength": 1,
             "type": "string"
           },
           "path": {
+            "minLength": 1,
             "type": "string"
           },
           "sha256": {
@@ -21,7 +24,8 @@
           "artifact_id",
           "kind",
           "path"
-        ]
+        ],
+        "type": "object"
       },
       "ArtifactRegisterResp": {
         "properties": {
@@ -31,7 +35,8 @@
           "ok": {
             "type": "boolean"
           }
-        }
+        },
+        "type": "object"
       },
       "ArtifactResp": {
         "properties": {
@@ -48,7 +53,8 @@
           "sha256": {
             "type": "string"
           }
-        }
+        },
+        "type": "object"
       },
       "AuditEventResp": {
         "properties": {
@@ -75,7 +81,8 @@
             "type": "string"
           },
           "ts": {}
-        }
+        },
+        "type": "object"
       },
       "CreateJobPolicyReq": {},
       "GlueHealthResp": {
@@ -86,7 +93,8 @@
           "ok": {
             "type": "boolean"
           }
-        }
+        },
+        "type": "object"
       },
       "GlueHealthResult": {
         "properties": {
@@ -96,7 +104,8 @@
           "ok": {
             "type": "boolean"
           }
-        }
+        },
+        "type": "object"
       },
       "GlueRunResult": {
         "properties": {
@@ -112,7 +121,8 @@
           "ok": {
             "type": "boolean"
           }
-        }
+        },
+        "type": "object"
       },
       "JobCreateResp": {
         "properties": {
@@ -132,7 +142,8 @@
           "status": {
             "type": "string"
           }
-        }
+        },
+        "type": "object"
       },
       "JobDetailsResp": {
         "properties": {
@@ -146,7 +157,8 @@
           "status": {
             "type": "string"
           }
-        }
+        },
+        "type": "object"
       },
       "JobFailureSummaryResp": {
         "properties": {
@@ -177,7 +189,8 @@
             "format": "int32",
             "type": "integer"
           }
-        }
+        },
+        "type": "object"
       },
       "JobRunRecordResp": {
         "properties": {
@@ -227,7 +240,8 @@
           "workflow_id": {
             "type": "string"
           }
-        }
+        },
+        "type": "object"
       },
       "JobRunTimelineResp": {
         "properties": {
@@ -255,7 +269,8 @@
             },
             "type": "array"
           }
-        }
+        },
+        "type": "object"
       },
       "JobTimelineItemResp": {
         "properties": {
@@ -277,14 +292,16 @@
           "type": {
             "type": "string"
           }
-        }
+        },
+        "type": "object"
       },
       "OkResp": {
         "properties": {
           "ok": {
             "type": "boolean"
           }
-        }
+        },
+        "type": "object"
       },
       "RunWorkflowReferenceReq": {
         "properties": {
@@ -298,7 +315,8 @@
           "ruleset_version": {
             "type": "string"
           }
-        }
+        },
+        "type": "object"
       },
       "RuntimeTaskCancelResp": {
         "properties": {
@@ -314,7 +332,8 @@
           "task_id": {
             "type": "string"
           }
-        }
+        },
+        "type": "object"
       },
       "RuntimeTaskGetResp": {
         "properties": {
@@ -324,7 +343,8 @@
           "task": {
             "$ref": "#/components/schemas/RuntimeTaskResp"
           }
-        }
+        },
+        "type": "object"
       },
       "RuntimeTaskListResp": {
         "properties": {
@@ -340,7 +360,8 @@
           "tenant_id": {
             "type": "string"
           }
-        }
+        },
+        "type": "object"
       },
       "RuntimeTaskResp": {
         "properties": {
@@ -380,7 +401,8 @@
             "format": "int64",
             "type": "integer"
           }
-        }
+        },
+        "type": "object"
       },
       "RuntimeTaskUpsertReq": {
         "properties": {
@@ -418,7 +440,8 @@
             "format": "int64",
             "type": "integer"
           }
-        }
+        },
+        "type": "object"
       },
       "RuntimeTaskUpsertResp": {
         "properties": {
@@ -434,21 +457,24 @@
           "tenant_id": {
             "type": "string"
           }
-        }
+        },
+        "type": "object"
       },
       "StepDoneCallbackReq": {
         "properties": {
           "output_hash": {
             "type": "string"
           }
-        }
+        },
+        "type": "object"
       },
       "StepFailCallbackReq": {
         "properties": {
           "error": {
             "type": "string"
           }
-        }
+        },
+        "type": "object"
       },
       "StepFailReq": {
         "properties": {
@@ -458,7 +484,8 @@
           "error_summary": {
             "type": "string"
           }
-        }
+        },
+        "type": "object"
       },
       "StepFailResp": {
         "properties": {
@@ -471,7 +498,8 @@
           "step_id": {
             "type": "string"
           }
-        }
+        },
+        "type": "object"
       },
       "StepResp": {
         "properties": {
@@ -504,7 +532,8 @@
           "step_id": {
             "type": "string"
           }
-        }
+        },
+        "type": "object"
       },
       "StepStartCallbackReq": {
         "properties": {
@@ -518,7 +547,8 @@
           "ruleset_version": {
             "type": "string"
           }
-        }
+        },
+        "type": "object"
       }
     }
   },
@@ -603,6 +633,7 @@
             "required": true,
             "schema": {
               "default": "local",
+              "minLength": 1,
               "type": "string"
             }
           }
@@ -729,6 +760,7 @@
             "name": "jobId",
             "required": true,
             "schema": {
+              "minLength": 1,
               "type": "string"
             }
           }
@@ -759,6 +791,7 @@
             "name": "jobId",
             "required": true,
             "schema": {
+              "minLength": 1,
               "type": "string"
             }
           }
@@ -792,6 +825,7 @@
             "name": "jobId",
             "required": true,
             "schema": {
+              "minLength": 1,
               "type": "string"
             }
           },
@@ -846,6 +880,7 @@
             "name": "jobId",
             "required": true,
             "schema": {
+              "minLength": 1,
               "type": "string"
             }
           }
@@ -876,6 +911,7 @@
             "name": "jobId",
             "required": true,
             "schema": {
+              "minLength": 1,
               "type": "string"
             }
           }
@@ -916,6 +952,7 @@
             "name": "jobId",
             "required": true,
             "schema": {
+              "minLength": 1,
               "type": "string"
             }
           }
@@ -949,6 +986,7 @@
             "name": "jobId",
             "required": true,
             "schema": {
+              "minLength": 1,
               "type": "string"
             }
           },
@@ -957,6 +995,7 @@
             "name": "stepId",
             "required": true,
             "schema": {
+              "minLength": 1,
               "type": "string"
             }
           },
@@ -1010,6 +1049,7 @@
             "name": "jobId",
             "required": true,
             "schema": {
+              "minLength": 1,
               "type": "string"
             }
           },
@@ -1018,6 +1058,7 @@
             "name": "stepId",
             "required": true,
             "schema": {
+              "minLength": 1,
               "type": "string"
             }
           },
@@ -1071,6 +1112,7 @@
             "name": "jobId",
             "required": true,
             "schema": {
+              "minLength": 1,
               "type": "string"
             }
           },
@@ -1079,6 +1121,7 @@
             "name": "stepId",
             "required": true,
             "schema": {
+              "minLength": 1,
               "type": "string"
             }
           },
@@ -1132,6 +1175,7 @@
             "name": "jobId",
             "required": true,
             "schema": {
+              "minLength": 1,
               "type": "string"
             }
           }
@@ -1238,6 +1282,7 @@
             "name": "taskId",
             "required": true,
             "schema": {
+              "minLength": 1,
               "type": "string"
             }
           }
@@ -1268,6 +1313,7 @@
             "name": "taskId",
             "required": true,
             "schema": {
+              "minLength": 1,
               "type": "string"
             }
           }
@@ -1298,6 +1344,7 @@
             "name": "jobId",
             "required": true,
             "schema": {
+              "minLength": 1,
               "type": "string"
             }
           },
@@ -1306,6 +1353,7 @@
             "name": "stepId",
             "required": true,
             "schema": {
+              "minLength": 1,
               "type": "string"
             }
           },
@@ -1356,6 +1404,7 @@
             "required": true,
             "schema": {
               "default": "local",
+              "minLength": 1,
               "type": "string"
             }
           }

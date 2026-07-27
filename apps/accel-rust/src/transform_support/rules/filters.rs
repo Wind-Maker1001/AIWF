@@ -87,7 +87,10 @@ fn looks_like_note_row(row: &Map<String, Value>, keywords: &[String]) -> bool {
 fn normalize_header_repeat_text(text: &str) -> String {
     let replaced = Regex::new(r"[\s\-/]+")
         .ok()
-        .map(|re| re.replace_all(text.trim().to_lowercase().as_str(), "_").to_string())
+        .map(|re| {
+            re.replace_all(text.trim().to_lowercase().as_str(), "_")
+                .to_string()
+        })
         .unwrap_or_else(|| text.trim().to_lowercase());
     Regex::new(r"[^0-9a-z_\u4e00-\u9fff]+")
         .ok()
@@ -193,7 +196,12 @@ pub(crate) fn compile_filters(filters: &[Value]) -> Vec<CompiledFilter> {
                                 .filter(|item| !item.is_empty())
                                 .collect::<Vec<_>>()
                         })
-                        .unwrap_or_else(|| SUBTOTAL_KEYWORDS.iter().map(|item| item.to_string()).collect());
+                        .unwrap_or_else(|| {
+                            SUBTOTAL_KEYWORDS
+                                .iter()
+                                .map(|item| item.to_string())
+                                .collect()
+                        });
                     FilterOp::SubtotalRow(keywords)
                 }
                 "header_repeat_row" => {
@@ -234,7 +242,9 @@ pub(crate) fn compile_filters(filters: &[Value]) -> Vec<CompiledFilter> {
                                 .filter(|item| !item.is_empty())
                                 .collect::<Vec<_>>()
                         })
-                        .unwrap_or_else(|| NOTE_KEYWORDS.iter().map(|item| item.to_string()).collect());
+                        .unwrap_or_else(|| {
+                            NOTE_KEYWORDS.iter().map(|item| item.to_string()).collect()
+                        });
                     FilterOp::NoteRow(keywords)
                 }
                 _ => FilterOp::Passthrough,

@@ -51,10 +51,25 @@ if (-not (Test-Path $AdvisoryDb)) {
   Ok "advisory database cloned"
 } elseif (-not $SkipFetch) {
   Info "updating RustSec advisory database"
-  git -C $AdvisoryDb fetch --quiet --depth 1 origin *> $null
-  if ($LASTEXITCODE -eq 0) {
-    git -C $AdvisoryDb reset --hard --quiet FETCH_HEAD *> $null
-    if ($LASTEXITCODE -eq 0) {
+  $previousErrorActionPreference = $ErrorActionPreference
+  $fetchExitCode = 1
+  try {
+    $ErrorActionPreference = "Continue"
+    & git -C $AdvisoryDb fetch --quiet --depth 1 origin *> $null
+    $fetchExitCode = $LASTEXITCODE
+  } finally {
+    $ErrorActionPreference = $previousErrorActionPreference
+  }
+  if ($fetchExitCode -eq 0) {
+    $resetExitCode = 1
+    try {
+      $ErrorActionPreference = "Continue"
+      & git -C $AdvisoryDb reset --hard --quiet FETCH_HEAD *> $null
+      $resetExitCode = $LASTEXITCODE
+    } finally {
+      $ErrorActionPreference = $previousErrorActionPreference
+    }
+    if ($resetExitCode -eq 0) {
       Ok "advisory database updated"
     } else {
       Warn "advisory database fetch succeeded but reset failed; using existing checkout"
